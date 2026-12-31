@@ -27,6 +27,7 @@ import {routes,storyRoute,masterRoutes,vecpilsRoute,iceRoute,gonkaRoute} from '.
 import {gonka,trials} from './ligo.js';
 import {courseList,courseOf,scored} from './courses.js';
 import {raceCourse,prepare as arrows,laid} from './guide.js';
+import {whereabouts} from './ride-show.js';
 import {zone,grade,startZone,startGrade} from './drag.js';
 import {letGo} from './dynamics.js';
 import {CHIRP} from './audio.js';
@@ -366,6 +367,8 @@ export function careerMode(host){
   if(!patience){patience=now+PATIENCE;notify('Gaidām pasažieri…',PATIENCE)}
   return true;
  }
+ /** The arrows on the road, until the finish. */
+ const wayNow=()=>race?.drift?race.course:!race||race.drag||race.duel||!laid(race.route.leg?.(race.left).route||race.route,race.state==='countdown'?4:2)?null:raceCourse(race); // down the middle they would lead into the other lane of a drag
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);lend(!!e.winter&&!!masterRoutes[e.id]);
@@ -1395,15 +1398,16 @@ export function careerMode(host){
   showing(pack){
    const text=id=>$(id).textContent,on=id=>!$(id).hidden,q=on('police')?[$('police').dataset.state||'',text('policeLevel'),text('policeText'),text('policeMore'),Math.round(100*(Number(/[\d.]+/.exec($('policeBar').style.transform)?.[0])||0))/100,patrol.siren.on?Math.round(Math.min(9999,patrol.siren.distance)):-1]:null;
    const e=ended&&{e:ended};if(!race)return q||ended?{...q&&{q},...e}:null;
-   return {b:pack(lately),r:event.id,i:startNo,...race.group&&{g:[...race.group]},...on('count')&&{c:text('count')},
+   return {b:pack(lately),r:event.id,w:whereabouts(race,wayNow()),i:startNo,...race.group&&{g:[...race.group]},...on('count')&&{c:text('count')},
     n:patience!==null?null:race.lights&&race.state==='countdown'?{red:2,amber:1}[race.lights.light]??null:race.state==='countdown'?Math.ceil(race.count):race.state==='run'?0:null,
     ...on('lights')&&{l:[$('lights').dataset.on||'',$('lights').dataset.start||'',race.lights?.launched?text('lightsText'):'']},...on('trap')&&{t:[text('trapSpeed'),text('trapPoints'),text('trapMore'),flashes]},
     ...on('drift')&&{d:[text('driftPoints'),text('driftInfo')]},...q&&{q},...e};
   },
-  /** What of a race stands beside the road, for whoever only rides along: {walls,track,p}, or null. */
+  /** What of a race stands beside the road, for whoever only rides along: {route,walls,track,p}, or null. */
   stage(id){
    const e=events.concat(ladder.flatMap(rounds)).find(e=>e.id===id),r=e?route(e):[vecpilsRoute,...Object.values(routes),...Object.values(masterRoutes),...Object.values(arenas)].find(r=>r.id===id);
-   return r?{walls:e?.type==='drifts'?null:r.walls||null,track:e?.type==='drifts'?r:null,p:r.free?null:r.p||null}:null;
+   if(r&&e?.type!=='drifts'&&!r.free)arrows(r,car,{line:!!e&&isDrag(e)});
+   return r?{route:r,walls:e?.type==='drifts'?null:r.walls||null,track:e?.type==='drifts'?r:null,p:r.free?null:r.p||null}:null;
   },
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,
@@ -1441,7 +1445,7 @@ export function careerMode(host){
   },
   get gate(){return race?.gate||null},
   /** The arrows on the road, until the finish. */
-  get course(){return race?.drift?race.course:!race||race.drag||race.duel||!laid(race.route.leg?.(race.left).route||race.route,race.state==='countdown'?4:2)?null:raceCourse(race)}, // down the middle they would lead into the other lane of a drag
+  get course(){return wayNow()},
   /** The drift going on in a contest, not banked yet: {points,factor}, or null outside of one. */
   get contest(){return race?.drift?{points:race.pending,factor:race.run.factor}:null},
   /** The track of a contest with its walls. */

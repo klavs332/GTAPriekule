@@ -1,7 +1,8 @@
 import {write,hide} from './text.js';
 import {raceBoard} from './race-board.js';
 import {SPARED,BURNS,engineWord} from './engine-word.js';
-import {bosses} from './rivals.js';
+import {bosses,gateOf} from './rivals.js';
+import {raceCourse,laid} from './guide.js';
 import {paintOf} from './paints.js';
 // What the page of a driver shows to whoever rides along, and how the page of the passenger draws it: the board, the countdown, the lights, the
 // radars, the police and the cars that only the driver's page knows (opponents, drivers of the computer, patrols). Every kind of race goes the
@@ -18,6 +19,26 @@ export function readBoard(b,driver){
  const [place,of,time,gap,name,value,now,all,rows,main,note,mood,flags]=b;
  return {place,of,tone:'',time,gap,head:[name,value],...all?{pips:[now,all]}:{bar:now},main,note:note.replace(/^Tu esi /,driver+' ir '),mood,hot:!!(flags&1),near:!!(flags&2),speeds:!!(flags&4),
   rows:rows.map(([who,extra,value,f],i)=>({key:i,name:f&1?driver:who,extra,value,me:!!(f&1),out:!!(f&2),risk:!!(f&4)}))};
+}
+
+const tenth=v=>Math.round(v*10)/10;
+/** How far the driver is, in a few numbers from which wayOf() draws the same arrows and gates. `course`: his own arrows or null. */
+export function whereabouts(race,course){
+ const g=race.gate;
+ if(race.drift)return [course?tenth(course.from+8):null,...g?[tenth(g.at[0]),tenth(g.at[1]),n3(g.dir)]:[]];
+ return [course?tenth(race.left):null,g?race.gateIndex:-1,race.route.joker?.lap??-1,race.missed?.gate??-1,race.missed?.at??0];
+}
+/** {course,gate} for the passenger on `stage`, see career-mode.js. The numbers are a moment old, so the car is looked for a little farther on.
+ * They come from another player's page: what cannot be is not drawn. */
+export function wayOf({route:r,track},w,speed=0){
+ const [left,k,lap,over,at]=w,on=Math.abs(speed)*.6,none={course:null,gate:null};
+ if(!w.every((n,i)=>Number.isFinite(n)||!i&&n===null))return none;
+ if(track)return {course:left===null?null:{path:track.path,from:left-8,to:left+8+on,far:42,plain:true},gate:w.length===4?{at:[w[1],w[2]],dir:w[3],last:true,kind:'finish',half:9}:null};
+ if(!r||w.length!==5)return none;
+ const road=r.joker&&lap>=0&&lap!==r.joker.lap?(lap?r.joker.routes?.[lap-1]:r.joker.none)||r:r,gate=gateOf(road,k);
+ if(left===null||!laid(road.leg?.(left).route||road,2))return {course:null,gate};
+ const point=i=>Number.isInteger(i)&&i>=0&&i<=road.last,course=raceCourse({state:'run',route:road,left,missed:point(over)&&point(at)?{gate:over,at}:null});
+ return {course:{...course,to:course.to+on},gate};
 }
 
 /** The side of the driver. `riders()` the numbers of his passengers, `cars()` in the shape of others(), `showing()` what is on his screen, or null. */
@@ -67,7 +88,7 @@ export function guestShow({$,sound,notify,name,course}){
   clear,
   /** What the driver is racing in: {ids} of those players who race with him or null, or null when he does not race. */
   get race(){return on&&v?.r?{ids:v.g||null}:null},
-  get on(){return on},/** The number of the start on the driver's page, 0 without a race. */get start(){return on&&v?.i||0},
+  get on(){return on},/** How far the driver is on the way, see whereabouts(), or null. */get way(){return on&&v?.r&&Array.isArray(v.w)?v.w:null},/** The number of the start on the driver's page, 0 without a race. */get start(){return on&&v?.i||0},
   step(dt){
    if(!on)return;if((age+=dt)>GONE)return clear();
    const driver=name();

@@ -695,6 +695,13 @@ function pilot(car,route,driver,{snow,random,at,lane=null,level=null,style=null,
 }
 
 /** Where the arch of the start stands: a few metres before the front row, so that everybody on the grid sees it. */
+/** The gate `k` of a road, for the arrow, the gate and the small map, or null after the last one. */
+export function gateOf(road,k){
+ const g=road.gates[k];if(!g)return null;
+ // At Līgo a real arch stands over the line, and the start is under another.
+ const last=k===road.gates.length-1,open=!!road.joker,line=road.laps>1&&(k+1)%(road.gates.length/road.laps)===0;
+ return {at:[g.x,g.z],dir:g.dir,last,radar:g.radar,kind:last?'finish':line?'lap':'gate',half:g.half,open,start:k||open?null:lineOf(road)};
+}
 export const lineOf=road=>{const i=road.first+3,[x,z,half]=road.track[i];return {at:[x,z],dir:road.heading(i),half}};
 const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Math.cos(c.dir),.88,false,true,winter));
 /** How much of a blow is left between the player and an opponent of the computer. Between players it stays whole (group-contact.js). */
@@ -871,10 +878,7 @@ export function race({id,route=events.find(e=>e.id===id)?.track||id,again=false,
   /** The next checkpoint, for the arrow, the gate and the small map. */
 /** Still on the handbrake at the lights. */
   get armed(){return !!lights&&s.state!=='done'&&!lights.launched},
-  get gate(){const g=s.state==='done'||s.state==='home'?null:road.gates[me.gate];if(!g)return null;
-   // At Līgo a real arch stands over the line, and the start is under another.
-   const last=me.gate===road.gates.length-1,open=!!road.joker,line=road.laps>1&&(me.gate+1)%(road.gates.length/road.laps)===0;
-   return {at:[g.x,g.z],dir:g.dir,last,radar:g.radar,kind:last?'finish':line?'lap':'gate',half:g.half,open,start:me.gate||open?null:lineOf(road)}},
+  get gate(){return s.state==='done'||s.state==='home'?null:gateOf(road,me.gate)},
   get left(){return road.length-me.metres},
   /** The gate he has driven past beside its flags and has to go back to: {gate,at}, points of the route, or null. */
   get missed(){return s.state==='run'&&me.over!==null?{gate:road.gates[me.gate].i,at:me.over}:null},

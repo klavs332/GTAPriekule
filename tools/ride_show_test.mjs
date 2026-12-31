@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
 import {cleanView,cleanCrew,RIDE} from '../server/server.mjs';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
- export * from './ride-show.js';export {soloView} from './race-board.js';export {units} from './police.js';export {bosses} from './rivals.js';`},
+ export * from './ride-show.js';export {soloView} from './race-board.js';export {units} from './police.js';export {bosses,race} from './rivals.js';export {routes,vecpilsRoute,masterRoutes} from './routes.js';export {raceCourse} from './guide.js';`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const R=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const wire=o=>JSON.parse(JSON.stringify(o)),size=m=>Buffer.byteLength(JSON.stringify(m));
@@ -32,4 +32,19 @@ test('Nothing is sent without a passenger, and with one no message is longer tha
 test('The passenger draws the opponents and the patrols as the driver does, and no drawing that he does not know',()=>{
  const rows=[[1,'Klāvs','bmw','#7d1420','KLĀVS','klavs',null,0],[2,'X','bmw',null,null,'nav',null,0],[3,'Policija',R.units[1].kind,R.units[1].color,R.units[1].plate,null,null,2]],[a,b,c]=R.crewOf(cleanCrew(rows));
  assert.equal(a.livery,R.bosses.klavs.livery);assert.equal(b.livery,undefined);const {id,no,name,...look}=c;assert.deepEqual(look,R.units[1]);
+});
+test('The passenger has the arrows, the walls at the bends and the gates of the driver all along the way',()=>{
+ let seen=0,back=0;
+ for(const route of [...Object.values(R.routes),R.vecpilsRoute,...Object.values(R.masterRoutes)]){
+  const r=R.race({id:route.id,route,entries:[]});r.state='run';if(!r.route.gates.length)continue;
+  const look=()=>{
+   const c=R.raceCourse(r),got=R.wayOf({route},cleanView(wire({w:R.whereabouts(r,c)})).w);
+   if(got.course===null){for(let i=0;i<4e3&&R.wayOf({route},R.whereabouts(r,c)).course===null;i++);return look()}
+   assert.equal(got.course.path,c.path,route.id);assert.ok(Math.abs(got.course.from-c.from)<.2&&Math.abs(got.course.to-c.to)<.2,route.id);assert.equal(!!got.course.plain,!!c.plain);
+   assert.deepEqual(wire(got.gate),wire(r.gate),route.id);seen++;if(c.plain)back++;
+  };
+  look();for(let i=r.route.first;i<=r.route.last&&r.state==='run';i+=2){const [x,z]=r.route.track[i];r.step(1/60,{x,z,dir:r.route.heading(i),speed:30});if(i%40<2&&r.state==='run')look()}
+ }
+ assert.ok(seen>200,String(seen));
+ const route=R.vecpilsRoute;for(const w of [[],[null],[1],['a',1,1,1,1],[1e9,1e9,1e9,1e9,1e9],[-1e9,-5,.5,3.5,-2],[5,1,99,2,1e9],[null,null,null,null,null]])for(const stage of [{route},{track:{path:[[0,0,0],[1,0,1]]}},{}])R.wayOf(stage,w,30);
 });

@@ -56,7 +56,7 @@ export const CHAT={length:160,near:50,keep:40,age:3600000,each:5,address:20};
 /** Riding along with another player, see src/passenger.js: metres and m/s at which somebody can get in, how many, and how long a question and a no last. */
 export const RIDE={near:14,slow:1.5,seats:3,ask:20000,again:15000,cars:12};
 /** What the page of a driver shows to his passengers, see src/ride-show.js: only short lines, numbers and lists of them, at most four deep. */
-const VIEW=new Set(['b','i','c','n','l','t','d','q','g','r','e']),short=(s,n)=>s.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').slice(0,n);
+const VIEW=new Set(['b','i','c','n','l','t','d','q','g','r','e','w']),short=(s,n)=>s.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').slice(0,n);
 const shown=(v,deep=0)=>v===null||Number.isFinite(v)?v:typeof v==='string'?short(v,80):Array.isArray(v)&&v.length<=16&&deep<3?v.map(o=>shown(o,deep+1)??null):null;
 export const cleanView=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>VIEW.has(k)).map(([k,o])=>[k,shown(o)])):null;
 /** The cars that only the driver's page knows: [number, name, kind, colour, plate, drawing, kit, police]. */

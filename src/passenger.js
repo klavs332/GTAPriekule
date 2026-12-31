@@ -113,7 +113,7 @@ export function passengers({$,net,notify,car,carName,free,paused,take,back,share
   /** He sits in another car: that one is drawn and followed, his own does not exist meanwhile. */
   get on(){return ready},/** Also while that car is still being loaded. */get busy(){return !!driver},get driver(){return ready?driver.id:0},
   /** What the driver races in, see ride-show.js. */
-  get race(){return ready?show.race:null},/** The driver's side, as often as you like. */host,/** What is on the driver's screen, on that of the passenger. */show:dt=>{if(ready){show.step(dt);settle()}},/** Whether all the passengers have the picture of this start. */arrived:i=>riders().every(p=>inside.get(p.id)===i),
+  get race(){return ready?show.race:null},/** How far he is there. */get way(){return ready?show.way:null},/** The driver's side, as often as you like. */host,/** What is on the driver's screen, on that of the passenger. */show:dt=>{if(ready){show.step(dt);settle()}},/** Whether all the passengers have the picture of this start. */arrived:i=>riders().every(p=>inside.get(p.id)===i),
   /** Call once a frame before anything is worked out: puts the car where the driver has it. Returns the driver's car, or null while nothing is heard of him. */
   follow(dt){
    if(!ready)return null;
