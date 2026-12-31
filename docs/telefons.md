@@ -12,6 +12,7 @@ Safari aizver lapu, kas aizņem par daudz: skaita JS, audeklus (canvas), attēlu
 - Ielādē telefonā būvē tikai pirmo ievada ainu. Otro (`getza-logs`) būvē aiz melna attēla, kad pirmā beigusies (`ONE_BY_ONE` failā `src/story-mode.js`).
 - `roadHeight()` augstumus glabā vienā kopīgā sarakstā.
 - Pilsētas krāsas telefonā ir uz pusi mazākas (`slimTown()` failā `src/memory.js`), un masīvu, ko videokarte jau saņēmusi, JS pusē izmet. Katras virsotnes atribūtam jāsākas pie 4 baitu robežas, citādi iPhone to pārkopē.
+- Ielādes laikā atmiņas vajag vairāk nekā braucot, jo pagaidu masīvi krājas ātrāk, nekā pārlūks tos izmet (“Ātrā” laboratorijā: ap 700 MB braucot, līdz 1,3 GB būvējot). Tāpēc daudzām vienādām kopām pagaidu vietu ņem vienreiz: visas 709 ēku kopas (`meshCell()` failā `src/buildings.js`) būvē vienos un tajos pašos masīvos. Agrāk katrai bija savi, un no 690 MB, ko masīviem iedalīja visa ielāde, ap 240 MB bija tie.
 - Koku vietu skaitu katrai kopai izrēķina `crowds()` (`src/crowds.js`) no īstā blīvuma, nevis no visas kartes koku skaita.
 
 ## Atmiņas un zīmējumu robežas
@@ -26,7 +27,7 @@ Datorā pēc videokartes kļūmes Chrome lapai 3D skatu uz brīdi liedz ("Error 
 
 Telefonā pilsētas šeiderus sagatavo pa 128 objektiem reizē. Ja pazūd 3D skats vai pārlūks nevar izveidot šeideri, spēle vienreiz pārlādējas ar grafiku “Ātra”. Režīmā “Auto” tā paliek uz nedēļu, manuālo izvēli var mainīt iestatījumos. Ja jau ir “Ātra”, līmenis norādīts adresē vai pārlūks neļauj saglabāt izvēli, atkārtotas pārlādes nav.
 
-iPhone lapai, ko neredz, mēdz atņemt 3D skatu. Tad spēle pēc atgriešanās pārlādējas ar to pašu grafiku un vietu (`pictureLost()` failā `src/game.js`). Lapu, kas paņem par daudz atmiņas, iOS aizver bez kļūdas un atver no jauna. To pamana `phoneDied()` failā `src/device.js` pēc zīmes, kas paliek tikai pēc nokrišanas: nākamreiz ir grafika “Ātra” un ziņa, vai spēle nokrita ielādējoties vai braucot. Ja iPhone vai iPad spēle nokrita arī ar automātiski izvēlēto “Ātro”, režīms “Auto” uz diennakti ieslēdz “Vienkāršu”. Spēlētāja izvēlētais līmenis un līmenis adresē ir svarīgāki.
+iPhone lapai, ko neredz, mēdz atņemt 3D skatu. Tad spēle pēc atgriešanās pārlādējas ar to pašu grafiku un vietu (`pictureLost()` failā `src/game.js`). Lapu, kas paņem par daudz atmiņas, iOS aizver bez kļūdas un atver no jauna. To pamana `phoneDied()` failā `src/device.js` pēc zīmes, kas paliek tikai pēc nokrišanas: nākamreiz ir grafika “Ātra” un ziņa, vai spēle nokrita ielādējoties vai braucot. Rāvienu skaitītājs no versijas pēc 0.680 pasaka arī posmu un grafiku, ar kādu tā nokrita, piemēram, `nokrita, ielādējoties, pilsēta, atra` (`diedAt()`). Posmi ir `sākuma lapa`, `pilsēta` un `šeideri`, tos liek `loadingAt()`. Agrāk tur bija tikai grafika pēc nokrišanas, kas mēdz būt vieglāka. Ja iPhone vai iPad spēle nokrita arī ar automātiski izvēlēto “Ātro”, režīms “Auto” uz diennakti ieslēdz “Vienkāršu”. Spēlētāja izvēlētais līmenis un līmenis adresē ir svarīgāki.
 
 ## Vadība un karte
 

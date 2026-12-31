@@ -295,7 +295,9 @@ function layer(used=true){
   }
   /** The used part of one of the arrays. */
   const part=(key,size)=>out[key].subarray(0,size*n);
-  return {part,face,site,get count(){return n},get indices(){return out.index.subarray(0,m)}};
+  /** Starts anew in the same room: every number of a corner is written, so nothing old shows through. */
+  const empty=()=>{n=m=0};
+  return {part,face,site,empty,get count(){return n},get indices(){return out.index.subarray(0,m)}};
 }
 
 const white=0xffffff,cream=0xfff6df,metal=0x5d6060;
@@ -1286,11 +1288,12 @@ function house(b,roads,[shell,facade,near,tiny]){
   }
 }
 
+// The smallest things are only made for strong computers.
+const layers=compact=>[layer(),layer(),layer(!compact),layer(ultra&&!compact)];
 // One opaque draw per cell. Order the indices by detail so a smaller
 // draw range drops close-up trim first, then the windows in heavy fog.
-export function meshCell(list,roads,material,compact=false){
-  // The smallest things are only made for strong computers.
-  const parts=[layer(),layer(),layer(!compact),layer(ultra&&!compact)];
+export function meshCell(list,roads,material,compact=false,parts=layers(compact)){
+  for(const p of parts)p.empty();
   for(const b of list)house(b,roads,parts);
   const geo=new T.BufferGeometry();
   const nv=parts.reduce((s,p)=>s+p.count,0);
@@ -1425,9 +1428,10 @@ export function architecture(scene,town,excluded=new Set(),nearby=null){
     });
     return nearby.update;
   }
-  const material=surfaces();
+  // All cells are put together in the same room, instead of a new one that grows for each.
+  const material=surfaces(),parts=layers(false);
   for(const list of groups.values()){
-    const cell=meshCell(list,near(list),material);
+    const cell=meshCell(list,near(list),material,false,parts);
     scene.add(cell.mesh);cells.push(cell);
   }
   return seldom((x,z)=>{
