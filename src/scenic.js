@@ -11,10 +11,11 @@ export const LONG=9;
  * From where to where the camera goes: [angle round the car, metres away, metres above the ground]. The angle is 0 in front of
  * the car and π behind it, and every picture is also there on the other side. `aim` is what is in the middle: metres ahead of
  * the middle of the car and above the ground. `fov` is for a wide screen.
- * None looks down from above, on purpose.
+ * The drone flies past the side; none looks straight down, on purpose.
  */
 export const shots=[
  {name:'priekša',from:[.5,6.6,1.25],to:[.95,6.2,1.05],aim:[0,.7],fov:40},
+ {name:'drons',from:[1.25,25,8],to:[1.9,21,9.5],aim:[0,.6],fov:36},
  {name:'zemu',from:[.42,5.2,.5],to:[.12,4.7,.42],aim:[.4,.62],fov:44},
  {name:'sāns',from:[1.3,7.6,.95],to:[1.8,7.2,.9],aim:[0,.7],fov:38},
  {name:'tālumā',from:[.72,34,5.6],to:[.9,31,5],aim:[0,.8],fov:15},
