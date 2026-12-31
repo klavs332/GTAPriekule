@@ -55,9 +55,9 @@ export function plant(trees){
   get radius(){return clamp(at[this.n+2]*.0135,.069,.48)}
  }
  Object.assign(Trunk.prototype,{kind:'tree',vx:0,vz:0,inv:1e4});
- return trees.map(([x,z,height],i)=>{
-  if(!Number.isFinite(x+z+height))throw new Error('Invalid obstacle tree');
-  at.set([x,z,height],i*3);return enter(new Trunk(i*3));
+ return trees.map((t,i)=>{
+  if(!Number.isFinite(t[0]+t[1]+t[2]))throw new Error('Invalid obstacle tree');
+  at[i*3]=t[0];at[i*3+1]=t[1];at[i*3+2]=t[2];return enter(new Trunk(i*3));
  });
 }
 function foot(o,x,z){return clamp(((x-o.x)*o.vx+(z-o.z)*o.vz)*o.inv,0,1)}

@@ -109,7 +109,7 @@ function within(x,z,p){
 /** What lies here: an area of the list, or null on the lawn and outside these yards. */
 export function yardAt(x,z){
  if(x<reach[0]||x>reach[2]||z<reach[1]||z>reach[3])return null;
- for(const a of last){const [b,c,d,e]=a.box;if(x>=b&&x<=d&&z>=c&&z<=e&&within(x,z,a.p))return a}
+ for(let i=0;i<last.length;i++){const a=last[i],{box}=a;if(x>=box[0]&&x<=box[2]&&z>=box[1]&&z<=box[3]&&within(x,z,a.p))return a}
  return null;
 }
 /** Is anything but grass within `pad` metres? For trees and for what is put down later. */

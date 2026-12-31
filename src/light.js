@@ -2,6 +2,8 @@ import * as T from 'three';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import hdr from '../data/materials/kloofendal_38d_partly_cloudy_puresky.hdr';
 import {H} from './height.js';
+import {bakeSky,moveOut} from './map-data.js';
+import {handOver} from './memory.js';
 import {sight} from './haze.js';
 import {Casters,boundless} from './shadow-parts.js';
 import {colourGrade,weatherTones} from './colour-grade.js';
@@ -251,11 +253,14 @@ T.ShaderChunk.fog_fragment=T.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb 
 export const radiance=new T.DataTexture(null,1,1,T.RGBAFormat,T.HalfFloatType);
 // Water and paint share the texture object. Decode its HDR pixels only for the full renderer.
 export function skyTexture(){
- if(!radiance.image.data){
-  const {data,width,height}=new HDRLoader().parse(hdr.buffer);
-  radiance.image={data,width,height};radiance.needsUpdate=true;
- }
- return radiance;
+ if(radiance.image.data||radiance.type!==T.HalfFloatType)return radiance;
+ const baked=bakeSky(hdr,T.DataUtils.toHalfFloat);
+ if(baked){
+  // Under their old name the bytes would stay even with the picture on the graphics card.
+  const {byteOffset,length}=baked.data;baked.data=new Uint32Array(moveOut(hdr),byteOffset,length);
+  radiance.format=T.RGBFormat;radiance.type=T.UnsignedInt5999Type;radiance.image=baked;handOver(radiance);
+ }else{const {data,width,height}=new HDRLoader().parse(hdr.buffer);radiance.image={data,width,height};moveOut(hdr)}
+ radiance.needsUpdate=true;return radiance;
 }
 radiance.flipY=true;
 radiance.wrapS=T.RepeatWrapping;

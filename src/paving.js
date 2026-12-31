@@ -21,11 +21,12 @@ export const noVerge=[betweenLanes,...gateAsphalt];
 
 /** Whether a point lies on the paving, or within `pad` metres of it. */
 export function pavedAt(x,z,pad=0){
- for(const {rings,box} of paved){
+ for(let n=0;n<paved.length;n++){
+  const {rings,box}=paved[n];
   if(x<box[0]-pad||x>box[2]+pad||z<box[1]-pad||z>box[3]+pad)continue;
   let inside=false;
-  for(const ring of rings)for(let i=0,j=ring.length-1;i<ring.length;j=i++){
-   const [a,b]=ring[j],[c,d]=ring[i];
+  for(let r=0;r<rings.length;r++)for(let i=0,ring=rings[r],j=ring.length-1;i<ring.length;j=i++){
+   const p=ring[j],q=ring[i],a=p[0],b=p[1],c=q[0],d=q[1];
    if((b>z)!==(d>z)&&x<a+(z-b)*(c-a)/(d-b))inside=!inside;
    if(pad){
     const u=c-a,v=d-b,t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));

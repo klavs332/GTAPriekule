@@ -30,7 +30,7 @@ const bundle=await build({
     export {reeds} from './reeds.js';
     export {roadDetails,drainSites} from './road-details.js';
     export {crossings,roadMarkings,roadStripes} from './road-markings.js';
-    export {roadWear,slimMarks} from './road-wear.js';
+    export {roadWear} from './road-wear.js';
     export {paved,pavedAt} from './paving.js';
     export {cornerAt} from './corners.js';
     export {roadHeight} from './height.js';
@@ -77,7 +77,7 @@ const {
   paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, parkedHere, meshCell, architecture, nearbyBuildings,
   baysOf,lotFences,ligoEdges,stance,tips,jokerFork,jokerBack,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
-  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,slimMarks,
+  sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,
   streetLengths,props,stopNames,verges,vegetation,raceRings,trunks,Scene,PerspectiveCamera,Raycaster,Mesh,MeshBasicMaterial,DoubleSide,Vector3,simulationClock,obstacles,advanceImpacts,showImpacts,
   restoreObjects,damageCount,takeHits,inMotion,breakSpeed,occupied,
   nightSky,kits,kitsOf,kitOf,specs,move,routes,routeOf,race,races,rivals,bump,nudge,warning,racingLine,pushOf,rivalPilot,tow,TOW,styles,styleOf,levels,contest,score,nearness,cruise,chain,fansOf,trackOf,gapAt,clearance,scrape,stacks,onAirfield,tree,zone,grade,PACE,LIGHTS,startZone,startGrade,letGo,tuned,stock,platform,between,nearby,roomCode,lineUp,missions,errands,from,NEAR,markers,services,seat,row,inRow,atRow,gates,kings,nearShop,lotAt,spot,lampsOf,carBlocked,inside,workshops,updates,closest,garage,makeCar,bmwPaints,winter,roadVectors,roadRows,landmark,attachPhotos,cropAspect,plantRows,sections,sectionStart,azimuth,gps
@@ -655,12 +655,13 @@ test('Wear follows the same wheel paths on both sides of a tile boundary',()=>{
   const r={i:14,name:'Baznīcas iela',k:'residential',p:[[0,140],[0,200]],w:5.6};
   const wear=roadWear([r]),tracks=wear.marks.filter(m=>m.tracks);
   assert.equal(tracks.length,4);
-  assert.deepEqual(wear,roadWear([r]));
-  // ground.js keeps the corners as plain numbers. They come back as they were, to a tenth of a millimetre.
-  const slim=slimMarks(roadWear([r]).marks);
-  for(const [i,m] of slim.entries()){
-    const {p,...rest}=wear.marks[i];assert.deepEqual({...m},rest);assert.equal(m.p.length,p.length);
-    m.p.forEach(([x,z],k)=>assert.ok(Math.abs(x-p[k][0])<1e-4&&Math.abs(z-p[k][1])<1e-4));
+  const again=roadWear([r]);assert.deepEqual(again,wear);
+  for(const kind of ['marks','seams'])assert.deepEqual(again[kind].map(m=>m.p),wear[kind].map(m=>m.p));
+  // The corners are kept as plain numbers. The box and the flat list tell the same places as the pairs.
+  for(const m of [...wear.marks,...wear.seams]){
+    const X=m.p.map(q=>q[0]),Z=m.p.map(q=>q[1]),flat=[];m.corners(flat,2);
+    assert.ok(m.p.length>2&&m.p.flat().every(Number.isFinite));
+    assert.deepEqual(flat,m.p.flat());assert.deepEqual([...m.box],[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]);
   }
   assert.ok(tracks.every(m=>m.p[0][1]<160&&m.p.at(-1)[1]>160&&m.p.every(([x])=>Math.abs(x)<r.w/2)));
   assert.ok(roadWear([{...r,dirt:true}]).marks.every(m=>m.edge||m.tracks&&m.dirt));

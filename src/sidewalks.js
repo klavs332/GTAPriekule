@@ -9,7 +9,7 @@ import {pavedAt} from './paving.js';
 import {pick,ultra,part} from './device.js';
 const fine=part('teksturas');
 import {relief,slopes} from './road-relief.js';
-import {roadMeshes} from './road-quad.js';
+import {roadMeshes,Patch} from './road-quad.js';
 import {crossings} from './road-markings.js';
 import {cornerAt} from './corners.js';
 import {shouldered} from './road-wear.js';
@@ -18,7 +18,9 @@ import {lay,strip,WALK} from './soil.js';
 import {upToWall} from './aizputes-7.js';
 
 const street=r=>!!r.name&&r.w>=4.5&&!r.circle&&!r.dirt;
-const distance=([x,z],[u,v])=>Math.hypot(u-x,v-z);
+const distance=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+/** Whether two points lie closer than `r`. Most do not, and the squares tell that without the garbage of Math.hypot. */
+const close=(p,q,r)=>{const u=q[0]-p[0],v=q[1]-p[1];return u*u+v*v<r*r*1.000001&&Math.hypot(u,v)<r};
 
 // Visual corrections from the street views. The driving map stays intact.
 // Snap the outside edge to the observed width, preserving the original
@@ -30,7 +32,7 @@ const beside=(name,width)=>([x,z])=>{
 };
 const ponds=beside('Aizputes iela',1.73),florist=beside('Aizputes iela',2);
 const highStreet=beside('Galvenā iela',1.65);
-const mapped=town.roads.map(r=>{
+const corrected=()=>town.roads.map(r=>{
   if(r.k!=='footway')return r;
   let p=r.p;
   switch(r.i){
@@ -60,7 +62,7 @@ const mapped=town.roads.map(r=>{
 // OSM represents a footway by its centre line. The drawn road width is
 // approximate, so sometimes this line is right on the edge of the asphalt.
 // Fit the kerb to the street, leaving the wider planted verges intact.
-function section([x,z],dx,dz,half){
+function section(x,z,dx,dz,half){
   if((x-island.x)**2+(z-island.z)**2<32**2)return; // bespoke paving at the gate
   const q=closest(x,z,false,street),s=q.s;
   if(!s||Math.abs(dx*s.dx+dz*s.dz)*Math.sqrt(s.inv)<.91)return;
@@ -93,10 +95,13 @@ function section([x,z],dx,dz,half){
 // its width are evened out over many metres, and both edges stay parallel.
 const NEAR=.08,HUG=.5;
 /** The middle value within `reach` metres of every row. */
-const middle=(at,v,reach)=>v.map((_,i)=>{
-  const list=[];for(let j=i;j>=0&&at[i]-at[j]<=reach;j--)list.push(v[j]);for(let j=i+1;j<v.length&&at[j]-at[i]<=reach;j++)list.push(v[j]);
-  return list.sort((a,b)=>a-b)[list.length>>1];
-});
+function middle(at,v,reach){
+  const list=new Float64Array(v.length);
+  return v.map((_,i)=>{
+    let n=0;for(let j=i;j>=0&&at[i]-at[j]<=reach;j--)list[n++]=v[j];for(let j=i+1;j<v.length&&at[j]-at[i]<=reach;j++)list[n++]=v[j];
+    return list.subarray(0,n).sort()[n>>1];
+  });
+}
 /** Soft average. Past an end the line goes on as it came, so that the end stays where it is. */
 const soften=(at,v,size)=>v.map((_,i)=>{
   let sum=v[i],all=1;const n=v.length-1,reach=Math.min(size*2.5,at[i]-at[0],at[n]-at[i]);
@@ -136,15 +141,15 @@ function straighten(run,joins){
   });
 }
 
-// Where the middle of the footway went, for the paths that lead up to it.
-const moved=new Map(),place=([x,z])=>x.toFixed(2)+','+z.toFixed(2);
-function outlines(){
+const place=p=>p[0].toFixed(2)+','+p[1].toFixed(2);
+/** `moved` gets where the middle of the footway went, for the paths that lead up to it. */
+function outlines(mapped,moved){
  const runs=[];
  for(const r of mapped){
   if(r.k!=='footway')continue;
   const points=[r.p[0]];
   for(let i=1;i<r.p.length;i++){
-    const [x,z]=r.p[i-1],[u,v]=r.p[i],n=Math.ceil(Math.hypot(u-x,v-z));
+    const x=r.p[i-1][0],z=r.p[i-1][1],u=r.p[i][0],v=r.p[i][1],n=Math.ceil(Math.hypot(u-x,v-z));
     for(let j=1;j<=n;j++)points.push([x+(u-x)*j/n,z+(v-z)*j/n]);
   }
   let run=[];
@@ -155,7 +160,7 @@ function outlines(){
       if(run[0].side<0)run.reverse();
       // Some footways are split into several ways at a bridge or crossing.
       // Weld their common endpoints to avoid overlapping ramps.
-      const meets=(a,b)=>distance(a.a,b.a)<.8&&distance(a.b,b.b)<.8;
+      const meets=(a,b)=>close(a.a,b.a,.8)&&close(a.b,b.b,.8);
       const prev=runs.findIndex(p=>meets(p.at(-1),run[0]));
       if(prev>=0)run=runs.splice(prev,1)[0].slice(0,-1).concat(run);
       const next=runs.findIndex(p=>meets(run.at(-1),p[0]));
@@ -165,9 +170,9 @@ function outlines(){
     run=[];
   }
   for(let i=0;i<points.length;i++){
-    const [x,z]=points[i-1]||points[i],[u,v]=points[i+1]||points[i];
-    const len=Math.hypot(u-x,v-z);
-    const q=len>.01&&section(points[i],(u-x)/len,(v-z)/len,r.w/2);
+    const p=points[i],a=points[i-1]||p,b=points[i+1]||p,u=b[0]-a[0],v=b[1]-a[1];
+    const len=Math.hypot(u,v);
+    const q=len>.01&&section(p[0],p[1],u/len,v/len,r.w/2);
     const prev=run.at(-1);
     if(!q||prev&&(prev.side!==q.side||prev.street!==q.street||distance(prev.a,q.a)>1.65||distance(prev.b,q.b)>1.65))finish();
     if(q)run.push(q);
@@ -232,9 +237,12 @@ function outlines(){
 
 // The same outlines form the low-resolution paving on distant tiles and
 // the mask that keeps grass out of the near geometry.
-export const walks=outlines();
-export const visualRoads=mapped.map(r=>{
-  if(r.k!=='footway')return r;
+export const walks=[],visualRoads=[];
+{
+const mapped=corrected(),moved=new Map();
+walks.push(...outlines(mapped,moved));
+for(const r of mapped){
+  if(r.k!=='footway'){visualRoads.push(r);continue}
   const p=[];let any=false;
   const put=q=>{const to=moved.get(place(q));if(to)any=true;return to};
   p.push(put(r.p[0])||r.p[0]);
@@ -242,8 +250,9 @@ export const visualRoads=mapped.map(r=>{
     const [x,z]=r.p[i-1],[u,v]=r.p[i],n=Math.ceil(Math.hypot(u-x,v-z));
     for(let j=1;j<=n;j++){const q=[x+(u-x)*j/n,z+(v-z)*j/n],to=put(q);if(to||j===n)p.push(to||q)}
   }
-  return any?{...r,p,box:aabb(p)}:r;
-});
+  visualRoads.push(any?{...r,p,box:aabb(p)}:r);
+}
+}
 for(const {p} of walks)lay(p,0,WALK);
 for(const r of visualRoads)if(r.w<2)strip(r.p,r.w,+!!r.dirt,WALK);
 
@@ -273,6 +282,7 @@ function paving(){
     const left=Math.round(x0*s),right=Math.round((x0+width)*s);
     // Laid by hand and driven over since: each block has sunk or tipped a little.
     const sunk=rand()*.3,tipX=(rand()-.5)*.9,tipY=(rand()-.5)*.9;
+    let dust=grains; // here at hand: in the variable outside every pixel would leave a number behind
     for(let j=Math.round(y0*s);j<Math.round((y0+deep)*s);j++){
       const y=(j+.5)/s,v=(y-y0)*aspect,dv=Math.min(v,deep*aspect-v);
       // Splash marks on the kerb face and soil collecting at its back.
@@ -280,7 +290,7 @@ function paving(){
       for(let k=left;k<right;k++){
         const col=k<0?k+w:k,x=(col+.5)/s,u=(k+.5)/s-x0,du=Math.min(u,width-u);
         const patch=noise(x,y,64),rock=noise(x,y,16),chip=noise(x,y,4);
-        const grain=(grains=Math.imul(grains,1664525)+1013904223>>>0)/4294967296-.5;
+        const grain=(dust=Math.imul(dust,1664525)+1013904223>>>0)/4294967296-.5;
         // Small chips expose the dark bedding. Filter joints over one
         // texel in their own direction, including on the smaller atlases.
         // A clipped corner leaves a little more sand where joints meet.
@@ -302,6 +312,7 @@ function paving(){
         if(ultra)height[j*w+col]=coverage*(.62-sunk+.38*clamp(rim/(bevel+1.2),0,1)+tipX*(u/width-.5)+tipY*(v/(deep*aspect)-.5))+chip*.07+grain*.03+rock*.10+.12*(1-coverage)*(.5+patch);
       }
     }
+    grains=dust;
   }
   for(let i=0;i<4;i++)block(256*i,0,256,96,166);
   // Paired blocks around Aizputes 16. The adjacent square
@@ -341,78 +352,74 @@ for(const {p,w,kind} of town.frontPaths)if(kind==='drive'){
 }
 // Share vertices along a run and across the paving, leaving the bevels
 // sharp. A midline follows the steep terrain at the bridge abutments.
-const profile=[0,1,1,2,2,3,4,5,6,7,8],stride=profile.length;
-function addRow({xyz,uv,rgb},row){
-  for(const j of profile){
-    const [x,y,z,u,v,t]=row[j];
-    xyz.push(x,y,z);uv.push(u,v);rgb.push(t,t,t);
-  }
+const profile=[0,1,1,2,2,3,4,5,6,7,8],stride=profile.length,ends=[0,2,5,6,8],faces=[0,2,4,6,7,9];
+// A row is nine points of six numbers: the place, both texture coordinates and the shade.
+function addRow(cell,row){
+  for(let i=0;i<stride;i++){const k=6*profile[i];cell.corner(row[k],row[k+1],row[k+2],row[k+3],row[k+4],row[k+5])}
 }
-function cap({xyz,uv,rgb,index},row,start){
-  const i=xyz.length/3;
-  for(const j of [0,2,5,6,8]){
-    const [x,y,z,,,t]=row[j];
-    xyz.push(x,y,z);uv.push(j/16,j===0||j===8?.98:.95);rgb.push(t*.54,t*.54,t*.54);
-  }
+function cap(cell,row,start){
+  const i=cell.count;
+  for(const j of ends){const k=6*j;cell.corner(row[k],row[k+1],row[k+2],j/16,j===0||j===8?.98:.95,row[k+5]*.54)}
   for(let j=i+1;j<i+4;j++){
-    if(start)index.push(i,j+1,j);else index.push(i,j,j+1);
+    if(start)cell.triangle(i,j+1,j);else cell.triangle(i,j,j+1);
   }
 }
 export function sidewalks(scene){
   const material=footway();
   const ground=roadHeight(),cells=new Map();
+  let row=new Float64Array(54),prev=new Float64Array(54);
   for(const {p,box:[x,z,X,Z],street} of walks){
     const nearby=ramps.filter(([a,b])=>a>x-4&&a<X+4&&b>z-4&&b<Z+4);
     const top=1-(97+(street==='Aizputes iela'?0:panel))/512;
     const n=p.length/2;
-    let u=(p[0][0]*.37+p[0][1]*.19)%1,prev,last;
+    let u=(p[0][0]*.37+p[0][1]*.19)%1,last;
     for(let i=0;i<n;i++){
       const a=p[i],b=p[p.length-1-i],w=distance(a,b);
       if(i)u+=distance(p[i-1],a)/4;
       // Lower the kerb on both sides of crossings, drives and junctions.
       // Before the roundabout circle-surface.js carries one of them on at full height.
       let level=Math.min(i,distance(p[n-1],[-267.39,81.47])<1?n:n-1-i)*.5;
-      for(const [x,z,angle,width] of crossings){
-        const dx=a[0]-x,dz=a[1]-z;
+      for(let k=0;k<crossings.length;k++){
+        const [x,z,angle,width]=crossings[k],dx=a[0]-x,dz=a[1]-z;
         if(dx*dx+dz*dz<(width/2+5)**2){
           const d=Math.abs(dx*Math.sin(angle)-dz*Math.cos(angle));
           level=Math.min(level,(d-1.75)/1.5);
         }
       }
-      for(const [x,z,r] of nearby){
-        const d=Math.hypot((a[0]+b[0])/2-x,(a[1]+b[1])/2-z);
-        level=Math.min(level,(d-r)/1.5);
+      for(let k=0;k<nearby.length;k++){
+        const q=nearby[k],d=Math.hypot((a[0]+b[0])/2-q[0],(a[1]+b[1])/2-q[1]);
+        level=Math.min(level,(d-q[2])/1.5);
       }
       const h=.031+.082*clamp(level,0,1);
       // Long weathered stretches and darker patches along one edge break
       // up the repeat without shifting the joints between neighbouring rows.
       const shade=.94+.091*Math.sin(a[0]*.63+a[1]*.47)+.062*Math.cos(a[0]*1.17-a[1]*1.82);
       const wear=clamp(.15+.45*Math.sin(a[0]*.21-a[1]*.31)+.33*Math.cos(a[0]*.68+a[1]*1.11),0,1);
-      function at(d,y,v,tint){
-        const x=a[0]+(b[0]-a[0])*d/w,z=a[1]+(b[1]-a[1])*d/w;
-        return [x,ground(x,z)+y,z,u,v,tint*shade*(1-wear*(.11+.23*d/w))];
+      function at(j,d,y,v,tint){
+        const x=a[0]+(b[0]-a[0])*d/w,z=a[1]+(b[1]-a[1])*d/w,k=6*j;
+        row[k]=x;row[k+1]=ground(x,z)+y;row[k+2]=z;row[k+3]=u;row[k+4]=v;row[k+5]=tint*shade*(1-wear*(.11+.23*d/w));
       }
       const bottom=top-(w-.17)*panel/(512*2.4);
-      const row=[at(0,-.025,.99,.55),at(0,h-.016,.91,.96),
-        at(.018,h,.90,1.04),at(.17,h,.82,.94),
-        at(.17,h,top,.93),at((w+.17)/2,h-.004,(top+bottom)/2,1.05),at(w,h-.008,bottom,.84),
-        at(w,h-.008,.91,.63),at(w,-.025,.99,.22)];
-      if(prev){
+      at(0,0,-.025,.99,.55);at(1,0,h-.016,.91,.96);
+      at(2,.018,h,.90,1.04);at(3,.17,h,.82,.94);
+      at(4,.17,h,top,.93);at(5,(w+.17)/2,h-.004,(top+bottom)/2,1.05);at(6,w,h-.008,bottom,.84);
+      at(7,w,h-.008,.91,.63);at(8,w,-.025,.99,.22);
+      if(i){
         const id=Math.floor(a[0]/128)*512+Math.floor(a[1]/128);
-        if(!cells.has(id))cells.set(id,{xyz:[],uv:[],rgb:[],index:[]});
+        if(!cells.has(id))cells.set(id,new Patch(true));
         const cell=cells.get(id);
         if(i===1)cap(cell,prev,true);
         if(cell!==last)addRow(cell,prev);
-        const base=cell.xyz.length/3-stride;
+        const base=cell.count-stride;
         addRow(cell,row);
-        for(const column of [0,2,4,6,7,9]){
+        for(const column of faces){
           const j=base+column;
-          cell.index.push(j,j+1,j+stride+1,j,j+stride+1,j+stride);
+          cell.triangle(j,j+1,j+stride+1);cell.triangle(j,j+stride+1,j+stride);
         }
         if(i===n-1)cap(cell,row,false);
         last=cell;
       }
-      prev=row;
+      [row,prev]=[prev,row];
     }
   }
   return roadMeshes(scene,cells,material,'Priekule · ietves',pick(72,96,120,180));

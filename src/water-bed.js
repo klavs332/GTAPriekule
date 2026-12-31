@@ -38,8 +38,11 @@ function edge(x,z,p,least=1e9){
  }
  return Math.sqrt(best);
 }
+// Without hollows only dambja-dam-draw.js asks, for the water at the sluice. The cells and grids of the rest of the map would lie in the memory of a phone for nothing.
+let middle;const FAR=60;
+const asked=(a,b)=>hollow||Math.min(a[0],b[0])<middle[0]+FAR&&Math.max(a[0],b[0])>middle[0]-FAR&&Math.min(a[1],b[1])<middle[1]+FAR&&Math.max(a[1],b[1])>middle[1]-FAR;
 function build(){
- stops();
+ middle=onSluice(DECK/2,0);stops();
  for(const [kind,p] of town.zones){
   if(kind!=='water')continue;
   let level=1e9;
@@ -48,7 +51,7 @@ function build(){
    for(let k=0;k<n;k++)level=Math.min(level,ground(a+(u-a)*k/n,b+(v-b)*k/n));
   }
   const pond={p,box:aabb(p),level:level-.2};ponds.push(pond);
-  const [x,z,X,Z]=pond.box;
+  const [x,z,X,Z]=pond.box;if(!asked([x,z],[X,Z]))continue;
   // Which edges come close to a cell. The rest of the cells is either open water or dry land.
   const rim=new Map();
   for(let k=0;k<p.length;k++){
@@ -65,6 +68,7 @@ function build(){
  }
  for(const [line,w] of town.streams){
   if(!w)continue;
+  const [x,z,X,Z]=aabb(line);if(!asked([x,z],[X,Z]))continue;
   // Points at most three metres apart carry the level, falling from the higher end to the lower.
   const p=[line[0]];
   for(let i=1;i<line.length;i++){
@@ -103,7 +107,7 @@ function build(){
 }
 /** Marks the cells round the sluice on Dambja iela. */
 function markSluice(){
- const [x,z]=onSluice(DECK/2,0);
+ const [x,z]=middle;
  for(let i=Math.floor((x-10)/CELL);i<=(x+10)/CELL;i++)for(let j=Math.floor((z-10)/CELL);j<=(z+10)/CELL;j++){const c=cells.get(key(i,j));if(c)c.sluice=true}
 }
 /** Footpaths and the gravel road to Pumpura iela cross the water on a wooden bridge (shores.js), everything wider in a pipe. */
@@ -114,10 +118,10 @@ let lanes,trunks,walls;
 /** Everything that lies over the water in a pipe or stands beside it: roads, paths, yards, houses and trees. */
 function stops(){
  lanes=near(24);trunks=near(24);walls=near(24);
- for(const r of town.roads)if(!bridged(r))for(let i=1;i<r.p.length;i++)lanes.add(r.p[i-1],r.p[i],8,{a:r.p[i-1],b:r.p[i],half:r.w/2+(r.sluice?-.1:r.w>=2?.75:.3)});
- for(const {p,w} of town.frontPaths)for(let i=1;i<p.length;i++)lanes.add(p[i-1],p[i],8,{a:p[i-1],b:p[i],half:w/2+.3});
- for(const t of town.trees)trunks.add(t,t,4,t);
- for(const b of town.buildings)walls.add([b.box[0],b.box[1]],[b.box[2],b.box[3]],6,b);
+ for(const r of town.roads)if(!bridged(r))for(let i=1;i<r.p.length;i++)if(asked(r.p[i-1],r.p[i]))lanes.add(r.p[i-1],r.p[i],8,{a:r.p[i-1],b:r.p[i],half:r.w/2+(r.sluice?-.1:r.w>=2?.75:.3)});
+ for(const {p,w} of town.frontPaths)for(let i=1;i<p.length;i++)if(asked(p[i-1],p[i]))lanes.add(p[i-1],p[i],8,{a:p[i-1],b:p[i],half:w/2+.3});
+ for(const t of town.trees)if(asked(t,t))trunks.add(t,t,4,t);
+ for(const b of town.buildings){const from=[b.box[0],b.box[1]],to=[b.box[2],b.box[3]];if(asked(from,to))walls.add(from,to,6,b)}
 }
 const apart=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),u=a[0]+dx*t-x,v=a[1]+dz*t-z;return Math.sqrt(u*u+v*v)};
 /** Those of them that reach into one cell. */
@@ -179,8 +183,9 @@ export function waterAt(x,z){
 }
 /** Height of the visible ground, on the banks and below the water too. */
 export function bedAt(x,z){
+ if(!hollow)return ground(x,z);
  if(!built){built=true;build()}
- const cell=hollow&&cells.get(key(Math.floor(x/CELL),Math.floor(z/CELL)));
+ const cell=cells.get(key(Math.floor(x/CELL),Math.floor(z/CELL)));
  return ground(x,z)+(cell?bed(cell,x,z).drop:0);
 }
 /** Is there any water in the tile with its corner at [x,z]? */

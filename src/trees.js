@@ -415,12 +415,12 @@ function plateMaterial(target){
  return m;
 }
 
+const wave=(x,z,size,shift)=>.5+.27*(Math.sin(x/size+shift)*Math.cos(z/size*1.13-shift*2)+Math.sin((x*.6-z*.8)/size*.71+shift*3)*.85);
 /** Woods are not mixed evenly: here stand spruces, there birches or pines, each some 100 metres wide. */
 function stand(x,z,height,sample){
- const wave=(size,shift)=>.5+.27*(Math.sin(x/size+shift)*Math.cos(z/size*1.13-shift*2)+Math.sin((x*.6-z*.8)/size*.71+shift*3)*.85);
- const wild=THREE.MathUtils.smoothstep(height,7,12),needles=.17+wild*.42*(wave(61,1.3)**2-.10),pines=THREE.MathUtils.smoothstep(wave(83,4.1),.45,.70)*wild,birches=.24+wild*.45*(wave(47,2.6)-.45);
- if(sample<needles)return sample/needles<pines*.85?7:6;
- const rest=(sample-needles)/(1-needles);
+ const wild=THREE.MathUtils.smoothstep(height,7,12),needles=.17+wild*.42*(wave(x,z,61,1.3)**2-.10);
+ if(sample<needles)return sample/needles<THREE.MathUtils.smoothstep(wave(x,z,83,4.1),.45,.70)*wild*.85?7:6;
+ const rest=(sample-needles)/(1-needles),birches=.24+wild*.45*(wave(x,z,47,2.6)-.45);
  return rest<birches?4+Math.floor(rest/birches*1.999):Math.min(3,Math.floor((rest-birches)/(1-birches)*4));
 }
 
@@ -431,10 +431,10 @@ function grove(trees,trunks){
   const groupOf=type=>groups[type%groups.length];
   const kindOf=new Uint8Array(trees.length);
   const key = (i,j) => i * 1000 + j;
-  const matrix = new THREE.Matrix4(), scale = new THREE.Vector3();
+  const matrix = new THREE.Matrix4();
   // A tree only needs an editable matrix after an impact. Keep the original transforms and tints together instead of
   // a Matrix4 and Color per tree: the browser looks at every object each time it cleans up its memory, and there are 113 thousand trees.
-  const packed=new Float32Array(trees.length*19),shade=new THREE.Color();
+  const packed=new Float32Array(trees.length*19),places=trees.order; // `order` comes from town.js
   const dirty=new Set(),fall=new THREE.Matrix4(),axis=new THREE.Vector3();
   function pose(angle,dx,dz,shift,lift){
     const tree=this.tree;
@@ -449,10 +449,10 @@ function grove(trees,trunks){
     dirty.add(tree);
   }
   let order=0;
-  for (const [index,treePoint] of trees.entries()) {
-    const [x,z,height]=treePoint, measured=treePoint.crown;
+  for (let index=0;index<trees.length;index++) {
+    const treePoint=trees[index],x=treePoint[0],z=treePoint[1],height=treePoint[2], measured=treePoint.crown;
     // Skip the eight random draws of each discarded LiDAR return.
-    while(order<(treePoint.order??index)){for(let j=0;j<8;j++)random();order++}
+    while(order<(places&&places[index]>=0?places[index]:index)){for(let j=0;j<8;j++)random();order++}
     order++;
     const id = key(Math.floor(x/cellSize),Math.floor(z/cellSize));
     const sample = random();
@@ -496,19 +496,19 @@ function grove(trees,trunks){
     kindOf[index]=type;
     const proportion=kinds[type].across;
     const width=diameter!=null?THREE.MathUtils.clamp(diameter/proportion,height*.44,height*1.6):fallback;
-    matrix.makeRotationY(random()*TAU).scale(scale.set(width,height,width*(.82+.31*random())));
-    matrix.setPosition(x,H(x,z)-.06,z);
+    // Turned, as wide and as tall as the tree and set in its place. The rest of the matrix stays zero.
+    const at=index*19,turn=random()*TAU,c=Math.cos(turn),s=Math.sin(turn),depth=width*(.82+.31*random());
+    packed[at]=c*width;packed[at+2]=-s*width;packed[at+5]=height;packed[at+8]=s*depth;packed[at+10]=c*depth;
+    packed[at+12]=x;packed[at+13]=H(x,z)-.06;packed[at+14]=z;packed[at+15]=1;
     const early=random()<.012&&type%8<6;
-    const hue=random(),value=random(),silver=random(),tint=shade;
+    const hue=random(),value=random(),silver=random();
     // Every tree has a tone of its own: some are yellower, some deeper, some already turn in August.
-    const bare=festive&&twigs[kinds[type].leaf],[red,green,blue]=bare||summer[kinds[type].leaf],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:.30),deep=.80+.34*value;
-    if(bare)tint.setRGB(red*deep*(1+.08*hue),green*deep,blue*deep*(1-.10*hue+.06*silver)); // always more red than green, by that the shaders know them
-    else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
-    else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
-    const at=index*19;
+    const bare=festive&&twigs[kinds[type].leaf],own=bare||summer[kinds[type].leaf],red=own[0],green=own[1],blue=own[2],warm=(early?.55:0)+(hue-.42)*(kinds[type].cone||kinds[type].bare?.14:.30),deep=.80+.34*value;
+    if(bare){packed[at+16]=red*deep*(1+.08*hue);packed[at+17]=green*deep;packed[at+18]=blue*deep*(1-.10*hue+.06*silver)} // always more red than green, by that the shaders know them
+    else if(winter){packed[at+16]=red*.8;packed[at+17]=green*.8;packed[at+18]=blue*.9}
+    else{packed[at+16]=red*deep*(1+warm);packed[at+17]=green*deep*(1+warm*.10);packed[at+18]=blue*deep*(1+.35*silver-.55*warm)}
     // Give the hot fields a fixed place. On phones keep the smaller records for trees never approached.
     const tree=touch?{x,z,type,at,packed}:{x,z,type,at,packed,generation:0,count:0,drawn:undefined};
-    matrix.toArray(packed,at);tint.toArray(packed,at+16);
     const {cells}=groupOf(type);
     if(!cells.has(id))cells.set(id,[]);
     cells.get(id).push(tree);
