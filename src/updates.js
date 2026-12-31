@@ -5,6 +5,15 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.686',date:'31.12.2026.',title:'Priekšpiedziņa grantī un mālā gandrīz tikpat ātra kā aizmugures piedziņa',changes:[
+  ['Priekšpiedziņa grantī un mālā',
+   'Priekšpiedziņas auto grantī un mālā daudz labāk uzņem ātrumu, gandrīz kā aizmugures piedziņa']
+ ],numbers:[['Honda Civic','4,5 s','3,5 s'],['VW Passat B5.5','5,1 s','3,5 s'],['VW Bora','5,3 s','3,8 s']]},
+ {version:'0.685',date:'31.12.2026.',title:'Lēnam telefonam vieglāka grafika ar vienu pogu',changes:[
+  ['Lēnam telefonam vieglāka grafika ar vienu pogu',
+   'Ja telefons netiek līdzi arī ar grafiku “Ātra”, nākamreiz sākuma lapā ir poga “Ieslēgt “Vienkāršo””',
+   'Pati grafika nepārslēdzas, vari arī palikt pie “Ātrās”']
+ ],tip:'atpakaļ to nomaini sadaļā Opcijas → Grafika.'},
  {version:'0.684',date:'31.12.2026.',title:'Čatā var rakstīt arī tikai tuvākajiem 50 m',changes:[
   ['Čats ar tuvākajiem',
    'Čatā izvēlies “Tuvumā”, un ziņu saņems tikai spēlētāji līdz 50 m no tevis',

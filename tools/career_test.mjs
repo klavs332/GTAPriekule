@@ -788,6 +788,16 @@ test('Rear-wheel drive off the asphalt gets away sooner, and with the key held i
   else assert.ok(is.time<was.time-.3&&Math.abs(is.wide-was.wide)<5&&is.fast>was.fast-1,id+' '+name);
  }
 });
+test('Front-wheel drive on gravel and clay gets away nearly as soon as rear-wheel drive in the same car, never sooner; other grounds and opponents are left alone',t=>{
+ const {PULL}=aids,own=PULL.nose,B=specs.bora,D=specs.bmw.driver,{haldex,...body}=B,L=B.mass.length;
+ const time=(spec,type,snow,more={})=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let time=0;while(c.speed*3.6<50&&time<30){move(c,.01,{...keys,...more},type,0,spec,snow);time+=.01}return time};
+ for(const k of [1.15,1.9]){
+  const front={...body,engine:{...B.engine,torque:B.engine.torque.map(([n,v])=>[n,v*k]),clutch:B.engine.clutch*k}},rear={...front,drive:'rear',driver:{...B.driver,burn:D.burn,slide:D.slide,ease:D.ease},mass:{...B.mass,kg:B.mass.kg+30,a:L*.49,b:L*.51},tyre:{...B.tyre,balance:specs.bmw.tyre.balance}};
+  for(const type of [1,4]){const f=time(front,type),r=time(rear,type);t.diagnostic('power x'+k+' ground '+type+': front '+f.toFixed(2)+' s, rear '+r.toFixed(2)+' s');assert.ok(f>r*.98&&f<r*1.15,k+' '+type+' '+f+' '+r)}
+ }
+ const all=()=>[[0],[2],[0,true],[1,true],[4,true],[3,true],[1,false,{racing:true}]].map(a=>time(B,...a)),is=all();let was;
+ try{PULL.nose=0;was=all()}finally{PULL.nose=own}assert.deepEqual(is,was);
+});
 test('The bosses with driven rear wheels, and no other opponent, have the tyres of the player off the asphalt',()=>{
  const same=Object.keys(drivers).filter(id=>rivalSpec(id,'bmw',false).digs);
  assert.deepEqual(same.sort(),['barons','eduards','eriks','klavs','ralfs','skaidrite','tomass']);
