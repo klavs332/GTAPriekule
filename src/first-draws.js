@@ -13,9 +13,12 @@ const LONG=250,GONE=5000; // milliseconds: a standing player is shown a picture 
 /**
  * Most cards need a few milliseconds for a first drawing, some drivers a whole second, and all that time the picture stands still.
  * Call frame() in every frame: `slow` once two pictures soon after a first drawing have taken long. Then nobody should make them ahead in his sight.
+ * `was` is what the last visit found, so that it need not stop twice again, and `tell` hears of every change. QUICK ones in a row, and it is not slow any more.
  */
-export function firstWatch(drawn=firstCount){
- let last=null,had=0,left=0,times=0;
+const QUICK=12;
+export function firstWatch(drawn=firstCount,was=false,tell=()=>{}){
+ let last=null,had=0,left=0,times=was?2:0,quick=0;
+ const count=n=>{const slow=times>1;times=n;if(times>1!==slow)tell(!slow)};
  return {
   get slow(){return times>1},
   frame(now){
@@ -23,12 +26,12 @@ export function firstWatch(drawn=firstCount){
    if(last===null)had=drawn();
    last=now;
    if(drawn()!==had){had=drawn();left=4} // the card is up to a few frames behind the game
-   if(left){left--;if(gap>LONG&&gap<GONE){times++;left=0}}
+   if(left){left--;if(gap>LONG&&gap<GONE){quick=left=0;count(times+1)}else if(!left&&++quick===QUICK){quick=0;count(0)}}
   }
  };
 }
-/** `samples` as many as the picture on the screen has. */
-export function firstDraws({renderer,scene,camera,samples}){
+/** `samples` as many as the picture on the screen has. `wait(group)`: this one gets no first drawing now, see meet(). */
+export function firstDraws({renderer,scene,camera,samples,wait=()=>false}){
  const drawn=new WeakSet(),sent=new WeakSet();let target=null;
  const forget=({target:{attributes,index}})=>{for(const a of Object.values(attributes))sent.delete(a.data||a);if(index)sent.delete(index)};
  const drawable=o=>o.isMesh||o.isPoints||o.isLine||o.isSprite;
@@ -79,6 +82,7 @@ export function firstDraws({renderer,scene,camera,samples}){
  /**
   * For what comes into the picture in the middle of a drive, a little in each frame. A car is fifty meshes, two megabytes and a dozen shaders,
   * and otherwise all of that falls into the frame that shows it. Yields the bytes sent, see shaderWork(). Without `shapes` only the shaders.
+  * While it has to wait() with a new shader it yields null, and `userData.waits` tells that. Another one may draw with the same shader meanwhile.
   */
  function*meet(group,shapes=true){
   const seen=new Set(),hid=[],numbers=[];let bytes=0;
@@ -97,7 +101,7 @@ export function firstDraws({renderer,scene,camera,samples}){
   // Now each new shader has a frame of its own. The other meshes only miss the order of their corners.
   const plain=[];
   for(const o of [...seen,...hid]){
-   const {index}=o.geometry,news=fresh(o);
+   const {index}=o.geometry;let news;while((news=fresh(o)).length&&wait(group)){group.userData.waits=true;yield null}
    if(news.length){count++;last=news.at(-1);whose=group.userData?.whose||'';for(const p of news)drawn.add(p);if(index)sent.add(index);draw([o]);yield PART}
    else if(index&&seen.has(o)&&!sent.has(index)){sent.add(index);plain.push(o)}
   }

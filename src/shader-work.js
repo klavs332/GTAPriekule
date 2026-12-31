@@ -106,7 +106,7 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=
    p.getUniforms();yield false;
   }
   for(const bytes of upload([...materials]))yield enough(bytes);
-  if(driving())for(const bytes of meet(group,shapes))yield enough(bytes);
+  if(driving())for(const bytes of meet(group,shapes))yield bytes===null||enough(bytes);
  }
  /** Without `shapes` only the shaders are wanted: nobody is going to see this very thing. */
  function prepare(group,shapes=true){

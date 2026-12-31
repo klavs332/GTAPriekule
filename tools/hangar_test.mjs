@@ -127,6 +127,12 @@ test('Cars for sale are whole only close by: from afar a full lot is a few draw 
   far.forEach((n,i)=>assert.ok(n>0&&n<=8&&n<near[i]/3,`${id}: ${near[i]} -> ${n}`));
   see(100);assert.deepEqual(site.cars.map(drawn),far);
  }
+ // Where new shaders stop the picture the cars stand there without any of their own, until there is time for them.
+ let time=false;const later=workshops(new Scene(),group=>()=>time||!group.userData.sale||!(group.userData.waits=true),camera),lot=later.sites.find(s=>s.shop.id==='placis2');
+ const pass=()=>{camera.position.x=lot.shop.x+9;camera.position.z=lot.shop.z;later.update(.1,camera.position.x,lot.shop.z,0,'')};
+ for(let i=0;i<9999&&lot.cars.length<lot.sale.length;i++)pass();pass();
+ assert.equal(lot.cars.length,lot.sale.length);assert.ok(later.waits&&lot.cars.every(c=>drawn(c)<=2),lot.cars.map(drawn).join());
+ time=true;for(let i=0;i<20;i++)later.finish();pass();assert.ok(!later.waits&&lot.cars.every(c=>drawn(c)>20),lot.cars.map(drawn).join());
  // The wreck in the yard of Gatis is there from the start.
  const site=services.sites.find(s=>s.shop.id==='gatis'),look=away=>{camera.position.x=site.shop.x+away;camera.position.z=site.shop.z;services.update(.1,camera.position.x,camera.position.z,0,'');return drawn(site.group)};
  const near=look(5),far=look(150);t.diagnostic('gatis '+near+' -> '+far);assert.ok(far<near-25);

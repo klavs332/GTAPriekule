@@ -344,9 +344,11 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
  // Eight cars of a lot can all be in view at once, and whole they are 400 draw calls. From afar each has the shapes of an opponent's car.
  const shapes=new Map(); // group of a standing car -> its farCar()
  const shaped=function*(auto){const far=farCar(auto);while(!far.work(0)||!far.shrink(0))yield;shapes.set(auto.group,far);auto.group.traverse(o=>{if(/^(far|coarse) /.test(o.name))handOverShape(o.geometry)})};
- const scrap=(group,auto)=>{group.remove(auto.group);shapes.get(auto.group)?.dispose();shapes.delete(auto.group);auto.dispose()};
+ const plain=[]; // cars for sale that stand there without their own shaders, see update()
+ const scrap=(group,auto)=>{const i=plain.findIndex(p=>p.body===auto.group);if(i>=0)plain.splice(i,1);group.remove(auto.group);shapes.get(auto.group)?.dispose();shapes.delete(auto.group);auto.dispose()};
  function thin(o,x,z){
-  const far=shapes.get(o),{12:X,14:Z}=o.matrixWorld.elements,{x:a,z:b}=camera?.position??{x,z},fov=camera?.fov??51,away=Math.hypot(X-a,Z-b);
+  const far=shapes.get(o);if(o.userData.waits)return far.show(true,true,true);
+  const {12:X,14:Z}=o.matrixWorld.elements,{x:a,z:b}=camera?.position??{x,z},fov=camera?.fov??51,away=Math.hypot(X-a,Z-b);
   far.show(isFar(away,fov,far.shown),isFarthest(away,fov,far.coarse));
  }
  let rollers=null,wreck=null,gatis=null,arm=null,boxes=null,can=null,greeting=0;
@@ -426,10 +428,16 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
   const {site,first,work}=making,{group,cars,wait}=site;
   if(site.shut||!group.visible||boxes.hold||wait[0]!==first){making=null;return}
   if(!work.work(ms))return;
-  making=null;next=.4;work.made.userData.whose='placis';coming={body:work.made,group,cars,ready:prepare(work.made)};
+  making=null;next=.4;Object.assign(work.made.userData,{whose:'placis',sale:isLot(site.shop)?site.shop.id:''});coming={body:work.made,group,cars,ready:prepare(work.made)};
+ }
+ /** The cars for sale that wait for their shaders, one new shader at most each time. */
+ function finish(){
+  for(const p of plain)if(p.ready()){p.body.userData.waits=false;plain.splice(plain.indexOf(p),1);return}
  }
  return {
-  sites,can,
+  sites,can,finish,
+  /** Whether cars for sale still wait. */
+  get waits(){return plain.length>0},
   /** The garages of the player: doors, cars and name plates. */
   boxes,
   update(dt,x,z,night=0,active=''){
@@ -442,6 +450,9 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
    boxes.update(dt,x,z);
    // Drawn before its shaders are finished, a car would stop the whole picture until they are.
    if(coming?.ready()){enter(coming.group,coming.cars,coming.body);coming=null}
+   // Where each first drawing takes a second it does not get them now, see wait() in world.js. It stands there in plain colours, and the next one comes.
+   else if(coming?.body.userData.waits){plain.push(coming);enter(coming.group,coming.cars,coming.body);coming=null}
+   finish();
    if(making)go(left());
    office.visible=Math.hypot(desk.x-x,desk.z-z)<170;
    if(office.visible)office.material.opacity=!officeOpen?.3:active===desk.id?.28:.55+.2*Math.sin(clock*3);

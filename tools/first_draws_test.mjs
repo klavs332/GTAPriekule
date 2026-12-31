@@ -108,4 +108,8 @@ test('Two long pictures soon after a first drawing tell of a slow driver, other 
  n++;frames(1);frames(9);frames(1,900);assert.equal(w.slow,false,'long after it');
  n++;frames(1);frames(1,60000);assert.equal(w.slow,false,'he was in another window');
  n++;frames(2);frames(1,900);frames(1,900);assert.equal(w.slow,false,'one pause counts once');
- n++;frames(1,900);assert.equal(w.slow,true);frames(500);assert.equal(w.slow,true)});
+ n++;frames(1,900);assert.equal(w.slow,true);frames(500);assert.equal(w.slow,true);
+ // The next visit begins with that, and a dozen quick ones in a row show that it is over.
+ const told=[],next=firstWatch(()=>n,true,slow=>told.push(slow));assert.equal(next.slow,true);
+ for(let i=0;i<13;i++){next.frame(now+=16);n++;for(let k=0;k<6;k++)next.frame(now+=16)}
+ assert.equal(next.slow,false);assert.deepEqual(told,[false])});
