@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.682',date:'31.12.2026.',title:'Brīvajā braukšanā bez sadursmēm ar citiem spēlētājiem',changes:[
+  ['Brīvajā braukšanā bez sadursmēm ar citiem spēlētājiem',
+   'Brīvajā braukšanā pilsētā un istabās citu spēlētāju auto vairs nevar tevi pagrūst, un tu vari izbraukt tiem cauri',
+   'Kopīgajās sacīkstēs, kur sadursmes bija jau agrāk, tās paliek']
+ ]},
  {version:'0.681',date:'31.12.2026.',title:'Telefonā pilsētas ielādei vajag mazāk atmiņas',changes:[
   ['Telefons',
    'Ielādējot pilsētu, spēlei vajag mazāk atmiņas, tāpēc mazāka iespēja, ka iPhone to aizver']
