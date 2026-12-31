@@ -76,7 +76,7 @@ function build(){
     if(r.status)throw new Stop('npm ci neizdevās: '+(r.stderr||'').trim().slice(-400));
     fs.writeFileSync(mark,packages);
   }
-  const r=spawnSync(process.execPath,['tools/build.mjs'],{cwd:root,encoding:'utf8'});
+  const r=spawnSync(process.execPath,['tools/build.mjs','--catalog'],{cwd:root,encoding:'utf8'});
   if(r.status)throw new Stop('Būve neizdevās: '+(r.stderr||'').trim().slice(-600));
 }
 function deploy(version){

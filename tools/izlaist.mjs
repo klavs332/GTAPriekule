@@ -2,7 +2,7 @@
 //   node tools/izlaist.mjs              pašreizējais komits
 //   node tools/izlaist.mjs zars         cits zars, tags vai komits
 //   node tools/izlaist.mjs --sagatavo   visas pārbaudes un būve, bet neizlaiž
-//   --parbaudits                        testi šim komitam jau izieti citā datorā: tikai uzbūvē un salīdzina ar iekomitēto lapu
+//   --parbaudits                        testi šim komitam jau izieti citā datorā: tikai uzbūvē un salīdzina ar iekomitēto katalogu
 //   --atri                              ātra saspiešana, ja lapa nav sagatavota iepriekš
 //   --tulit                         negaida, kamēr beidzas spēlētāju sacīkstes
 //   node tools/izlaist.mjs atpakal      atgriež iepriekšējo versiju
@@ -35,9 +35,7 @@ const version=updates[0].version;say('Versija '+version+', komits '+commit.slice
 const node=(...a)=>run('node',a,{cwd:at,stdio:['ignore','pipe','pipe']});
 try{
   if(!tested){node('tools/testi.mjs');say('testi iziet')}
-  const page=at+'/Priekule.html',sent=fs.readFileSync(page);
-  node('tools/build.mjs');say('uzbūvēts');
-  if(tested&&!sent.equals(fs.readFileSync(page)))throw Error('Uzbūvētā lapa nav tā pati, kas iekomitēta un pārbaudīta.');
+  node('tools/build.mjs',...(tested?['--verify-catalog']:[]));say('uzbūvēts');
   node('tools/pack.mjs',...(fast?['--atri']:[]));say('saspiests');
 }catch(e){
   console.error(String(e.stdout||'').split('\n').filter(l=>/^not ok|^\s+error:|FAIL|fail |KRĪT|✖/.test(l)).join('\n')||e.message,e.stderr||'');
