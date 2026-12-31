@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.689',date:'31.12.2026.',title:'Ceļš pie “Pulvera” beidzas ar laukumu, un grants ir bez zāles pušķiem',changes:[
+  ['Laukums pie “Pulvera”',
+   'Ceļš beidzas ar krāsotavas laukumu un vairs neizlien zālē',
+   'Uz grants aiz garāžām vairs neaug zāles pušķi']
+ ]},
  {version:'0.688',date:'31.12.2026.',title:'Ainaviskā kamera stāvošam auto (T vai 2 minūtes miera)',changes:[
   ['Ainaviskā kamera',
    'Apstājies un spied T: kamera pati rāda tavu auto no dažādiem leņķiem, arī no augšas un tālumā',
