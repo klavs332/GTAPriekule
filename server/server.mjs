@@ -231,8 +231,8 @@ const scooterRiders=new Set([
 ]);
 // Who may change the physics while he drives, see src/fizika.js. Only his own car in free driving, so nothing here depends on it.
 const tuners=new Set([developers[0]]);
-// The 70 cc Vespa is his alone. Whoever has the usual one keeps that.
-const racers=new Set([developers[0]]);
+// Only developers ride the 70 cc Vespa. The usual scooter has its own list.
+const racers=new Set(developers);
 export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuners,fast=racers){
   const tickets=new Map();
   function takeRights(ticket){
