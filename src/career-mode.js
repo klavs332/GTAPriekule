@@ -36,6 +36,7 @@ import {onStreet} from './roam.js';
 import {fansOf} from './drift-fans.js';
 import {roadSpecs as specs,loanVehicles} from './specs.js';
 import {resultsOrder} from './results-order.js';
+import {trackLeaders,boardsPanel,drawBoard,lapOf,SHOWN} from './track-leaders.js';
 import {styles,styleOf,rimIcon,finishes,finishOf,OFFSET} from './rim-styles.js';
 import {keeper as colourKeeper,row as colourRow} from './own-colours.js';
 import {paints,paintOf,mixedId,neons,neonOf} from './paints.js';
@@ -196,6 +197,36 @@ export function careerMode(host){
  const route=e=>e.story?storyRoute:e.type==='drifts'?trackOf(e.id):masterRoutes[e.id]?masterRoutes[e.id]:e.id===vecpilsRoute.id?vecpilsRoute:e.winter?iceRoute:arenas[e.id]||routes[e.route||e.id],points=n=>n.toLocaleString('lv')+' p.',result=(e,n)=>byPoints(e)?points(n):clock(n);
  /** Under which race the ghost of this course is kept: two races on the same road share it. */
  const trace=e=>e.trace||e.id,past=e=>' · pēc '+({Drags:'draga',Drifts:'drifta','Apļi':'apļiem',Radari:'radariem',Duelis:'dueļa'}[typeName(e)]||'sprinta');
+ // --- the best of all players on every course, see track-leaders.js. A duel has no course, so it has none
+ const leaders=trackLeaders({read:host.read,save:host.save}),scored=e=>!e.story&&e.type!=='lideris';let power=null,asking=0;
+ const courseOf=e=>{const r=route(e);return {id:r.id,length:r.length,laps:byPoints(e)?0:r.laps||0,points:byPoints(e)}};
+ const horses=()=>{const spec=own()?life.spec(car.kind):car.spec||specs[car.kind];return spec?peak(spec).ps:null};
+ /** Every course once, those of the bosses he knows of last. Two races on the same one share its board. */
+ function courses(){
+  const list=new Map();
+  for(const e of [...events.filter(e=>!e.boss),...shownTo(s.beaten).flatMap(rounds)].filter(scored)){
+   const c=courseOf(e),boss=bossOf(e),r=route(e);
+   if(!list.has(c.id))list.set(c.id,{...c,kind:isDrag(e)?'drags':kindOf(e),name:boss?boss.name+' · '+r.name:e.type==='ielas'&&!e.by?e.name+' · '+r.name:e.name,winter:!!e.winter});
+  }
+  return [...list.values()];
+ }
+ const inWords=(c,n)=>c.points?points(n):clock(n),boards=boardsPanel({$,leaders,courses,winter,carName:nameOf,write:inWords});
+ $('goTimes').onclick=$('careerTimes').onclick=()=>{boards.open();panel('laiki')};$('timesLigo').onclick=()=>$('goLeaders').click();
+ if(leaders.waiting)setTimeout(()=>leaders.board(courses()[0],winter),20000); // driven without a connection the last time
+ function resultsPage(board){$('resultsMain').hidden=board;$('resultsTimes').hidden=!board;$('resultsNow').setAttribute('aria-pressed',String(!board));$('resultsTop').setAttribute('aria-pressed',String(board));$('results').scrollTop=0}
+ $('resultsNow').onclick=()=>resultsPage(false);$('resultsTop').onclick=()=>resultsPage(true);
+ /** The second page of the results is the board of course `c`, null without one. `n`: the result he has just driven, 0 for one that does not count, `lap`: his best lap. A course of laps opens in the order of the laps. It is asked for when the race is over. */
+ async function tellBoard(c,n,lap){
+  let byLap=true;const seen=()=>c.laps&&byLap?lapOf(c):c,show=(board,state)=>{$('resultsTop').textContent='Top '+SHOWN+(board?.place?' · tu '+board.place+'. vietā':'');drawBoard({head:$('resultsHead'),rows:$('resultsRows'),say:$('resultsPlace')},board,{course:seen(),sort(on){byLap=on;bring()},write:v=>inWords(c,v),carName:nameOf,own:leaders.own(seen(),winter),state})};
+  const bring=async()=>{const mine=++asking;show(null,'Ielādē…');const board=await leaders.board(seen(),winter);if(mine===asking)show(board)};asking++;
+  $('resultsTabs').hidden=!c;resultsPage(false);if(!c)return;
+  show(null,'Ielādē…');if(n===undefined)return;
+  if(n>0)leaders.add(c,winter,n,car.kind,power,c.laps?lap:null);
+  if(c.laps&&lap>0)leaders.add(lapOf(c),winter,lap,car.kind,power,n);
+  await bring();
+ }
+ /** With the others it is always a time, so it has no place on a course where points count. */
+ const groupCourse=r=>{const c=[...events,...ladder.flatMap(rounds)].filter(scored).map(courseOf).find(c=>c.id===r.id);return c&&!c.points?c:null};
  /** In the middle of the races of a boss going on is the golden button, and leaving says what it is. */
  function between(on){$('resultsAgain').classList.toggle('gold',on);$('resultsGo').classList.toggle('gold',!on);$('resultsCareer').hidden=on}
  /** Between two races of a boss he has gone somewhere else. */
@@ -331,7 +362,7 @@ export function careerMode(host){
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);lend(!!e.winter&&!!masterRoutes[e.id]);
-  event=e;finished=0;dropped=null;
+  event=e;finished=0;dropped=null;power=horses();tellBoard(scored(e)?courseOf(e):null);
   if(bossOf(e))bossShot(bossOf(e).id).catch(()=>{}); // it is there when he wins
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   against=level;
@@ -346,7 +377,7 @@ export function careerMode(host){
  function together(o){
   if(!host.told()||lent||test||scene||race||patrol.chasing||host.waiting())return null;
   boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();
-  event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;phone.begin('');
+  event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;power=horses();tellBoard(groupCourse(o.route));phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
   showBoard(o.stake);panel('');
   return ()=>{if(group===o){group=null;stop()}};
@@ -412,9 +443,10 @@ export function careerMode(host){
  /** What the other one got wrong in a drag, in words. */
  const slips=({start,late,soon})=>[{red:'sarkans starts',early:'vājš starts'}[start],late&&(late>1?late+' pārslēgšanas sarkanajā':'pārslēdza sarkanajā'),soon&&(soon>1?soon+' pārslēgšanas par agru':'pārslēdza par agru')].filter(Boolean).join(', ')||'nevienas';
  function over(){
-  if(group){const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
+  if(group){const c=groupCourse(group.route);if(c)tellBoard(c,race.result.time||0,race.result.time?race.bestLap:null);const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
   if(event.story)return start(event); // the ditch was missed: once more
   const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=race.result,pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left,foe=life.fight;
+  if(scored(e))tellBoard(courseOf(e),run.foul||!result.time?0:traps?result.points:result.time,result.time||result.out?run.bestLap:null);
   ghost.finish(result.won,result.time,traps?pay.record:null);
   stop();
   // The last one ends in a scene, and nothing comes between it and the finish.

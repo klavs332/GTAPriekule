@@ -795,7 +795,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null,mode.walls);
  }
- const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','leaders','laiki','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('race').hidden=true;
  }

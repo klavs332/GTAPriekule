@@ -7,8 +7,8 @@ const ROOT='priekule.',ACTIVE='vieta';
  * begun then and has no choice of its own goes on with it. */
 export const LEVEL='limenis';
 const OLD='grutiba';
-/** What belongs to one saved game: the career, its difficulty, the chosen car, records and ghosts. */
-export const progress=key=>/^(karjera|limenis|car|drift(\.vasara)?|best(\.ziema)?|(misija|spoks|ligo)\..+)$/.test(key);
+/** What belongs to one saved game: the career, its difficulty, the chosen car, records, the best result on every course and ghosts. */
+export const progress=key=>/^(karjera|laiki|limenis|car|drift(\.vasara)?|best(\.ziema)?|(misija|spoks|ligo)\..+)$/.test(key);
 const fallback={getItem(){return null},setItem(){throw Error('no storage')}};
 
 /** `storage` is localStorage; it may be missing, full or forbidden. */

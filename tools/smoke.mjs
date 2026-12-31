@@ -634,7 +634,7 @@ function test(){
      let t=1,plugged=true;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},text=id=>el(id).textContent;
      const pad={id:'Xbox (STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
      navigator.getGamepads=()=>[plugged?pad:null,null];
-     const N={a:0,b:1,x:2,y:3,lt:6,rt:7,view:8,menu:9,up:12,down:13,left:14,right:15};
+     const N={a:0,b:1,x:2,y:3,rb:5,lt:6,rt:7,view:8,menu:9,up:12,down:13,left:14,right:15};
      const set=(n,v)=>{pad.buttons[N[n]]={pressed:v>0,value:v}},hit=(...l)=>{for(const n of l){set(n,1);run(1);set(n,0);run(1)}},aim=()=>document.querySelector('.aim');
      run(2);check(!document.body.classList.contains('pad'),'an idle pad changes nothing');
      hit('y');check(document.body.classList.contains('pad')&&text('toast')==='Vadītāja vieta','camera');hit('y','y');
@@ -656,6 +656,8 @@ function test(){
      for(let i=0;i<400&&el('results').hidden;i++)run(1);set('rt',0);
      check(!el('results').hidden&&text('resultsOrder').includes('Tu')&&!text('resultsOrder').includes('nefinišēja'),'finished the race '+el('results').hidden+text('resultsTitle')+text('resultsOrder')+text('raceTimer')+' '+text('speed')+text('raceInfo')+text('distance'));
      run(1);check(aim()?.textContent==='Braukt tālāk','results');
+     hit('rb');run(1);check(!el('resultsTimes').hidden&&el('resultsMain').hidden&&aim()?.textContent==='Braukt tālāk','the ten best with RB '+aim()?.textContent);
+     hit('rb');run(1);check(el('resultsTimes').hidden&&!el('resultsMain').hidden&&aim()?.textContent==='Braukt tālāk','and the result again');
      hit('left');check(aim()===el('resultsCareer'),'to the left');hit('a');check(!el('career').hidden,'career from the results');hit('b');check(el('overlay').hidden,'closed');
      const waits=()=>{el('toastText').textContent='';for(let i=0;i<250;i++)if(free())return true;return false};
      check(waits()&&!told(),'after it he hears where it is repaired: '+text('toast'));check(waits()&&!told(),'again when something took its place');run(70);check(told(),'he has read it');check(!waits(),'only once');

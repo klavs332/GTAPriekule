@@ -263,6 +263,27 @@ body.pad :is(#menu button:not(.gold),.rows) kbd{display:none}
 #leaderRows em{font:600 17px Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;grid-row:span 2}
 #leaderRows small{grid-column:2;color:#d0d0d2}
 #leaderRows .me{background:#ff5f1f20;border-radius:4px}
+/* The ten best of all players on a course: the second page of the results and a panel of its own, see track-leaders.js. */
+#laiki{width:min(92vw,560px)}
+.times{list-style:none;margin:0;padding:0;font-size:16px;font-variant-numeric:tabular-nums}
+.times li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 8px;align-items:center;padding:6px 10px;border-top:1px solid #ffffff14}.times li:first-child{border:0}
+.times i{font-style:normal;color:#d0d0d2;grid-row:span 2}.times li:nth-child(-n+3) i{color:var(--gold);font-weight:700}
+.times b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.times small{grid-column:2;font-size:13px;color:#d0d0d2}
+.times .below{margin-top:8px;border:0}
+.times em{grid-area:1/3/3/4;font:600 17px Bahnschrift,"Segoe UI",sans-serif}.times .me{background:#ff5f1f26;border-radius:4px}
+/* A course of laps: two times in every line, and over them the buttons that put the lines in order by one or the other. */
+.timesHead{display:grid;grid-template-columns:auto auto;justify-content:end;gap:6px;padding:0 4px 4px}
+.timesHead button{display:flex;align-items:center;white-space:nowrap;min-height:40px;padding:0 6px;justify-content:end;text-align:right;font-size:13px;font-weight:600;color:#d0d0d2;background:none;border-radius:4px}.timesHead button:hover{background:#ffffff12}
+.timesHead button::after{content:"▼";margin-left:5px;font-size:11px;opacity:.4}.timesHead [aria-pressed=true]{color:var(--gold)}.timesHead [aria-pressed=true]::after{opacity:1}
+.times.two li{grid-template-columns:28px minmax(0,1fr) 76px 76px}.times.two em{text-align:right;font-weight:500;color:#d0d0d2}.times.two .by{font-weight:600;color:#fff}.times.two .all{grid-column:4}
+#resultsTabs[hidden],.padRow:has(>#resultsTabs[hidden]){display:none}#resultsPlace{margin:6px 0 14px;font-size:15px;line-height:1.45;color:#dbdbdd}
+#timesKinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(66px,1fr));gap:6px;margin-bottom:8px}
+#timesKinds button{display:grid;justify-items:center;gap:2px;min-height:58px;padding:5px 2px;border:1px solid #ffffff22;font-size:13px;font-weight:600}
+#timesKinds .sign{width:28px;height:28px;stroke:none}#timesKinds [aria-pressed=true]{border-color:var(--gold);background:#ff5f1f20}
+#timesCourse{width:100%;min-height:46px;margin-bottom:8px;padding:0 12px;font:600 16px "Segoe UI",sans-serif;color:#fff;background:#36312f;border:1px solid #ffffff36;border-radius:4px}
+#timesSeasons{margin-bottom:12px}#timesSeasons button:disabled{opacity:.45;cursor:default}
+#timesSay{margin:12px 0 0;font-size:15px;line-height:1.45;color:#dbdbdd}:is(#timesSay,#resultsPlace):empty{display:none}
+@media(max-width:520px){.times em{grid-area:1/3}.times small{grid-area:2/2/3/-1}.times.two li{grid-template-columns:28px minmax(0,1fr) 68px 68px}.times.two .all{grid-area:1/4}#timesKinds{grid-template-columns:repeat(4,1fr)}}
 #lobby{width:min(92vw,440px)}
 #lobby p{margin:0 0 12px;line-height:1.5;color:#dbdbdd}
 #lobby label{display:grid;gap:6px;font-size:13px;color:#d0d0d2;flex:1;min-width:0}
@@ -1194,7 +1215,7 @@ body:not([data-tour=map]) #overlay>#map{width:100%;height:100%;border:0;border-r
 #careerSide{grid-area:2/1;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent;padding:4px}
 #career:not([data-screen=boss]) .bossTurn{display:none}.bossTurn{flex:none;font-size:14px;color:#fff;background:#1a1716d9;border:1px solid #ffffff24;border-radius:4px;padding:10px 12px}
 #careerSpace{grid-area:1/2/-1/3;pointer-events:none}
-#careerFoot{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 4px}
+#careerFoot{grid-area:3/1;display:grid;grid-template-columns:repeat(3,auto);gap:8px;padding:0 4px}
 #careerFoot button{display:flex;justify-content:center;gap:10px;min-height:48px;border-radius:4px;font-weight:600;background:#1a1716d9;border:1px solid #ffffff24}#careerFoot button:hover{background:#312d2bf0}#careerFoot svg{color:#ff7a45}
 #careerFoot #goRaces{grid-column:1/-1;align-items:center;border-left:4px solid #ff5f1f}#goRaces em{font:italic 700 16px/1 Bahnschrift,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:#c9c9ce}
 #toRaces{display:flex;justify-content:center;align-items:center;gap:10px;min-height:48px;border-radius:3px;font-weight:600;background:#1a1716e6;border:1px solid #ffffff24;border-left:4px solid #ff5f1f}#toRaces:hover{background:#312d2bf0}#toRaces svg{color:#ff7a45}
@@ -1238,14 +1259,14 @@ body[data-tour=career] #nextBoss{background:#0c0d12d9}
 }
 /* A phone lying down: the nine three by three, so that all of them are seen. */
 @media(max-height:480px) and (min-aspect-ratio:1/1){
- #careerFoot{grid-template-columns:1.5fr 1fr 1fr}#careerFoot #goRaces{grid-column:auto}#careerFoot button{gap:7px;font-size:14px}
+ #careerFoot{grid-template-columns:repeat(4,auto)}#careerFoot #goRaces{grid-column:auto}#careerFoot{gap:5px}#careerFoot button{gap:5px;padding:0 5px;font-size:13px;white-space:nowrap}#careerFoot svg,#goRaces em{display:none}
  #blacklist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr)}#blacklist h2{grid-column:1/-1;align-self:end;margin:0 4px;font-size:17px}
  #blacklist button{grid-template-columns:30px minmax(0,1fr);column-gap:6px;padding:4px 6px 4px 3px}#blacklist .dots{display:none}#blacklist i{font-size:27px}#blacklist b{font-size:15px;white-space:normal;line-height:1.1}#blacklist span{font-size:11px}
 }
 /* Upright: the car on top, the screen below it. */
 @media(max-width:760px) and (max-aspect-ratio:1/1){
  #overlay>#career{gap:8px;grid-template:auto minmax(110px,22dvh) minmax(0,1fr) auto/minmax(0,1fr)}
- #careerSpace{grid-area:2/1}#careerSide{grid-area:3/1;padding:2px}#careerFoot{grid-area:4/1;padding:0 2px}
+ #careerSpace{grid-area:2/1}#careerSide{grid-area:3/1;padding:2px}#careerFoot{grid-area:4/1;padding:0 2px;gap:6px}#careerFoot button{gap:6px;padding:0 6px;font-size:14px}
  #blacklist{gap:4px}#blacklist button{min-height:44px;grid-template-columns:44px minmax(0,1fr) auto}#blacklist i{font-size:28px}#blacklist b{font-size:17px}#blacklist span{font-size:12px}
  #overlay>#career[data-screen=boss]{grid-template-rows:auto 0 minmax(0,1fr) auto}#bossRank{font-size:72px}
  #overlay.stage:has(#career[data-screen=boss]:not([hidden])){background:#07080cd9!important}
