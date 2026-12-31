@@ -297,6 +297,8 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   },
   wait(o){extra=o;lineup();const m=o&&fresh(o);if(m)m.auto.rust.value=o.rust||0},
   /** Sets a door without moving it. */
+  /** Hides the cars behind the doors and in the yard until the next update(). */
+  clear(){for(const a of [...cars,outside])if(a)a.group.visible=false},
   snap(i,value){amount[i]=wanted[i]=value;pose(i)},
   update(dt,x,z){
    // The counter of long frames tells the waiting for shaders apart from the building, see hitch-count.js.

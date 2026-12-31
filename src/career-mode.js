@@ -668,7 +668,7 @@ export function careerMode(host){
  // In the paint shop everything he picks is on the car beside the panel at once and stays there from one tab to the next.
  // A single button at the bottom pays for all of it. Unpaid it comes off again when he leaves.
  let tried=false,plan=null;
- const bare=()=>{if(tried){tried=false;host.tryOn({})}},untried=()=>{plan=null;decals.forget();bare()};
+ const bare=()=>{if(tried){tried=false;host.tryOn({})}},untried=()=>{if(leaving)unask();plan=null;decals.forget();bare()};
  const wears=()=>{const t=own();return {krasa:t.krasa,buferi:t.buferi,diski:t.diski,dizains:t.dizains,diskukrasa:t.diskukrasa,iznesums:t.iznesums,aizmugure:t.aizmugure,neons:t.neonkrasa,uzlimes:t.uzlimes}};
  const padSign=n=>{const k=document.createElement('kbd');k.className='onpad';k.dataset.pad=n;k.textContent=host.padName(n);return k};
  const decals=stickerShop({turn:way=>host.turn(way),screenWay:(ways,x,y)=>host.screenWay(ways,x,y),end:padSign});
@@ -696,14 +696,31 @@ export function careerMode(host){
   if(plan.uzlimes!==t.uzlimes)list.push(['uzlimes','Uzlīmes: '+(unpack(plan.uzlimes).length||'nav'),stickerPrice(t.uzlimes,plan.uzlimes)]);
   return list;
  }
+ const lines=list=>list.map(([,text,price])=>{const li=document.createElement('li'),b=document.createElement('b');li.textContent=text;b.textContent=euro(price);li.append(b);return li});
  function bill(){
   const list=changes(),sum=list.reduce((n,x)=>n+x[2],0),short=sum-s.money,line=$('shopBill');
   $('shopBuy').hidden=!list.length;
-  line.replaceChildren(...list.map(([,text,price])=>{const li=document.createElement('li'),b=document.createElement('b');li.textContent=text;b.textContent=euro(price);li.append(b);return li}));
+  line.replaceChildren(...lines(list));
   $('shopPay').textContent=short>0?'Trūkst '+euro(short):(list.length>1?'Uzlikt visu · ':'Uzlikt · ')+euro(sum);$('shopPay').disabled=short>0;
   for(const b of $('shopTabs').children)b.classList.toggle('changed',list.some(([id])=>id===b.dataset.tab));
  }
  $('shopUndo').onclick=()=>{untried();counter(words);$('shopTabs').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
+ /** He wants to leave the paint shop with something on the car that is not paid for. The panel asks first, `then` is where he was going. */
+ let leaving=null;
+ function ask(then){
+  if(leaving){stay();return true}
+  const list=host.paused()==='shop'&&shop?.id==='krasotava'?changes():[];if(!list.length)return false;
+  const sum=list.reduce((n,x)=>n+x[2],0),short=sum-s.money,keep=$('shopKeep');
+  leaving=then;$('shopAskBill').replaceChildren(...lines(list));
+  keep.textContent=short>0?'Trūkst '+euro(short):'Saglabāt'+(sum?' · '+euro(sum):'');keep.disabled=short>0;
+  $('shop').dataset.screen='ask';$('shopAsk').hidden=false;$('shop').scrollTop=0;host.framed();return true;
+ }
+ function unask(){leaving=null;$('shopAsk').hidden=true;delete $('shop').dataset.screen}
+ /** Back to the counter, with everything still on the car. */
+ function stay(){unask();host.framed()}
+ $('shopStay').onclick=stay;
+ $('shopDrop').onclick=()=>{const then=leaving;unask();untried();then?.()};
+ $('shopKeep').onclick=()=>{const then=leaving,sum=changes().reduce((n,x)=>n+x[2],0);unask();$('shopPay').onclick();if(changes().length)return;then?.();notify('Izmaiņas saglabātas'+(sum?' · −'+euro(sum):''),3200)};
  $('shopPay').onclick=()=>{
   const list=changes(),done=new Set(list.map(([id])=>id)),kind=car.kind,{krasa,buferi,diski,dizains,diskukrasa,iznesums,aizmugure,neons:light,uzlimes}=plan||{};
   if(!list.length||list.reduce((n,x)=>n+x[2],0)>s.money)return;
@@ -935,7 +952,7 @@ export function careerMode(host){
  }
  /** Fills in the counter of the shop where the car stands. */
  function counter(say){
-  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(k!=='krasotava')untried();host.wheels(k==='krasotava'&&(tab==='diski'||tab==='uzlimes'));
+  const k=type(shop),t=own(),box=$('offers'),cost=life.repairCost(car.kind);words=say;if(leaving)unask();if(k!=='krasotava')untried();host.wheels(k==='krasotava'&&(tab==='diski'||tab==='uzlimes'));
   $('shopKind').textContent=k==='turbo'?'Dambja iela 4 · Mehāniķis Svilpe':jobs[k][0];
   $('shopName').textContent=k==='turbo'?shop.short:k==='dome'?'Priekules dome':shop.name;$('shopSay').textContent=say;box.replaceChildren();tabs(k);$('shopBuy').hidden=true;
   const rows=[['Tavā makā',euro(s.money)]];
@@ -1340,10 +1357,10 @@ export function careerMode(host){
   /** Gatis is out: he is the one racing. */
   get away(){return !!event&&bossOf(event)?.id==='gatis'},
   /** The workshop at the car, whose ring is lit. */
-  get shop(){return shop?.id||''},/** A key pressed in a workshop: the arrows move a sticker. */shopKey:e=>shop?.id==='krasotava'&&tab==='uzlimes'&&decals.key(e),
+  get shop(){return shop?.id||''},/** A key pressed in a workshop: the arrows move a sticker. */shopKey:e=>shop?.id==='krasotava'&&tab==='uzlimes'&&!leaving&&decals.key(e),
   /** Is it a car lot? What stands there for sale is not the car behind the panel. */
   get selling(){return !!shop&&type(shop)==='placis'},
-  untried,
+  untried,/** True: the paint shop asks first whether to keep what is on the car, and does `then` afterwards. */ask,
   /** The races that wait on the road: {list, active: at the car, goal: marked on the map}. Null while something else goes on. */
   get races(){
    if(aimed&&map.goal!==aimed.goal)aimed=null;

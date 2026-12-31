@@ -425,5 +425,5 @@ export function passersBy(scene){
   }
   dog.mesh.visible=!!walked;lead.visible=!!walked;
  }
- return {update,/** For the wall photographs and other pictures of the town alone. */hide(){for(const c of cars.values())c.group.visible=false;for(const f of [...people,dog])f.mesh.visible=false;lead.visible=false}};
+ return {update,/** No cars, only the people. The next update() brings them back. */clear(){for(const c of cars.values())c.group.visible=false},/** For the wall photographs and other pictures of the town alone. */hide(){for(const c of cars.values())c.group.visible=false;for(const f of [...people,dog])f.mesh.visible=false;lead.visible=false}};
 }

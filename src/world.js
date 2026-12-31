@@ -752,8 +752,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   if(spare?.ready?.())spare.ready=null;
   seated=inside&&!reel?.outside;perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
-  const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera,page);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
-  errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,atShop=task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
+  const folk=task.races?.folk,alone=!!staged?.round||!!task.alone; // in a workshop he sees only his own car
+  // The models stay as they are, so that nothing has to be built again when he drives out.
+  if(alone){company.hide(true);others=[]}else company.update(dt,folk?others.concat(folk.car):others,camera,page);
+  waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
+  errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,atShop=task.shop||'');if(alone)services.clear();starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf,chassisOf);fire(dt,smoking,camera,tall,sky.night,chassisOf,pipesOf);
   powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap,others,company.shape,camera);
   marks.others?.(dt,others,company.shape,camera,tall);
@@ -838,7 +841,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const usual=Math.tan(camera.fov*Math.PI/360);
   if(scenic){fit(scenic,scenic);reel.frozen()}
   else fit(usual*(inside?share(CABIN)*seat.field:filmed||inspecting?1:share(ROAD)),usual);
-  perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);dark(camera,tall,car,pitch,life?.cars.length?others.concat(life.cars):others,!rolling);
+  perf.to('satiksmes auto un laiks');flakes(dt,camera,tall);tins.update(dt,x,z);passers.update(dt,life,camera.position);if(alone)passers.clear();dark(camera,tall,car,pitch,!alone&&life?.cars.length?others.concat(life.cars):others,!rolling);
   lightning(dt,camera);rain(dt,camera,tall,car,others);lawn(camera,x,z);
   if(!veiled())pictures=false;else if(!pictures)return;
   if(posing())return studio.draw(shape);

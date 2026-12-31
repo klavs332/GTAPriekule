@@ -605,7 +605,7 @@ async function run(){
  const pad=gamepad(undefined,id=>padBinds.keys(id),touchPanel);let away=false,onPad=false;
  const padBinds=keyBinds({saved:read('pultspogas'),save:text=>save('pultspogas',text),list:padActions,ok:padFree,share:padShare,name:n=>labels(pad.id)[n]||''}),keyList=keySetup(binds,padBinds);
  const pressFor=id=>(onPad?padBinds:binds).label(id);
- const menus=padMenu({close:()=>panel(''),back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,turned:turnCar,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
+ const menus=padMenu({close,back:()=>paused==='menu'?closePauseDetails():paused==='career'?mode.stepBack():paused==='map'&&map.back(),open:name=>name==='career'?mode.toggle():name==='howto'?mode.guide():panel(name),aimMap:map.aimPad,turned:turnCar,zoom:closer=>$(closer?'plus':'minus').click(),tab:turnTab});
  // A steering wheel, pedals and a shifter: wheel.js. The gear lever of the player: gearbox.js.
  const rig=wheel({saved:read('sture'),save:text=>save('sture',text)}),box=gearbox({manual:read('karba')==='manuala',save:on=>save('karba',on?'manuala':'automats')});
  const force=ffb({turned:()=>rig.value('steer'),saved:read('speks'),save:text=>save('speks',text),facing:()=>rig.facing,
@@ -635,7 +635,7 @@ async function run(){
    if(paused==='wheel')setup.paint();
    if(lost&&!paused){panel('menu');$('padLost').hidden=false}
    const prize=mode.scene&&!paused; // first the prize
-   if(hit('menu')&&!prize)return panel(paused?'':'menu');
+   if(hit('menu')&&!prize)return paused?close():panel('menu');
    if(paused||prize)return;
    if(hit('up'))shift=1;else if(hit('down'))shift=-1;
    if(film.active)return void(hit('enter')&&film.press());
@@ -687,9 +687,9 @@ async function run(){
    if(film.active&&!paused&&!hit('menu'))return void(pressed.size&&(hit('a')||hit('b')?film.press():film.wake()));
    if(story.talking&&!paused&&!hit('menu'))return menus.step(now,'talk',pad,pressed);
    if(mode.choosing&&!paused&&!hit('menu')){menus.step(now,'',pad,pressed);return mode.garagePad(now,pad.way,hit)}
-   if(hit('menu'))panel(paused?'':'menu');
+   if(hit('menu'))paused?close():panel('menu');
    else if(story.held&&!paused);
-   else if(pad.touch?.click||padBinds.keys('map').some(n=>hit(n)&&!(paused&&inMenus(n))))toggleMap();
+   else if(pad.touch?.click||padBinds.keys('map').some(n=>hit(n)&&!(paused&&inMenus(n))))mode.ask(toggleMap)||toggleMap();
    else if(!paused){
      if((box.manual||mode.drag)&&(does('up')||does('down')))shift=does('up')?1:-1;
      if(hit('b')&&mode.testing)mode.cancel();
@@ -710,6 +710,8 @@ async function run(){
    keys.clear();pad.release();steer.rest();releaseButtons();
  }
  let closeTeam;
+ /** The player himself closes the panel. In the paint shop he is asked first about what he has not paid for. */
+ function close(){if(!mode.ask(()=>panel('')))panel('')}
  function panel(name){
    if(unsteered){if(name!=='steerPick'&&name!=='steerHold')return}
    else if(nameless&&paused==='account'&&!name)name='named';
@@ -1375,8 +1377,8 @@ async function run(){
    if(!race&&!mode.quit())return;
    const own=!race;stopRace();panel('');if(own&&mode.goHome())return;notify('Brīvais brauciens');
  };
- document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel(''));
- $('overlay').onclick=e=>{if(e.target===$('overlay'))panel('')};
+ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=close);
+ $('overlay').onclick=e=>{if(e.target===$('overlay'))close()};
  function wake(){idleSince=0}
  const cheat=typed();let bare=false;
  window.addEventListener('pointerdown',e=>{wake();film.wake();pad.rest();menus.typed(false);wakeSound();keyList.stop()},{capture:true});
@@ -1422,6 +1424,10 @@ async function run(){
      return;
    }
    if(act==='full')return fullscreen();
+   if(paused==='shop'){
+     const to={map:toggleMap,garage:toggleGarage,lobby:toggleLobby,missions:toggleStory,career:()=>mode.toggle(),news:toggleUpdates,reset}[act];
+     if((to||k==='Escape'||act==='pause'||act==='enter')&&mode.ask(to||(()=>panel(''))))return;
+   }
    if(mode.choosing&&!paused&&act!=='mute'&&act!=='fps')return;
    if(k==='Escape'&&!paused&&!$('who').hidden)return showWho(false);
    if(k==='Escape'&&!paused&&mode.testing)return mode.cancel();
@@ -1590,7 +1596,7 @@ async function run(){
   perf.where(car.x,car.z,car.speed,passing.cars.length,others.length,task,world.early);
    perf.to('mazā karte');map.radar(target,net.town?around().concat(rivals):others);
    if(!cover.first())world.draw(dt,s.type,target,hit,(car.speed-v)/Math.max(.001,dt),others,
-     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null,mode.walls);
+     {look:pad.active&&!story.held&&!film.active?pad:null,i:story.goal??errand.goal??-1,act:errand.hold?errand.goal.icon:puffing>=0?BREAK.icon:'',cargo:errand.cargo,mood:calm?0:Math.min(1,mood/5),shop:mode.shop,alone:mode.testing,races:mode.races},mode.smoke(others,film.active),course,mode.driftTrack,calmTown()?passing:null,mode.walls);
    }finally{putBack();car.thud=0}
    if(story.rolling)for(const blow of world.crashHits()){
      sound.rollover(blow);
