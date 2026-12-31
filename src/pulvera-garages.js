@@ -107,13 +107,15 @@ function openBay(b,u,y,top){
  b.box(0xbfb8a7,u,top-.255,front+.13,pitch,.51,.26,brick);
  for(const side of [-1,1]){
   b.box(dark,u+side*half,y+1.51,front,.075,3.05,.19,fixed);
-  b.box(0xccccbc,u+side*(half-.09),y+2.92,mid,.05,.06,d,fixed);
+  b.box(0xccccbc,u+side*(half-.09),y+2.92,mid+.1,.05,.06,d-.2,fixed);
  }
  for(let i=0;i<4;i++)b.box(0x717676,u,y+2.96,front+.29+i*.55,2*half-.17,.097,.53,fixed);
  b.box(0x373a35,u,y+1.46,bayEnd-.035,2.7,.84,.05,fixed);
  for(let i=0;i<11;i++)b.box(zinc,u-1.1+i*.22,y+1.45,bayEnd-.08,.042,.28+i%3*.08,.05,fixed);
  b.glow(u,y+2.96,bayEnd-1.5,2.13,.052,.13,0xffedce,true);
- b.glow(u,y+2.99,front-.11,1.6,.065,.08,0xffe6c6,true);
+ // The lamp sits on the lintel, clear of its lower edge.
+ b.box(dark,u,y+3.2,front-.045,1.72,.13,.11,fixed);
+ b.glow(u,y+3.185,front-.105,1.6,.065,.05,0xffe6c6,true);
 }
 function cargo(b,face){
  const {u,v,w,d}=container,y=b.ground(u,v),h=2.57;
