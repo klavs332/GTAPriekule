@@ -12,22 +12,20 @@ import {H} from './height.js';
 import {garage,carSteps} from './cars.js';
 import {gradual,left} from './steps.js';
 import * as K from './surfaces.js';
+import {OPEN,headroom,roofOf} from './hangar-size.js';
 import {row as richRow} from './workshop-parts.js';
 // The garages by the paint shop: the building with its four doors, its glazed doors and the cars behind them.
 // Who stands where is decided in garage-mode.js. Lengths are in lot axes, as in workshops.js.
 const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door,end=count/2*wide;
-const OPEN=2.85,PANELS=5,TIME=1.1; // metres of headroom, panels of a door, seconds it takes
+const PANELS=5,TIME=1.1; // panels of a door, seconds it takes
 const SEEN=130,SHOWN=85; // metres from which the cars inside are built, and from which they are drawn
 const KEEP=light?count+1:count+3,FAR=light?400:Infinity; // finished models kept, and how far away a weak phone lets go of them
 const ROW='angārs';
 const nameOf=kind=>garage.find(g=>g.id===kind)?.name||'';
-/** Where a car without a garage waits: right of the row, level with those inside. */
-export const YARD=-end-2.4;
+/** Where a car without a garage waits: beside the gable at the end of the row, level with those inside. */
+export const YARD=end+2.4;
 /** How far in the middle of a parked car stands: as much air before it as behind. */
 export function seat(kind,nose){const s=dimensions[kind],off=s?(s.front-s.rear)/2:0;return (back-3.7)+(nose?-off:off)}
-/** Height of the opening above the lowest point of the lot; the floor follows the ground. */
-const headroom=ground=>Math.max(...[-end,0,end].flatMap(u=>[ground(u,door),ground(u,back)]))+OPEN;
-
 // Open workshop. Low rails protect cars in the neighbouring lanes.
 function hall(b,top){
  const steel=0x202c3b,ice=0x9feaff,gold=0xffac41,fixed={fixed:true,inside:.65};
@@ -66,17 +64,15 @@ function hall(b,top){
  }
 }
 
-/** What never moves: walls, roof, floor and a shelf in every garage. */
+/** What never moves: linings, floor and a shelf in every garage. */
 export function rowLot(b,shop,look){
  hall(b,headroom(b.ground));
- if(K.rich)return richRow(b,look,headroom(b.ground),OPEN);
- const top=headroom(b.ground),W=look.wall,mid=(door+back)/2,low=-.35,roof=top+.62;
- const fixed={fixed:true},wall=(u,v,w,d)=>b.box(W,u,(roof+low)/2,v,w,roof-low,d,fixed);
- for(const side of [-1,1])wall(side*end,mid,.14,depth);
+ if(K.rich)return richRow(b,look,headroom(b.ground),roofOf(b.ground),OPEN);
+ const top=headroom(b.ground),W=look.wall,mid=(door+back)/2,low=-.35,roof=roofOf(b.ground);
+ const fixed={fixed:true},wall=(u,v,w,d)=>b.box(W,u,(top+.2+low)/2,v,w,top+.2-low,d,fixed);
+ for(const side of [-1,1])wall(side*end,mid+.15,.14,depth-.3);
  wall(0,back,count*wide+.14,.14);
  b.box(0xe4e6e0,0,top+.2,mid+.1,count*wide,.08,depth-.2,fixed);
- b.box(0x4a4f50,0,roof+.02,mid,count*wide+.3,.1,depth+.4,fixed);b.box(look.trim,0,roof+.04,door-.12,count*wide+.5,.2,.2,fixed);
- b.box(W,0,(top+roof)/2,door,count*wide+.14,roof-top,.16,fixed);
  for(let i=0;i<=count;i++)b.box(look.trim,(i-count/2)*wide,(top+low)/2,door-.03,.22,top-low,.2,fixed);
  for(let i=0;i<count;i++){
   const u=middle(i);
@@ -90,10 +86,11 @@ export function rowLot(b,shop,look){
   else if(i%3===1)b.cyl(0x2f5f8c,side,.44,back-.4,.24,.88);
   else b.box(0xa02c22,side,.5,back-.35,.46,1,.4);
  }
+ for(let i=0;i<count;i++)b.box(0x23282b,middle(i),top+.3,door-.05,3.3,.45,.085,fixed); // behind the name plates
  // The board on the roof and the lamps under it.
  b.box(0x23282b,0,roof+.92,door-.1,6.5,1.7,.12,fixed);b.sign([0,0,1,.25],0,roof+.92-b.ground(0,door-.18),door-.18,6.3,1.55);
- for(const u of [-2.6,2.6])b.box(0x5f686c,u,roof+.4,door+.3,.1,.9,.1,fixed);
- for(const u of [-5.4,5.4]){b.box(0x23282b,u,roof-.02,door-.35,.36,.1,.5,fixed);b.glow(u,roof-.09-b.ground(u,door-.4),door-.4,.3,.04,.3)}
+ for(const u of [-2.6,2.6])b.box(0x5f686c,u,roof+.4,door+.1,.1,1.1,.1,fixed);
+ for(const u of [-5.4,5.4]){b.box(0x23282b,u,roof-.25,door-.24,.36,.1,.5,fixed);b.glow(u,roof-.32-b.ground(u,door-.4),door-.4,.3,.04,.3)}
 }
 
 /** One picture with a name plate for every garage, drawn again when a car changes. */
@@ -103,7 +100,7 @@ function plates(group,b){
  const top=headroom(b.ground)+.3,parts=Array.from({length:count},(_,i)=>{
   const p=new T.PlaneGeometry(3.24,.405),uv=p.attributes.uv;
   for(let k=0;k<uv.count;k++)uv.setY(k,1-(i+1-uv.getY(k))/count);
-  return p.translate(middle(i),top,-door+.1);
+  return p.translate(middle(i),top,-door+.11);
  });
  const m=new T.Mesh(mergeGeometries(parts),Object.assign(new T.MeshBasicMaterial({map}),{defines:{GLOW:1}}));group.add(m);
  return (list,labels)=>{
@@ -334,7 +331,7 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   /** Where the camera stands to look into a garage: in front of its door, a little to the middle of the lot. */
   frame:(u,v)=>({from:[u-Math.sign(u)*(2.2+(8-v)*.32),2.05,Math.min(-4.6,v-10.4)],to:[u,.75,v]}),
   /** The same from close by, to look at the cars one after another. */
-  near(u,v){return {from:[u-Math.sign(u)*1.95,1.21,door+.42],to:[u,-.1,v-.4]}},
+  near(u,v){return {from:[u+(u>end?1:-Math.sign(u))*1.95,1.21,door+.42],to:[u,-.1,v-.4]}},
   /** {from,to} for the camera, or null while the car is not in a garage and no film runs. */
   view(car){
    const p=api.shot?null:atRow(car.x,car.z),out=Math.cos(car.dir-shop.dir)<0;
