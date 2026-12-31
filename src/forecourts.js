@@ -1,4 +1,4 @@
-import {drives,floor} from './pulvera-yard.js';
+import {drives,floor,asphalt} from './pulvera-yard.js';
 import {centrePads} from './stops-centre.js';
 import {gatePads,gateBays} from './stops-gates.js';
 import {gravelPads} from './stops-gravel.js';
@@ -34,7 +34,9 @@ export const hardGround=[
  [[450,-247],[452.2,-251],[454.7,-252.6],[464.1,-254.3],[486.4,-252.5],[495.5,-241.3],[499.7,-223.9],[496.8,-222.7],[493.4,-209.9],[492.6,-207.5],
   [484,-209.8],[476,-212.6],[470.5,-214.6],[466,-219],[463.9,-225.5],[459.9,-227.8],[458.6,-231.6],[456.5,-238]],
  // The open square on Tirgoņu iela between No. 3 and the old store, up to the middle of the street.
- [[332.3,-607.7],[326.3,-609.5],[329,-618],[331.2,-628.4],[334.5,-641],[337.2,-652.8],[340.6,-661.2],[343.5,-665.6],[357,-661.5],[365.4,-683],[377.9,-683],[359.78,-634.73],[349,-604.3],[341.5,-604.6]]
+ [[332.3,-607.7],[326.3,-609.5],[329,-618],[331.2,-628.4],[334.5,-641],[337.2,-652.8],[340.6,-661.2],[343.5,-665.6],[357,-661.5],[365.4,-683],[377.9,-683],[359.78,-634.73],[349,-604.3],[341.5,-604.6]],
+ // In front of the garage row by the paint shop.
+ asphalt
 ];
 // These are one sheet of asphalt: it covers the shoulders of the lanes across it and the gravel at the doors.
 export const asphaltLots=hardGround.slice(16),turningYard=hardGround[19];
@@ -97,7 +99,8 @@ export const squares=[
  [hardGround[17],'#a69d91'],
  [hardGround[18],'#8f8c87'],
  [hardGround[19],'#9d9994'],
- [hardGround[20],'#a29a92']
+ [hardGround[20],'#a29a92'],
+ [hardGround[21],'#8b8984']
 ];
 for(const p of gravelYards)lay(p,1,YARD);
 for(const [p,fill] of squares)lay(p,kindOf(fill),SQUARE);

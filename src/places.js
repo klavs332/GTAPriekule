@@ -80,8 +80,8 @@ export const solids={
 };
 export const solidOf=s=>isLot(s)?[...solids.placis,...baysOf(s).map(([u,v])=>box(u-.92,v-2.35,u+.92,v+2.35))]:solids[sort(s)];
 // The paving of a lot: left, near, right, far. Leave the rest of the Dambja yard to dambja-garage.js, including the cars to the left.
-// At the paint shop it passes the gable to the lane behind the row and ends where the next garage begins. At the hangar it is the forecourt and the lane.
-const extent=s=>s.id==='turbo'?[-6,-LOT,LOT,LOT]:s.id==='krasotava'?[-14,-LOT,6.48,17.6]:isRow(s)?[-7.58,-7.6,7.62,14.72]:[-LOT,-LOT,LOT,LOT];
+// At the paint shop it passes the gable to the lane behind the row and ends where the next garage begins. At the hangar it is the forecourt and the lane. Both end on the straight edge of the asphalt, `kerb` there.
+const extent=s=>s.id==='turbo'?[-6,-LOT,LOT,LOT]:s.id==='krasotava'?[-14,-3.6,6.48,17.6]:isRow(s)?[-7.58,-6.35,7.62,14.72]:[-LOT,-LOT,LOT,LOT];
 for(const s of shops){
  s.lot=(s===kings?apron:box(...extent(s)).slice(0,4)).map(([u,v])=>spot(s,u,v));
  s.walls=solidOf(s).map(p=>p.map(([u,v])=>spot(s,u,v)));

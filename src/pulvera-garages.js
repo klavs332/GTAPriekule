@@ -207,8 +207,11 @@ function openBay(b,u,y,top){
  b.box(dark,u,y+3.2,front-.045,1.72,.13,.11,fixed);
  b.glow(u,y+3.185,front-.105,1.6,.065,.05,0xffe6c6,true);
 }
-function cargo(b,face){
- const {u,v,w,d}=container,y=b.ground(u,v),h=2.57;
+/** The container, across the row: `a` runs along it, `c` out of its long side. */
+function cargo(yard,wall){
+ const {w,d}=container,u=0,v=0,y=yard.ground(container.u,container.v),h=2.57,at=(a,c)=>[container.u-c,container.v+a];
+ const b={box(color,a,level,c,l,tall,deep,o){const [U,V]=at(a,c);yard.box(color,U,level,V,deep,tall,l,o)},cyl(color,a,level,c,...o){const [U,V]=at(a,c);yard.cyl(color,U,level,V,...o)}};
+ const face=(cell,a,level,c,l,tall,turn)=>{const [U,V]=at(a,c);wall(cell,U,level,V,l,tall,turn+Math.PI/2)};
  b.box(0xb46a1e,u,y+1.25,v,w,h+.14,d,fixed);
  for(const side of [-1,1]){
   const z=v+side*(d/2+.015),x=u+side*w/2;
