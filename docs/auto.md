@@ -32,6 +32,8 @@ Visi četri riteņi slīd reizē uz māla un grants (`PLOUGH` failā `src/dynami
 
 Aizmugures piedziņa ārpus asfalta (`PULL` failā `src/dynamics.js`): ar gāzi aizmugurējās riepas ierokas un stiprāk velk uz priekšu, no vietas un ārā no līkuma. Visvairāk uz māla un grants (`push`), mazāk zālē (`grass`), sniegā (`snow`) un uz ledus (`ice`). Kamēr stūre turēta līkumā vai slīdes virzienā, paliek daļa (`held`), un aizmugure sānos tur mazliet mazāk (`slack`): slīde ir tikpat plata kā agrāk, tikai ātrāka. Spēlētājam ar visām vadībām. Bosiem ar aizmugures piedziņu tā arī ir (`digs`, ko ieliek `fitted()` failā `src/rivals.js`), citiem pretiniekiem un E.Z nav, uz asfalta arī nav, tā gribēja lietotājs. Pārbaude: `node tools/testi.mjs career`.
 
+Priekšpiedziņa grantī un mālā (`nose` tajā pašā `PULL`): ar gāzi priekšējās riepas ierokas un stiprāk velk, tāpēc tas pats auto ar priekšpiedziņu uzņem ātrumu tikai mazliet lēnāk nekā ar aizmugures piedziņu, tā gribēja lietotājs. Skaitlis ir lielāks par `push`, jo, uzņemot ātrumu, svars no priekšējiem riteņiem pāriet uz aizmuguri. Tikai spēlētājam. Uz asfalta, zālē, sniegā, uz ledus, bremzējot un ar rokasbremzi tā nav. Pārbaude: `node tools/testi.mjs career`.
+
 Ātrumus un laikus neieraksta tieši, tie izriet no fizikas. Skaņa ir [skana.md](skana.md).
 
 **Pārbaude:** fizikai `node tools/drive_check.mjs` un `node tools/drive_check.mjs handling`, pilnpiedziņai arī `node tools/awd_check.mjs`. Izskatam `node tools/shot.mjs tools/showroom.js .work/auto "car=golf&angle=37&name=prieksa"`, komplektam klāt `&kit=gti`.
