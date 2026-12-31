@@ -1,3 +1,4 @@
+import {drives,floor} from './pulvera-yard.js';
 import {centrePads} from './stops-centre.js';
 import {gatePads,gateBays} from './stops-gates.js';
 import {gravelPads} from './stops-gravel.js';
@@ -40,9 +41,10 @@ export const asphaltLots=hardGround.slice(16),turningYard=hardGround[19];
 // School car park beside the stadium.
 export const schoolLot=[[-502,49],[-486,47],[-479,33],[-462,32],[-455,41],[-450,51],[-446,57],[-502,54]];
 // Packed gravel around the workshops and farm sheds, each with the lawns left in it. Made by tools/gravel_yards.py.
-export const gravelYards=gravel;
+export const gravelYards=[...gravel,...drives.map(p=>[p])];
 /** Worn paved squares on the open aerial map in the order they are painted: outline, colour, colour in winter. Lawns among them cover what lies below. */
 export const squares=[
+ [floor,'#96938b'],
  [hardGround[0],'#98948d'],
  ...gateBays.map(p=>[p,'#9b9691']),
  ...gatePads.map(p=>[p,'#b1aa9d']),

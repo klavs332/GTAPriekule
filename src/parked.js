@@ -2,6 +2,7 @@ import * as T from 'three';
 import {handOver} from './memory.js';
 import {H,roadHeight} from './height.js';
 import {getz,atGetz} from './ditch.js';
+import {parkedHere} from './pulvera-yard.js';
 import {parking} from './parking.js';
 import {winter} from './season.js';
 import {light,pick,ultra} from './device.js';
@@ -16,7 +17,8 @@ import {GETZ,parkedBody} from './parked-body.js';
 // Silver and greys lead, then blue, black, white, wine red, the greens and golds of the nineties.
 const paints=[0x8d959b,0x1f3048,0xb4b9be,0x111214,0x5c636a,0xdcdbd5,0x6b1f24,0x24443a,0xa39775,0x3f5f80,0x8f2622,0x6f7f86,0x3a3d42];
 const shapes=new Map(),finishes=new Map();
-const seeds=parking.filter(b=>b.used).map(b=>b.seed);
+const bays=[...parking,...parkedHere];
+const seeds=bays.filter(b=>b.used).map(b=>b.seed);
 const yellow='GT-2008';
 seeds.push(yellow);
 let atlas;
@@ -309,7 +311,7 @@ function strandedGetz(){
 
 export function parked(scene){
  const items=[];
- for(const {used,seed,x,z,c,s} of parking){
+ for(const {used,seed,x,z,c,s} of bays){
    if(!used)continue;
    const obj=parkedCar(seed,true),dir=seed%2?1:-1;
    const y=H(x,z),dx=H(x+c,z+s)-H(x-c,z-s),dz=H(x-s,z+c)-H(x+s,z-c);

@@ -1,3 +1,4 @@
+import {pulveraGarages} from './pulvera-garages.js';
 import {available} from './car-assets.js';
 import {addLamp} from './night.js';
 import * as T from 'three';
@@ -364,6 +365,7 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
   (isFuel(shop)?kingsLot:isLot(shop)?carLot:isRow(shop)?rowLot:shop.id==='gatis'?gatisLot:shop.id==='riepas'?tyreLot:shop.id==='turbo'?dambjaSign:paintLot)(b,shop,look);
   group.position.set(shop.x,b.base,shop.z);group.rotation.y=-shop.dir;
   const join=(list,material,shadow)=>{const m=new T.Mesh(mergeGeometries(list),material);for(const g of list)g.dispose();m.castShadow=m.receiveShadow=shadow;group.add(m);return m};
+  if(shop.id==='krasotava')pulveraGarages(group,b);
   join(b.solid,paint,true);const lights=join(b.lamp,bulb,false);
   if(shop.id==='krasotava'){
    const pickup=builder(shop);sprayCan(pickup,paintCan.u,paintCan.v);can=join(pickup.solid,paint,true);

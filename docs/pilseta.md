@@ -17,6 +17,12 @@ Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.m
 
 **Testi:** `node tools/testi.mjs <vārds>`, vārdi `town`, `segums`, `life`, `wind`, `rain`, `tornitis`, `ultra`.
 
+## Garāžas pie “Pulvera”
+
+Vaiņodes ielā 15A garāžu rindas un pagalma izmēri ir aplēsti pēc kartes, fotogrāfijām un diviem video. Pirmo boksu pie krāsotavas var izmantot brīvajā braukšanā. Tajā var iebraukt un novietot auto. Auto saglabāšanai joprojām izmanto angāru “Pie Pulvera”.
+
+Ēkas kontūra, iebrauktuve, grants laukumi un šķēršļi ir `src/pulvera-yard.js`. Sienas, vārtus un konteineru veido `src/pulvera-garages.js` un `src/pulvera-texture.js`. Ēku zīmē kopā ar krāsotavu. [Sākt pie garāžām](../Priekule.html?decembris#skats=357.39,-6.90,2.818).
+
 ## Ēku grupas
 
 Ēkām `src/buildings.js` meklē tuvākās ielas 134 m platās kartes joslās. `roadRows()` katrā joslā iekļauj arī ceļus 250 m aiz tās abām malām. Katras ēku grupas centriem jāatrodas vienā joslā. Ceļu secību saglabā, lai arī pie vienāda attāluma durvis paliktu tajā pašā pusē.

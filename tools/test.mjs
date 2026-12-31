@@ -18,6 +18,7 @@ const bundle=await build({
     export {surveys,houseStyle,streetStyle} from './neighbourhoods.js';
     export {corridorFit} from './corridor.js';
     export {parking} from './parking.js';
+    export {parkedHere} from './pulvera-yard.js';
     export {parked} from './parked.js';
     export {frontages,verges,plantRows} from './verges.js';
     export {props} from './props.js';
@@ -73,7 +74,7 @@ const bundle=await build({
 const source=Buffer.from(bundle.outputFiles[0].contents).toString('base64');
 const {
   surveys,houseStyle,streetStyle,corridorFit,
-  paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, meshCell, architecture, nearbyBuildings,
+  paved, pavedAt, town, car, places, points, route, spawn, blocked, surface, drive, wrap, streetStart, H, parking, parkedHere, meshCell, architecture, nearbyBuildings,
   baysOf,lotFences,ligoEdges,stance,tips,jokerFork,jokerBack,dimensions,lampPlaces,placed,registerFences,frontages,sites,shops,blocks,designs,views,viewpoint,mapsLink,comparisonLink,comparisonCamera,addresses,addressStart,parked,
   island,islandGarden,roadHeight,gateKerbs,arms,onJunction,aggregate,chippings,slopes,terrainShadow,
   sidewalks,walks,reeds,roadDetails,drainSites,crossings,roadMarkings,roadStripes,cornerAt,roadWear,slimMarks,
@@ -485,7 +486,8 @@ test('The yellow Getz rests on its roof in the ditch and leaves the travel lane 
   show(x+300,z);assert.equal(obj.visible,false);
 });
 test('Parking bays share three body types, swap detail and stay grounded',()=>{
-  const lot=new Scene(),show=parked(lot),bays=parking.filter(b=>b.used);
+  const lot=new Scene(),show=parked(lot),bays=[...parking,...parkedHere].filter(b=>b.used);
+  assert.equal(parkedHere.length,3);
   const cars=lot.children.filter(o=>o.userData.type!==GETZ);
   assert.equal(cars.length,bays.length);
   const models=[new Set(),new Set()];

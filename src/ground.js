@@ -13,6 +13,7 @@ import {standing} from './fence-parts.js';
 import {lanes as vecpils} from './vecpils.js';
 import {paintLigo,gravelStones,gravelColour,gravelLight} from './ligo-surface.js';
 import {paintAirfield} from './airfield-surface.js';
+import {yardWalls,drives,paintTracks} from './pulvera-yard.js';
 import {parking} from './parking.js';
 import {island} from './roundabout.js';
 import {sample} from './shader-work.js';
@@ -59,7 +60,7 @@ import east from '../data/materials/vainode.jpg';
 import west from '../data/materials/priekule_rietumi.jpg';
 import {onPhoto,photoStep,photoWide,photoSheet} from './extent.js';
 const fine=part('teksturas'),blade=part('zale'); // the pictures and the grass may have a step of their own
-const W=160,kingsBounds=aabb(kings.lot);
+const W=160,kingsBounds=aabb(kings.lot),pulveraBounds=aabb([...drives.flat(),...yardWalls.flat()]);
 const hasDitch=(x,z)=>getz.x>=x&&getz.x<x+W&&getz.z>=z&&getz.z<z+W;
 const key=(x,z)=>1000*x+z;
 // Bucket static vector work once. Include adjacent tiles when a stroke or
@@ -971,6 +972,8 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
  yield;
  pave(pavedOver);
  yield* paintYards(c,x,z,W,high,winter);
+ const pulveris=overlaps(pulveraBounds,x-3,z-3,x+W+3,z+W+3);
+ if(pulveris&&!winter)paintTracks(c,path,stroke,high);
  if(!winter&&x<=-160&&x+W>=-182&&z<=-706&&z+W>=-716){
    c.save();c.lineCap='butt';
    path([[-180,-706.8],[-161.5,-710.2],[-178.4,-712.9]]);
@@ -1064,6 +1067,9 @@ function*painting(X,Z,high,stamp,pen=null,res=sizeOf(high)){
    stroke('#0002',4*width);stroke('#0003',2*width);stroke('#0005',.86*width);
  }
  for(const b of buildings)if(b.i!==kings.canopy)shade(b.p,2.2,true);
+ if(pulveris)for(const p of yardWalls){
+  shade(p,.62,true);path(p);c.fillStyle='#0009';c.fill();
+ }
  if(overlaps(kingsBounds,x,z,x+W,z+W)){
    for(const p of kings.walls)shade(p,.64,true);
    // Reduced sky light under the canopy and the picnic shelter. The sun

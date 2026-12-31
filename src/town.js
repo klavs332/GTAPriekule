@@ -1,3 +1,4 @@
+import {blockId,fitGarages,yardWalls,atPulveris} from './pulvera-yard.js';
 import {route,points,pools,addLigo,clearOfLigo} from './ligo.js';
 import {cushion,cushioned} from './cushion.js';
 import town from '../data/town.json';
@@ -182,11 +183,6 @@ for(const [i,dx,dz] of [[655484212,-.15,1.31],[655484213,.29,1.62],[655484193,.0
  const b=town.buildings.find(b=>b.i===i);b.p=b.p.map(([x,z])=>[x+dx,z+dz]);b.x+=dx;b.z+=dz;
 }
 widenGate(town);
-{ // Keep the north end of the shed clear for the paint shop and the drive opposite the garage doors.
- const b=town.buildings.find(b=>b.i===653823009),cut=34.9,c=Math.cos(b.a),s=Math.sin(b.a);
- b.p=b.p.map(([x,z],i)=>i===0||i===3?[x+c*cut,z+s*cut]:[x,z]);
- b.x+=c*cut/2;b.z+=s*cut/2;b.l-=cut;
-}
 // The drive to the paint shop.
 town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
 { // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
@@ -232,6 +228,7 @@ for(const b of town.buildings){
  if(b.i===-64150080012022)b.address='Aizputes iela 5A';
  b.approach=approaches.get(b.i);
  b.original=b.p;
+ if(b.i===blockId)fitGarages(b);
  if(b.survey.outline)b.p=b.survey.outline;
  toStreet(b);
  if(b.i===659613544)fitPorch18(b,porch);
@@ -292,6 +289,14 @@ town.trees=town.trees.filter(([x,z])=>{
  // Retain the surveyed roadside tree line outside the narrow driveway.
  return !(u>-.5&&u<28&&v>-9&&v<34 || u>13&&u<22&&v>-18&&v<=-9);
 });
+// The two measured crowns overhang the drive behind the garages. Keep the trunks on its verge.
+for(const tree of town.trees){
+ if(Math.hypot(tree[0]-369,tree[1]+23)>42)continue;
+ const [u,v]=local(lots.find(s=>s.id==='krasotava'),tree[0],tree[1]);
+ if(u>18&&u<37&&v>0&&v<6.5)tree.splice(0,2,...atPulveris(u,8.2));
+}
+for(const [u,v,h] of [[49,-22.9,5.1],[37,10,9],[41,11,7.3],[46,12,10.6],[48,10,6.1],[58,12,8.2],[61,12,9.3]])
+ town.trees.push([...atPulveris(u,v),h]);
 addLigo(town);
 addVainodeRoad(town);
 addVainode(town);
@@ -478,9 +483,13 @@ registerFences([slabWall,...damWalls],true);
 // The station driveway passes under the roof. Its posts must stay solid even
 // where the driveway overlaps them, unlike fence lines across road openings.
 // The same goes for the garage in the yard of the tyre workshop.
+function solidWalls(paths){
+ for(const p of paths)solid.add(p,{p,box:aabb(p),edges:p.slice(1).map((b,i)=>segment(p[i],b))},4);
+}
+solidWalls(yardWalls);
 for(const s of lots){
  if(!s.drives)registerFences(s.walls);
- else for(const p of s.walls)solid.add(p,{p,box:aabb(p),edges:p.slice(1).map((b,i)=>segment(p[i],b))},4);
+ else solidWalls(s.walls);
 }
 /** The doors of the garages. One with a car behind it stops the player, see garage-mode.js. */
 export const gates=Array.from({length:row.count},(_,i)=>{
