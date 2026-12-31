@@ -10,9 +10,12 @@ export const EDGES=[6,8,10,13,15,18,21,26,35,50,75,120,250];
 export const COVER='ielādes ekrāns';
 /** After it comes what it hid, `what` in cover.js: a start, a scene, another car. Up to 0.634 there was only the word itself. */
 export const isCover=name=>name===COVER||name.startsWith(COVER+', ');
-/** What to call a shader: the name of its material, or else the end of its key (`customProgramCacheKey`), as "Lambert" alone may be any wall, tree or road. */
-export const shaderName=({name,type,cacheKey})=>String(name||/[\p{L}][\p{L}\d .-]*$/u.exec(String(cacheKey||'').slice(-40))?.[0]||type||'');
-const short=program=>shaderName(program).replace(/^Mesh|Material$/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18); // the server takes 60 letters in all
+/**
+ * What to call a shader: the name of its material, or else the end of its key (`customProgramCacheKey`), as "Lambert" alone may be any wall, tree or road.
+ * With neither, the number three.js makes of its switches (fog, both sides, see-through) goes with the kind: that tells one plain material from another.
+ */
+export const shaderName=({name,type,cacheKey})=>{const key=String(cacheKey||'');return String(name||/[\p{L}][\p{L}\d .-]*$/u.exec(key.slice(-40))?.[0]||[type,/,(\d+),srgb,[^,]*$/.exec(key)?.[1]].filter(Boolean).join(' '))};
+const short=program=>shaderName(program).replace(/^Mesh|Material(?= |$)/g,'').replace(/[^\p{L}\d .-]/gu,' ').slice(0,18); // the server takes 60 letters in all
 /**
  * Tells once a frame whether the browser has swept its memory since the frame before. Safari does not tell: its code just stands still in the middle of anything.
  * Two things that nobody holds are looked at by turns, as looking keeps one alive until the frame is over. Once they are gone, the memory has been swept.

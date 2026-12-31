@@ -154,4 +154,5 @@ test('a shader without a name is told by the end of its key, not only by its kin
  assert.equal(shaderName({name:'zeme',type:'MeshLambertMaterial',cacheKey:key+'weathered-kit'}),'zeme');
  assert.equal(shaderName({name:'',type:'MeshLambertMaterial',cacheKey:key+'weathered-kit'}),'weathered-kit');
  assert.equal(shaderName({name:'',type:'MeshLambertMaterial',cacheKey:key+'onBeforeCompile() {\n    }'}),'MeshLambertMaterial');
+ assert.equal(shaderName({name:'',type:'MeshBasicMaterial',cacheKey:'basic,highp,srgb,false,0,1,3073,srgb,onBeforeCompile() {\n    }'}),'MeshBasicMaterial 3073');
  assert.equal(shaderName({type:'MeshPhongMaterial'}),'MeshPhongMaterial')});

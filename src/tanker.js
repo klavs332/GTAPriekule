@@ -3,17 +3,19 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {contactShadow} from './car.js';
-import {atOnce} from './steps.js';
+import {sample} from './shader-work.js';
 import {brand} from './tanker-logo.js';
 
 const white=0xeef2f4,black=0x14191f,grey=0x353c44,silver=0xa8b5be,glass=0x243849;
-const paint=new T.MeshLambertMaterial({vertexColors:true});
-const brake=new T.MeshBasicMaterial(),head=new T.MeshBasicMaterial();
-const indicators=[new T.MeshBasicMaterial(),new T.MeshBasicMaterial()];
+const paint=new T.MeshLambertMaterial({name:'Scania',vertexColors:true});
+const lampOf=()=>new T.MeshBasicMaterial({name:'Scania lampa'}),brake=lampOf(),head=lampOf(),indicators=[lampOf(),lampOf()];
+const printed=map=>new T.MeshLambertMaterial({name:'Scania uzraksts',map,transparent:true,depthWrite:false});
 let model;
+/** One corner of each kind for the scene, so that its shaders are there before the drive: the lamps have one that nothing else in the town uses. */
+export const tankerSamples=()=>[paint,head,printed(new T.DataTexture(new Uint8Array(4),1,1))].map(m=>sample(m,m.name));
 
 // Bake static pieces together by colour attribute, including the distant wheels.
-function shape(level){
+function*shape(level){
  const pos=[],norm=[],rgb=[],near=level===0,coarse=level===2;
  function add(g,x,y,z,c){
   const color=new T.Color(c),{position:p,normal:n}=g.attributes;
@@ -35,6 +37,7 @@ function shape(level){
  box(-4.45,.69,0,.22,.62,2.38,white,.08);
  box(-4.495,1.28,0,.09,1.04,1.53,black);
  for(const side of [-1,1]){
+  yield;
   const panel=(x,y,w,h,d,c)=>box(x,y,side*d,w,h,.066,c);
   panel(-3.54,2.51,1.5,1.04,1.2,glass);
   box(-1.06,.806,side*.972,1.69,.815,.489,grey);
@@ -45,6 +48,7 @@ function shape(level){
    cap(x,.56,side*1.26,.556,black);
    cap(x,.56,side*1.27,.369,silver);
    if(near){
+    yield;
     add(new T.TorusGeometry(.608,.07,5,20,Math.PI),x,.565,side*1.21,x<0?white:grey);
     cap(x,.56,side*1.28,.15,grey);
     cap(x,.56,side*1.29,.125,silver);
@@ -68,6 +72,7 @@ function shape(level){
   box(-4.55,2.13,.56*side,.03,.033,.88,black);
   box(-4.57,1.81,.94*side,.05,.14,.4,black);
  }
+ yield;
  if(!coarse){
   box(-3.2,3.32,0,2.22,.33,2.32,white,.16);
   box(-4.49,3.08,0,.23,.19,2.45,grey);
@@ -77,44 +82,46 @@ function shape(level){
   box(4.51,.483,0,.17,.172,2.45,silver);
   for(const x of [-.9,1,2.9])add(new T.CylinderGeometry(.32,.32,.11,12),x,3.4,0,grey);
  }
+ yield;
  const g=new T.BufferGeometry();
  for(const [key,data] of Object.entries({position:pos,normal:norm,color:rgb}))g.setAttribute(key,new T.Float32BufferAttribute(data,3));
  return new T.Mesh(g,paint);
 }
 
-function build(){
+function*build(){
  const root=new T.Group(),details=new T.Group(),badges=new T.Group(),wheels=[];
- const levels=[0,1,2].map(shape);
+ const levels=[];for(const level of [0,1,2]){levels.push(yield*shape(level));yield}
  root.add(...levels,details,badges);
  function panel(group,x,y,z,w,h,ang,m){
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),m);
   mesh.position.set(x,y,z);mesh.rotation.y=ang;group.add(mesh);
  }
- function print(w,h,draw){
+ function*print(w,h,draw){
+  yield;
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d');ctx.textAlign='center';draw(ctx);
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  return new T.MeshLambertMaterial({map,transparent:true,depthWrite:false});
+  return printed(map);
  }
- const logo=print(1024,320,g=>{
+ const logo=yield*print(1024,320,g=>{
   const image=new Image();
   image.onload=()=>{g.drawImage(image,0,0,1024,244);logo.map.needsUpdate=true};
   image.src=brand;
   g.fillStyle='#419938';g.font='bold 49px Arial';g.fillText('Degvielas vairumtirdzniecība',512,286,955);
   g.fillStyle='#129ac9';g.font='bold 30px Arial';g.fillText('• Dīzeļdegviela      • Benzīns      • Gāze',512,317);
  });
- const badge=print(256,48,g=>{g.font='900 48px Arial';g.fillText('SCANIA',128,42)});
+ const badge=yield*print(256,48,g=>{g.font='900 48px Arial';g.fillText('SCANIA',128,42)});
  panel(details,-4.525,1.876,0,.85,.155,-Math.PI/2,badge);
  panel(badges,4.495,2.32,-.06,1.5,.47,Math.PI/2,logo);
- const rim=print(128,128,g=>{
+ const rim=yield*print(128,128,g=>{
   for(let i=0;i<10;i++){g.beginPath();g.arc(64+45*Math.cos(i*Math.PI/5),64+45*Math.sin(i*Math.PI/5),8,0,Math.PI*2);g.fill()}
  });
- const phone=print(512,128,g=>{
+ const phone=yield*print(512,128,g=>{
   g.fillStyle='#129ac9';g.font='bold 45px Arial';g.fillText('www.straujupite.lv',256,50);g.fillText('Tālr. 8440',256,108);
  });
  panel(details,-.74,1.44,-1.31,1.72,.43,Math.PI,phone);
  panel(details,4.50,1.90,-.06,.96,.24,Math.PI/2,phone);
- const warning=print(96,96,g=>{g.translate(48,48);g.rotate(Math.PI/4);g.fillStyle='#da2212';g.fillRect(-33,-33,66,66);g.rotate(-Math.PI/4);g.fillStyle='black';g.font='bold 38px Arial';g.fillText('3',0,14)});
+ const warning=yield*print(96,96,g=>{g.translate(48,48);g.rotate(Math.PI/4);g.fillStyle='#da2212';g.fillRect(-33,-33,66,66);g.rotate(-Math.PI/4);g.fillStyle='black';g.font='bold 38px Arial';g.fillText('3',0,14)});
  for(const s of [-1,1]){
   const a=s>0?0:Math.PI;
   panel(badges,1.025,2.535,s*1.239,5.27,1.48,a,logo);
@@ -134,10 +141,11 @@ function build(){
  return {root,levels,wheels,details,badges};
 }
 
-export function tanker(ground,sky){
- const group=new T.Group(),{root,levels,wheels,details,badges}=model??=build();
+/** The lorry, made in steps: at once it stopped the picture for 40 to 80 ms. */
+export function*tankerSteps(ground,sky){
+ const group=new T.Group(),{root,levels,wheels,details,badges}=model??=yield*build();
  group.name='Straujupītes Scania';group.rotation.order='YXZ';group.add(root);
- atOnce(contactShadow(group,[-4.5,4.5],1.22,{axles:[2.92,-1.18,-2.565],track:1.04}));
+ yield*contactShadow(group,[-4.5,4.5],1.22,{axles:[2.92,-1.18,-2.565],track:1.04});
  let blink=0,spin=0;
  return {group,release(){group.remove(root)},update(dt,c,away){
   const f=Math.sin(c.dir),g=-Math.cos(c.dir),y=(a,b)=>ground(c.x+f*a-g*b,c.z+g*a+f*b);
