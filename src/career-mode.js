@@ -1444,7 +1444,7 @@ export function careerMode(host){
     if(pass)phone.moment(pass.name,pass.moment);
    }
    if(test)paintTest();
-   world.rust(life.look(car.kind).rust);
+   if(!host.guest())world.rust(life.look(car.kind).rust);
    if(host.told()&&life.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!boxes.choosing&&!host.act(AFTER[s.prize]||[]))handOver();
    const busy=!host.told()||lent||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
@@ -1462,7 +1462,7 @@ export function careerMode(host){
    if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);write('promptText',shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+(e.ps?'Izaicināt '+e.whom+' · '+e.ps+' ZS · '+euro(s.wins[e.id]?e.again:e.prize):e.name))}
    if(cash!==s.money)write('money',euro(cash=s.money));
    write('time',clockText());world.services.setOffice(life.registry);
-   paintLamps();const t=own();$('fuel').toggleAttribute('hidden',!t);
+   paintLamps();const t=host.guest()?null:own();$('fuel').toggleAttribute('hidden',!t);
    const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;write('fuelText',t?litres(t.fuel)+(t.straujupite?' · +5%':''):'');
    if(t){const low=isLow(),dash=(Math.round(share*500)/5).toFixed(1)+' 100';if(dash+low!==poured){poured=dash+low;$('fuelBar').setAttribute('stroke-dasharray',dash);$('fuel').setAttribute('class',t.fuel<=0?'empty':low?'low':'')}}
   },
@@ -1472,7 +1472,7 @@ export function careerMode(host){
   engineWord:paused=>engineWord(car.engine,car.spec||specs[car.kind],own(),{shots,force,paused}),
   /** Cars that smoke or spit fire: the player's, the opponents' and the other players'. Their shots are heard as well, unless `quiet`. */
   smoke(others,quiet=false){
-   const t=own(),list=[],known=new Map();
+   const t=host.guest()?null:own(),list=[],known=new Map();
    if(t){
     const spec=life.spec(car.kind),bang=backfire(car.engine,spec,t);if(bang){popped=performance.now();shots++;force=bang;sound.pop(bang,piped(t))}
     list.push({id:'me',kind:car.kind,x:car.x,z:car.z,dir:car.dir,speed:car.speed,soot:soot(car.engine,spec,t),bang,up:aloft(car)?.y});

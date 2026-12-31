@@ -39,6 +39,8 @@ export const CHAT={length:160,near:50,keep:40,age:3600000,each:5,address:20};
  * `close`: how long after the first finish of a drag the other one's time may still be on its way here.
  * `tour`: how long everybody in the game may come along to a race in another season, `travel`: how long those are waited for whose page is loading, `ready`: from the last one there to the start signal.
  * `silent`: how long nothing is heard of the drivers of the computer until another page drives them. */
+/** Riding along with another player, see src/passenger.js: metres and m/s at which somebody can get in, how many, and how long a question and a no last. */
+export const RIDE={near:14,slow:1.5,seats:3,ask:20000,again:15000};
 export const MEET={gather:20000,tour:30000,travel:90000,ready:4000,pick:15000,ask:30000,again:30000,close:600,count:5000,late:60000,most:900000,silent:3000};
 /** The races for which people come from another season, by the id of the course, and the name of their room. */
 const TOURS={gramzda:'Gramzdas ledus aplis'};
@@ -944,7 +946,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
   function challenge(c,m){
     const room=c.room,to=room.players.get(m.to),now=performance.now();
     if(c.meet||c.asked||!to||to===c||typeof m.r!=='string'||!/^[a-z0-9]{1,16}$/.test(m.r)||!isStake(m.e))return;
-    if(to.meet||to.asked||to.tour||to.doing)return send(c,{t:'rx',no:0,why:'aiznemts'});
+    if(to.meet||to.asked||to.tour||to.doing||to.ride)return send(c,{t:'rx',no:0,why:'aiznemts'});
     if(c.refused?.get(to.id)>now)return send(c,{t:'rx',no:0,why:'velak'});
     const g={no:races++,room,r:m.r,by:c.id,to,at:0,start:0,end:0,in:new Map()};
     enlist(g,c);to.asked=g;(room.asks??=new Set()).add(g);offer(g,m.e,to);
@@ -979,6 +981,31 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     if(!g.in.size){g.room.meet=null;return all(g.room,{t:'rx',no:g.no})}
     if(g.by===c.id)g.by=g.in.keys().next().value;
     all(g.room,calling(g));
+  }
+  // One player in the car of another. `c.ride` is the number of the driver, `c.hail` the question he has not answered yet: {to,at}.
+  const aboard=c=>[...c.room.players.values()].filter(p=>p.ride===c.id);
+  /** Why `c` cannot get into the car of `to` now, or ''. */
+  function noSeat(c,to){
+    if(!to||to===c||c.ride||to.ride||aboard(c).length||c.meet||c.asked||c.tour||c.doing||to.meet||to.asked||to.tour||to.doing>1||to.kind.startsWith('vespa'))return 'aiznemts';
+    if(aboard(to).length>=RIDE.seats)return 'pilns';
+    return c.pose&&to.pose&&Math.hypot(c.pose[0]-to.pose[0],c.pose[1]-to.pose[1])<=RIDE.near&&Math.abs(c.pose[3])<=RIDE.slow&&Math.abs(to.pose[3])<=RIDE.slow?'':'talu';
+  }
+  function unseat(c){if(!c.ride)return;c.ride=0;c.fresh=false;c.pose=null;if(c.room)all(c.room,{t:'b',id:c.id,in:0})}
+  function unhail(c){const to=c.hail?.to;c.hail=null;if(to?.room===c.room)send(to,{t:'bq',id:c.id})}
+  function boarding(c,m){
+    const room=c.room,now=performance.now(),other=room.players.get(m.id);
+    if(m.t==='br'){
+      const to=room.players.get(m.to),why=c.hail?.at>now?'aiznemts':noSeat(c,to)||(c.unwanted?.get(to.id)>now?'velak':'');
+      if(why)return send(c,{t:'bn',why});
+      c.hail={to,at:now+RIDE.ask};send(to,{t:'br',id:c.id,left:RIDE.ask});
+    }else if(m.t==='bn'&&m.id===undefined){if(c.hail)unhail(c)}
+    else if((m.t==='ba'||m.t==='bn')&&other?.hail?.to===c){
+      const late=other.hail.at<now;other.hail=null;
+      if(m.t==='bn'){(other.unwanted??=new Map()).set(c.id,now+RIDE.again);return send(other,{t:'bn',why:'ne'})}
+      const why=late?'laiks':noSeat(other,c);if(why)return send(other,{t:'bn',why});
+      if(c.hail)unhail(c);
+      other.ride=c.id;other.fresh=false;all(room,{t:'b',id:other.id,in:c.id});
+    }else if(m.t==='bx'){if(m.id===undefined)unseat(c);else if(other?.ride===c.id)unseat(other)}
   }
   function racing(c,m){
     const room=c.room,g=c.meet,now=performance.now(),talk=c.asked||(g?.to&&!g.start?g:null);
@@ -1031,6 +1058,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
   }
   function leave(c){
     const room=c.room;if(!room)return;
+    if(c.hail)unhail(c);for(const p of aboard(c))unseat(p);c.ride=0;
     c.room=null;room.players.delete(c.id);room.empty=Date.now();if(c.asked)settle(c.asked,'');drop(c);alight(c);
     for(const g of room.runs||[])if(g.bots&&g.wheel===c){hand(g);standings(g)}
     all(room,{t:'-',id:c.id,host:hostOf(room)});if(room.tour?.until&&room.players.size)gather(room);
@@ -1042,10 +1070,12 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     if(c.said>=CHAT.each||used>=CHAT.address){send(c,{t:'lenak'});return ''}
     c.said++;spoken.set(c.address,used+1);return text;
   }
+  /** Where he is: a passenger where his driver is. */
+  const placeOf=c=>c.ride?c.room.players.get(c.ride)?.pose:c.pose;
   function handle(c,m){
     if(!m||typeof m!=='object')return;
     if(m.t==='p'){
-      const pose=c.room&&cleanPose(m.p);if(!pose)return;
+      const pose=c.room&&!c.ride&&cleanPose(m.p);if(!pose)return;
       // The page tells its own time. The quickest message so far shows how its clock differs from this one, so the others learn
       // when the car was there, whatever the network and the beat of the relay did to the message. An older page tells none.
       const now=performance.now()-started;c.when=now;
@@ -1072,18 +1102,25 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       c.room=room;room.players.set(c.id,c);
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
       all(room,{t:'+',p:[c.id,c.name,c.kind,c.look,...c.badge?[0,c.badge]:[]]},c);
+      for(const p of room.players.values())if(p.ride)send(c,{t:'b',id:p.id,in:p.ride});
       if(room.meet)send(c,calling(room.meet));
       if(room.tour?.until)gather(room);
       else{const g=tourFor(room);if(g)send(c,touring(g))}
     }
-    else if(m.t==='car'&&c.room&&canDrive(m.kind,c)){
+    else if(m.t==='car'&&c.room&&!c.ride&&canDrive(m.kind,c)){
       if(c.meet?.start&&c.meet.drive&&c.meet.in.get(c.id).kind!==m.kind)return;
       const look=cleanLook(m.look);if(m.kind===c.kind&&look.join()===c.look.join())return;
+      if(m.kind.startsWith('vespa'))for(const p of aboard(c))unseat(p);
       c.kind=m.kind;c.look=look;all(c.room,{t:'k',id:c.id,kind:c.kind,look});
     }
-    else if(c.room&&/^r[a-z]$/.test(m.t))racing(c,m);
+    else if(c.room&&/^b[a-z]$/.test(m.t))boarding(c,m);
+    else if(c.room&&/^r[a-z]$/.test(m.t)){if(!c.ride)racing(c,m)}
     // What the player is busy with, a number from DOING in src/net.js. The others see it over the car.
-    else if(m.t==='d'&&c.room&&Number.isInteger(m.d)&&m.d>=0&&m.d<=9&&m.d!==c.doing){c.doing=m.d;all(c.room,{t:'d',id:c.id,d:m.d},c)}
+    else if(m.t==='d'&&c.room&&Number.isInteger(m.d)&&m.d>=0&&m.d<=9&&m.d!==c.doing){
+      c.doing=m.d;all(c.room,{t:'d',id:c.id,d:m.d},c);
+      // A race, a scene or the try-out of a car is for the driver alone. An errand and the police are more fun together.
+      if(m.d!==1&&m.d!==3&&m.d)for(const p of aboard(c))unseat(p);
+    }
     else if(m.t==='m'&&c.room&&Number.isInteger(m.i)&&m.i>=0&&m.i<=2&&Number.isFinite(m.s)&&m.s>=1&&m.s<=36000){
       const now=performance.now();if(now-c.mission<LIMIT.mission)return;
       c.mission=now;all(c.room,{t:'m',id:c.id,i:m.i,s:round(m.s,10)},c);
@@ -1112,10 +1149,10 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       send(c,{t:'cs',s:line,me:1});
     }
     // To those nearby: over the connection of the car, because only that one has a room and a place. Nobody further away gets it and nothing is kept.
-    else if(m.t==='l'&&c.room&&c.pose){
-      const text=spoke(c,m.s);if(!text)return;
+    else if(m.t==='l'&&c.room&&placeOf(c)){
+      const at=placeOf(c),text=spoke(c,m.s);if(!text)return;
       const line=[Date.now(),c.name,text,...c.badge?[c.badge]:[]],data=frame(JSON.stringify({t:'l',s:line}));let heard=0;
-      for(const o of c.room.players.values())if(o!==c&&o.pose&&Math.hypot(o.pose[0]-c.pose[0],o.pose[1]-c.pose[1])<=CHAT.near){write(o,data);heard++}
+      for(const o of c.room.players.values()){const p=o!==c&&placeOf(o);if(p&&Math.hypot(p[0]-at[0],p[1]-at[1])<=CHAT.near){write(o,data);heard++}}
       send(c,{t:'l',s:line,me:1,heard});
     }
     else if(m.t==='season'&&c.room&&!c.room.town&&!c.room.tour&&hostOf(c.room)===c.id&&(m.snow===true)!==c.room.snow){c.room.snow=m.snow===true;all(c.room,{t:'season',snow:c.room.snow})}

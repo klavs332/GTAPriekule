@@ -28,6 +28,14 @@ Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik p�
 
 Citu auto numurzīmi un uzlīmes sūta kā izskata divas pēdējās vērtības (`shownLook` failā `src/game.js`, `cleanLook` failā `server/server.mjs`, `seen()` failā `src/net.js`). Serveris laiž cauri tikai to, ko atļauj arī `src/number-plate.js`: 2 līdz 10 burtus un ciparus ar domuzīmi vai atstarpi starp tiem. Sākuma lapas sarakstā `/api/istabas` numuru nav.
 
+## Braukt līdzi citam spēlētājam
+
+Stāvot līdz 9 m no cita stāvoša spēlētāja, virs ceļa parādās “Braukt līdzi” (taustiņš **2**, telefonā poga, pultī pogu var iedalīt iestatījumos). Šoferis 20 sekundēs atbild “Ielaist” vai “Nē”. Vienā auto ir līdz 3 pasažieriem, motorollerī neviena. Kods ir `src/passenger.js`, noteikumi `RIDE` un `boarding()` failā `server/server.mjs`.
+
+Kurš pie kā sēž, zina tikai serveris (`c.ride`). Pasažieris savu vietu nesūta, viņa vieta ir šofera vieta, arī čatam “Tuvumā”. Pārējiem viņa auto nav redzams, un pie šofera vārda ir “+1”. Pasažiera lapa šofera auto rāda kā savējo (`borrowed` failā `src/game.js`), tāpēc der visas kameras, un salonā viņš sēž blakus šoferim. Fizika, karjera, degviela un nobraukums viņam tikmēr stāv, un karjeras izvēlnes ir slēgtas.
+
+Izkāpt var jebkurā brīdī: savs auto parādās uz tuvākā ceļa. Pasažieris izkāpj arī tad, ja šoferis viņu izlaiž, sāk sacīkstes, ainu vai izmēģina auto, pārsēžas motorollerī vai pazūd. Misijās un policijas pakaļdzīšanās laikā viņš paliek. Pārbaude: `node tools/server_test.mjs`.
+
 ## Čats un lomas
 
 Discord ikona ir sākuma lapā un pauzē blakus “Saglabātās spēles”, čatā un braucot blakus čata pogai (sacīkstēs tur paslēpta). Atverot saiti, spēle apstājas pauzē. Uzaicinājuma saite ir `INVITE` failā `src/discord.js`. Kamēr tā ir tukša, neviena no tām nerādās.

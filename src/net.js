@@ -158,7 +158,7 @@ export function quickest(){
   return Math.min(now,before);
  };
 }
-export function network({badge,state,onNear=()=>{},onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
+export function network({badge,state,onNear=()=>{},onRide=()=>{},onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map(),bots=new Map(); // bots: the drivers of the computer in the race of this player that another page drives, see group-bots.js
  const sent=[]; // [when, x, z] of the last own poses: they come back with those of the others and tell how long the way is
  let ahead=null,trip=null,socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
@@ -173,6 +173,8 @@ export function network({badge,state,onNear=()=>{},onPlayers,onSeason,onNotice,o
   const same=sent.filter(s=>Math.abs(s[1]-x)+Math.abs(s[2]-z)<.012);if(same.length!==1)return; // whoever stands cannot tell one pose from the other, and the server rounds to centimetres
   const ms=Math.max(0,Math.min(FAR,at-same[0][0]));trip=trip===null?ms:trip+(ms-trip)*.1;
  }
+ /** Whoever gets out of another car is somewhere else at once: nothing to glide from. */
+ function seat(m){const p=players.get(m.id);if(!p)return;const from=p.ride||0;p.ride=m.in||0;if(!p.ride)p.trail=trail();listAt=-Infinity;changed();onRide({...m,from})}
  function receive(m){
   if(m.t==='s'){
    const now=performance.now(),lag=now-m.n;
@@ -195,6 +197,8 @@ export function network({badge,state,onNear=()=>{},onPlayers,onSeason,onNotice,o
   else if(m.t==='d'){const p=players.get(m.id);if(p){p.doing=DOING[m.d]?m.d:0;changed()}}
   else if(m.t==='m'){const p=players.get(m.id);if(p){p.done|=1<<m.i;changed();if(!town)onErrand(p.name,m.i,m.s)}}
   else if(m.t==='l'||m.t==='lenak')onNear(m);
+  else if(m.t==='b')seat(m);
+  else if(/^b[a-z]$/.test(m.t))onRide(m);
   else if(/^r[a-z]$/.test(m.t)){
    if(m.t==='rb'&&m.p){const now=performance.now();for(const [id,...p] of m.p){const b=bots.get(id);if(b&&offset!==null){b.trail.add([m.n,...p.slice(0,7)],now-offset);b.seen=now}}}
    onRace(m);
@@ -232,7 +236,7 @@ export function network({badge,state,onNear=()=>{},onPlayers,onSeason,onNotice,o
  let told='',toldAt=0,marked=-Infinity;
  /** Sends where the car is, or was at `at` in the time of performance.now(). On a jammed connection the next pose is worth more than this one. */
  function tell(at){
-  if(!me||socket.bufferedAmount>600)return;
+  if(!me||socket.bufferedAmount>600||players.get(me)?.ride)return; // a passenger is where his driver is, the server knows
   const p=state().map(v=>Math.round(v*1000)/1000),text=p.join();
   if(text===told&&at-toldAt<1000)return;
   told=text;toldAt=at;sent.push([at,p[0],p[1]]);if(sent.length>30)sent.shift();send({t:'p',p,at:Math.round(at)});
@@ -276,10 +280,10 @@ export function network({badge,state,onNear=()=>{},onPlayers,onSeason,onNotice,o
   others(){
    // Without a picture for a while, in a menu, the clock itself will do.
    const real=performance.now(),now=Math.abs(real-frame)<250?frame:real;if(Math.abs(now-listAt)<3)return list.slice(); // several ask in one frame
-   list=[];listAt=now;
-   for(const p of bots.size?[...players.values(),...bots.values()]:players.values())if(p.id!==me&&offset!==null&&real-p.seen<LOST){
+   list=[];listAt=now;const along=new Map();for(const p of players.values())if(p.ride)along.set(p.ride,(along.get(p.ride)||0)+1);
+   for(const p of bots.size?[...players.values(),...bots.values()]:players.values())if(p.id!==me&&!p.ride&&offset!==null&&real-p.seen<LOST){
     const pose=p.trail.at(now-offset,ahead?.has(p.id)?trip||0:null);
-    if(pose)list.push({id:p.id,name:p.name,...p.badge&&{badge:p.badge},kind:p.kind,plate:p.plate,color:p.color,livery:p.livery,stickers:p.stickers,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
+    if(pose)list.push({id:p.id,name:p.name+(along.has(p.id)?' +'+along.get(p.id):''),...p.badge&&{badge:p.badge},kind:p.kind,plate:p.plate,color:p.color,livery:p.livery,stickers:p.stickers,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();
   }

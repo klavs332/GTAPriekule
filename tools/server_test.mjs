@@ -649,6 +649,27 @@ test('What is written to those nearby reaches only them, in the same room',async
   const late=player();await new Promise(r=>late.ws.addEventListener('open',r));late.send({t:'cats'});assert.equal((await late.get(is('cats'))).s.length,old,'nothing of it is kept');
   for(const p of [a,edge,far,lost,other,everyone,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
 });
+test('One player rides along with another: only after a yes, only from close by, and he is out when the driver races or leaves',async()=>{
+  const join=async(name,kind='bmw')=>{const p=player({room:'LIDZI',name,kind,snow:false});p.id=(await p.get(is('hi'))).id;return p},stand=(p,x)=>p.send({t:'p',p:[x,0,1,0,0,0,0]});
+  const a=await join('Anna'),b=await join('Jānis'),far=await join('Tālu'),v=await join('Līga');stand(a,100);stand(b,104);stand(far,160);stand(v,101);
+  far.send({t:'br',to:a.id});assert.equal((await far.get(is('bn'))).why,'talu');
+  a.send({t:'ba',id:b.id});b.send({t:'br',to:a.id});assert.equal((await a.get(is('br'))).id,b.id);
+  assert.equal(a.log.filter(is('b')).length,0,'nobody gets in unasked');
+  a.send({t:'bn',id:b.id});assert.equal((await b.get(is('bn'))).why,'ne');b.send({t:'br',to:a.id});assert.equal((await b.get(is('bn'))).why,'velak');
+  v.send({t:'br',to:a.id});await a.get(is('br'));v.send({t:'bn'});assert.equal((await a.get(is('bq'))).id,v.id);
+  a.send({t:'ba',id:v.id});v.send({t:'br',to:a.id});await a.get(is('br'));assert.equal(v.log.filter(is('b')).length,0,'a question taken back is over');
+  a.send({t:'ba',id:v.id});for(const p of [a,b,far,v])assert.deepEqual(await p.get(is('b')),{t:'b',id:v.id,in:a.id});
+  const late=await join('Vēlais');assert.deepEqual(await late.get(is('b')),{t:'b',id:v.id,in:a.id},'whoever comes later learns of it');
+  b.log.length=0;stand(v,300);a.send(pose(130));await b.get(m=>m.t==='s'&&m.p.some(p=>p[0]===a.id));assert.ok(!b.log.some(m=>m.t==='s'&&m.p.some(p=>p[0]===v.id)),'a passenger has no place of his own');
+  v.send({t:'l',s:'te'});assert.ok((await a.get(is('l'))).s.includes('te'),'he speaks from where the driver is');
+  v.send({t:'rn',r:'ligo5'});a.send({t:'d',d:3});a.send({t:'d',d:2});assert.deepEqual(await v.get(is('b')),{t:'b',id:v.id,in:0},'a race is for the driver alone');
+  a.send({t:'d',d:0});stand(a,100);stand(v,101);await b.get(m=>m.t==='s'&&m.p.some(p=>p[0]===v.id));
+  v.send({t:'br',to:a.id});await a.get(is('br'));a.send({t:'ba',id:v.id});await v.get(is('b'));
+  b.send({t:'bx',id:v.id});a.send({t:'bx',id:v.id});assert.equal((await v.get(is('b'))).in,0);
+  stand(v,101);await b.get(m=>m.t==='s'&&m.p.some(p=>p[0]===v.id));v.send({t:'br',to:a.id});await a.get(is('br'));a.send({t:'ba',id:v.id});await v.get(is('b'));
+  a.ws.close();assert.equal((await v.get(is('b'))).in,0,'the driver is gone');
+  for(const p of [b,far,v,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
+});
 test('Every page sees the golden and the green mark that the server gave, and nobody can claim one',async()=>{
   const key=mail=>createHash('sha256').update(mail).digest('hex'),file=path.join(dir,'marks.html');fs.writeFileSync(file,'<!doctype html>');
   const s=createServer({game:file,data:fs.mkdtempSync(path.join(dir,'marks-')),badges:new Map([[key('dev@example.org'),true],[key('cm@example.org'),'cm']])});
