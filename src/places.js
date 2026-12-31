@@ -24,7 +24,9 @@ export const shops=[
  // The paint shop is the north end of the garage row, see pulvera-yard.js. Its zone lies across the end of the lane along the row.
  {id:'krasotava',name:'Gata krāsotava “Pulveris”',short:'Pulveris',x:355.01,z:-8.95,r:6.5,dir:1.2469,icon:'krasotava',
   drives:[-2,1209153256]},
- {id:'garazas',name:'Angārs “Pie Pulvera”',short:'Angārs',x:348.82,z:12.3,r:6.5,dir:-1.8947,icon:'garazas'},
+ // The hangar is the south end of the same row, its doors in line with the others.
+ {id:'garazas',name:'Angārs “Pie Pulvera”',short:'Angārs',x:372.99,z:35.96,r:6.5,dir:1.2469,icon:'garazas',
+  drives:[1209153256]},
  // Tyres, in the garage that stands in the yard of Baznīcas iela 18. Its own drive from the street passes the doors.
  {id:'riepas',name:'Riepu serviss “Ašās riepas”',short:'Ašās riepas',x:89.7,z:-345.25,r:6.5,dir:3.04603,icon:'riepas',
   instead:-64150060006002,drives:[1424860139,1424860148]}
@@ -44,7 +46,7 @@ export const FENCE={side:11.6,front:-11,back:11.75,gate:2.4};
 export const row={count:4,wide:3.6,door:2.5,back:11.6,middle:i=>(i-1.5)*3.6};
 export const petrolPrice=1.72,fuelPrice=1.65; // euros for a litre, painted on the boards
 // Lamps in lot axes: right, ahead, height above the ground.
-const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,1.7,3.2],[5.4,1.7,3.2]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
+const lamps={turbo:[[-4,11.8,3.2]],garage:[[-4,4.6,3.9],[4,4.6,3.9]],gatis:[[0,1,3.1],[6.6,-3.6,3.0],[9,-9.6,4.9]],riepas:[[-5.3,4.4,3.3],[-.75,4.4,3.3],[4.9,4.4,3.3],[7.1,-9.6,4.9]],row:[[-5.4,1.7,3.7],[5.4,1.7,3.7]],placis:[[-6,5.2,4.9],[-1,5.2,4.9],[9,-9.6,4.9]],fuel:[[1,-2,5],[1,2,5],[7,-2,5],[7,2,5],[10,-21.35,7.55],[10,-18.65,7.55]]};
 /** From a lot's own axes to the map. */
 export const spot=(s,u,v)=>{
  const f=Math.sin(s.dir),g=-Math.cos(s.dir);return [s.x-g*u+f*v,s.z+f*u+g*v];
@@ -67,7 +69,8 @@ export const solids={
  gatis:[[[-3.5,-3.2],[-3.5,5.6],[3.5,5.6],[3.5,-3.2]],box(3.7,-3,9.5,5.6),box(7.6,-9.3,10.2,-9.1),box(-7.9,-3.4,-6.1,1.0)],
  // The garage, the bed under its window, the board, the winged tyre and the old tyres.
  riepas:[box(-7.75,5.2,7.75,11.8),box(2.7,4.4,7.6,5.2),box(5.8,-9.3,8.4,-9.1),box(-10.3,-9.2,-8.5,-8),box(8.3,6.6,9.9,8.1)],
- row:[box(-7.2,11.6,7.2,11.7),...Array.from({length:row.count+1},(_,i)=>[[(i-row.count/2)*3.6,row.door],[(i-row.count/2)*3.6,11.6]])],
+ // The garages have walls between them, brick at both ends and the rest of the row's depth behind them.
+ row:[box(-7.5,11.6,7.55,14.6),box(-7.5,2.5,-7.2,11.6),box(7.2,2.5,7.55,11.6),...Array.from({length:row.count+1},(_,i)=>[[(i-row.count/2)*3.6,row.door],[(i-row.count/2)*3.6,11.6]])],
  // The office and the board at the road. The cars are added below.
  placis:[box(5.6,5.6,10.6,10),box(7.6,-9.3,10.2,-9.1)],
  fuel:[box(2.04,-3.45,3.16,3.45),box(9.35,-3.16,9.77,-2.74),box(9.35,2.74,9.77,3.16),
@@ -77,8 +80,8 @@ export const solids={
 };
 export const solidOf=s=>isLot(s)?[...solids.placis,...baysOf(s).map(([u,v])=>box(u-.92,v-2.35,u+.92,v+2.35))]:solids[sort(s)];
 // The paving of a lot: left, near, right, far. Leave the rest of the Dambja yard to dambja-garage.js, including the cars to the left.
-// At the paint shop it passes the gable to the lane behind the row and ends where the next garage begins.
-const extent=s=>s.id==='turbo'?[-6,-LOT,LOT,LOT]:s.id==='krasotava'?[-14,-LOT,6.48,17.6]:[-LOT,-LOT,LOT,LOT];
+// At the paint shop it passes the gable to the lane behind the row and ends where the next garage begins. At the hangar it is the forecourt and the lane.
+const extent=s=>s.id==='turbo'?[-6,-LOT,LOT,LOT]:s.id==='krasotava'?[-14,-LOT,6.48,17.6]:isRow(s)?[-7.58,-7.6,7.62,14.72]:[-LOT,-LOT,LOT,LOT];
 for(const s of shops){
  s.lot=(s===kings?apron:box(...extent(s)).slice(0,4)).map(([u,v])=>spot(s,u,v));
  s.walls=solidOf(s).map(p=>p.map(([u,v])=>spot(s,u,v)));
@@ -91,7 +94,7 @@ export function atRow(x,z){
  return i>=0&&i<row.count?{i,u,v}:null;
 }
 /** The camera keeps out of the building and of the board, the eaves and the lamps over its doors. */
-export const inRow=(x,z)=>{const p=atRow(x,z);return !!p&&p.v>row.door-.9&&p.v<row.back+.2};
+export const inRow=(x,z)=>{const p=atRow(x,z);return !!p&&p.v>row.door-.9&&p.v<row.back+3.3};
 /** Is this inside the hall of the paint shop? The camera must not go in there: it would see nothing but the dark. */
 export const inHall=(x,z)=>shops.some(s=>{if(sort(s)!=='garage'||Math.abs(x-s.x)>20||Math.abs(z-s.z)>20)return false;const [u,v]=local(s,x,z);return Math.abs(u)<6.8&&v>4.9&&v<17.8});
 /** World places of the lamps, for whoever lights the night: x, z and height above ground. */

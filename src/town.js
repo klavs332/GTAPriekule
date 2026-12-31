@@ -488,7 +488,7 @@ function solidWalls(paths){
 }
 solidWalls(yardWalls);
 for(const s of lots){
- if(!s.drives)registerFences(s.walls);
+ if(!s.drives||isRow(s))registerFences(s.walls);
  else solidWalls(s.walls);
 }
 /** The doors of the garages. One with a car behind it stops the player, see garage-mode.js. */

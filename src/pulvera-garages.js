@@ -3,14 +3,16 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {light} from './device.js';
 import {townFinish} from './facade-light.js';
 import {SILICATE,CONCRETE,WAVES,PLASTER} from './surfaces.js';
-import {first,last,pitch,count,front,rear,bayEnd,jamb,container,zone,hall} from './pulvera-yard.js';
+import {first,last,pitch,count,front,rear,bayEnd,jamb,container,zone,hall,hangar} from './pulvera-yard.js';
+import {row} from './places.js';
+import {headroom,roofOf} from './hangar-size.js';
 import {gateCell,brickCell,cargoCell,yardTexture} from './pulvera-texture.js';
 
 const dark=0x282728,zinc=0x9ca5a5,rust=0x68351c,fixed={fixed:true};
 // Two faces in one plane flicker, so touching parts always end a little apart (metres).
 // The end walls stand proud of the long ones and the roof reaches out over them.
 const proud=.025,pier=.05,eave=.08;
-const doors=[null,0,1,2,3,4,0,5,3,6,7,0,6];
+const doors=[null,0,1,2,3,4,0,5,3];
 
 // The wall at the left of the photo. Increasing u takes us out towards the fields.
 export function pulveraGarages(group,lot){
@@ -23,9 +25,9 @@ export function pulveraGarages(group,lot){
  const ground=b.ground;
  for(let i=0;i<count;i++){
   const u=first+(i+.5)*pitch,y=ground(u,front),top=y+(i?3.12:3.52);
-  /** A strip along the roof, `gap` short of the next bay but out over the end of the row and the step of the taller first bay. */
+  /** A strip along the roof, `gap` short of the next bay but out over the step of the taller first bay. */
   const along=(gap,color,level,v,h,d,o)=>{
-   const a=u-pitch/2+gap,c=!i||i===count-1?u+pitch/2+eave-gap:u+pitch/2-gap;
+   const a=u-pitch/2+gap,c=i?u+pitch/2-gap:u+pitch/2+eave-gap;
    b.box(color,(a+c)/2,level,v,c-a,h,d,o);
   };
   // A pair of shallow roofs draining towards the middle, repaired a section at a time.
@@ -58,12 +60,10 @@ export function pulveraGarages(group,lot){
    }
   }
  }
- // The wall between the open bay and the paint shop, and the gable towards the fields.
+ // The wall between the open bay and the paint shop.
  const at=ground(first,front)+.42;
  gable(b,first,first+jamb,at+3.1,at-1.6,pier,-.02);
- gable(b,last-.24,last+proud,ground(last,front)+3.1,ground(last,front)-1.6,pier);
- for(const v of [(front+bayEnd)/2,(rear+bayEnd)/2])meterBox(b,last,1,v,ground(last,front)+2.86);
- paintHall(b,face);
+ paintHall(b,face);hangarHall(b,face);
  cargo(b,face);scrap(b);
  const mat=townFinish(new T.MeshLambertMaterial({map:yardTexture()}),{key:'pulvera-brick',depth:'.017',grime:'.4'});
  const m=new T.Mesh(mergeGeometries(panels),mat);m.receiveShadow=true;group.add(m);
@@ -99,10 +99,8 @@ export function hallLevels(b){
 }
 /** Its two doors in the axes of the lot. */
 export const hallDoors=[-3.1,1].map(u=>({u,w:3.4,h:2.86}));
-/** The paint shop: brick and roofs like the rest of the row, one step higher. What is on and in it comes from workshops.js. */
-function paintHall(b,face){
- const start=first-hall,mid=first-hall/2,n=4,part=hall/n,wall=.24,low=Math.min(b.ground(start,rear),b.ground(first,rear))-.4;
- const {floor,top,ceiling}=hallLevels({ground:(u,v)=>b.ground(u+zone[0],v+zone[1])});
+/** The roofs, the back wall and its doors on the lane, the same for both halls. `n` parts from `start`. */
+function shell(b,face,start,part,n,top,low,gates){
  for(let i=0;i<n;i++)for(const s of [-1,1]){
   const edge=s<0?front:rear,end=edge+s*.24,run=Math.abs(end-bayEnd);
   const along=(gap,color,level,v,h,d,o)=>{
@@ -113,16 +111,41 @@ function paintHall(b,face){
   along(.03,zinc,top-.025,end,.17,.07,fixed);
   along(.03,0x282728,top-.135,edge+s*.07,.085,.24,fixed);
  }
- // The front in pieces round the doors, bricks of one size across all of them.
- const span=hall/3,base=floor-.03,tall=top-base;
- const bricks=(u,U,y)=>{
-  b.box(0xb7afa4,(u+U)/2,(top+y)/2,front+.14,U-u,top-y,wall,fixed);
-  for(let i=0;i<3;i++){
-   const a=Math.max(u,start+i*span),c=Math.min(U,start+(i+1)*span);if(c-a<.01)continue;
-   const [x,Y,w,h]=brickCell(i),k=w/span;
-   face([x+(a-start-i*span)*k,Y,(c-a)*k,h*(top-y)/tall],(a+c)/2,(top+y)/2,front-.009,c-a,top-y);
-  }
- };
+ b.box(0xc0b8a5,start+n*part/2,(top+low)/2,rear-.13,n*part,top-low,.26,{fixed:true,s:SILICATE});
+ for(let i=0;i<n;i++){
+  const u=start+(i+.5)*part,y=b.ground(u,rear);
+  b.box(0x746e62,u,y-.12,rear,part-.04,.55,.07,fixed);
+  gate(b,face,u,y,rear,gates[i],1);
+ }
+}
+/** The front of a hall in pieces round its doors, bricks of one size across all of them: (from, to, lower edge). */
+const brickFront=(b,face,start,span,n,base,top)=>(u,U,y)=>{
+ b.box(0xb7afa4,(u+U)/2,(top+y)/2,front+.14,U-u,top-y,.24,fixed);
+ for(let i=0;i<n;i++){
+  const a=Math.max(u,start+i*span),c=Math.min(U,start+(i+1)*span);if(c-a<.01)continue;
+  const [x,Y,w,h]=brickCell(i),k=w/span;
+  face([x+(a-start-i*span)*k,Y,(c-a)*k,h*(top-y)/(top-base)],(a+c)/2,(top+y)/2,front-.009,c-a,top-y);
+ }
+};
+/** The hangar: brick round its four wide doors, one step higher than the garages. What is on and in it comes from garages.js and workshop-parts.js. */
+function hangarHall(b,face){
+ const {from,to}=hangar,own=(to-from-row.count*row.wide)/2,at=u=>b.ground(u,front);
+ // The levels are those of its own lot, measured from the ground they share.
+ const ground=(u,v)=>b.ground(from+own+row.count*row.wide/2+u,front-row.door+v),top=roofOf(ground),head=headroom(ground);
+ const low=Math.min(b.ground(from,rear),b.ground(to,rear),at(to))-.5,foot=Math.min(at(from),at(to))-.3;
+ shell(b,face,from,(to-from)/4,4,top,low,[6,0,3,5]);
+ const bricks=brickFront(b,face,from,(to-from)/4,4,foot,top);
+ bricks(from,from+own,foot);bricks(from+own,to-own,head);bricks(to-own,to,foot);
+ gable(b,from-proud,from+.24,top-.02,low,-.02);
+ gable(b,to-.24,to+proud,top-.02,low,pier);
+ for(const v of [(front+bayEnd)/2,(rear+bayEnd)/2])meterBox(b,to+proud,1,v,top-.25);
+}
+/** The paint shop: brick and roofs like the rest of the row, one step higher. What is on and in it comes from workshops.js. */
+function paintHall(b,face){
+ const start=first-hall,mid=first-hall/2,n=4,wall=.24,low=Math.min(b.ground(start,rear),b.ground(first,rear))-.4;
+ const {floor,top,ceiling}=hallLevels({ground:(u,v)=>b.ground(u+zone[0],v+zone[1])});
+ shell(b,face,start,hall/n,n,top,low,[5,1,3,7]);
+ const base=floor-.03,bricks=brickFront(b,face,start,hall/3,3,base,top);
  let from=start;
  for(const d of hallDoors){
   const u=d.u+zone[0],a=u-d.w/2,c=u+d.w/2,head=floor+d.h;
@@ -132,13 +155,6 @@ function paintHall(b,face){
  }
  bricks(from,first,base);
  b.box(0x746e62,mid,(low+floor-.012)/2,front+.02,hall-.04,floor-.012-low,.16,{fixed:true,s:CONCRETE});
- // The back has four more pairs of doors, down on the lane.
- b.box(0xc0b8a5,mid,(top+low)/2,rear-.13,hall,top-low,.26,{fixed:true,s:SILICATE});
- for(let i=0;i<n;i++){
-  const u=start+(i+.5)*part,y=b.ground(u,rear);
-  b.box(0x746e62,u,y-.12,rear,part-.04,.55,.07,fixed);
-  gate(b,face,u,y,rear,[5,1,3,7][i],1);
- }
  gable(b,start-proud,start+wall,top-.02,low,pier);
  gable(b,first-wall,first+proud,top-.02,low,-.02);
  meterBox(b,start-proud,-1,(rear+bayEnd)/2,top-.25);

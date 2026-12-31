@@ -332,19 +332,13 @@ export function lot(b,shop,look,bays,taken){
 }
 export const lotStains=[[0,-8.4,7.6,1.6,2.2],[0,1.6,8,1.8,2],[1,-3.4,7.4,1.5,1.5],[2,-4,-2,7,7,.6],[2,3.6,-5,7,7,2.4],[3,-6,-6,7,5,.2],[0,.5,1,3,3,1],[3,6,0,6,4,1.7]];
 
-/** The four garages: a long shed with a room for every car. The doors and the cars are in garages.js. */
-export function row(b,look,top,OPEN){
- const {count,wide,door,back,middle}=plan,W=look.wall,depth=back-door,mid=(door+back)/2,low=-.35,roof=top+.62,long=count*wide,I=.42,o={...fixed,inside:I};
- // Sheet steel outside, deep blue wainscoting on the perimeter.
- for(const s of [-1,1])b.box(W,s*long/2,(roof+low)/2,mid,.14,roof-low,depth,{...fixed,s:K.SHEET});
- b.box(W,0,(roof+low)/2,back,long+.14,roof-low,.14,{...fixed,s:K.SHEET});
- for(const i of [0,count]){const x=(i-count/2)*wide,end=i===0?1:i===count?-1:0;b.box(0xd9d5ca,x+end*.085,(top+low)/2+.1,mid,end?.03:.13,top-low+.2,depth-.02,{...o,s:K.SILICATE});b.box(0x263850,x+end*.095,.5,mid+.1,end?.03:.145,1.1,depth-.2,o)}
+/** The hangar with four doors at the end of the garage row, a room for every car. The doors and the cars are in garages.js, the brick and the roof in pulvera-garages.js. */
+export function row(b,look,top,roof,OPEN){
+ const {count,wide,door,back,middle}=plan,depth=back-door,mid=(door+back)/2,low=-.35,long=count*wide,I=.42,o={...fixed,inside:I};
+ // Deep blue wainscoting on the perimeter.
+ for(const i of [0,count]){const x=(i-count/2)*wide,end=i===0?1:i===count?-1:0;b.box(0xd9d5ca,x+end*.085,(top+low)/2+.1,mid+.14,end?.03:.13,top-low+.2,depth-.3,{...o,s:K.SILICATE});b.box(0x263850,x+end*.095,.5,mid+.1,end?.03:.145,1.1,depth-.2,o)}
  b.box(0xd9d5ca,0,(top+low)/2+.1,back-.09,long-.1,top-low+.2,.03,{...o,s:K.SILICATE});b.box(0x263850,0,.5,back-.115,long-.1,1.1,.03,o);
  b.box(0xd6d8d2,0,top+.2,mid+.1,long,.06,depth-.2,{...fixed,s:K.SHEET,inside:I*.8});
- b.box(0x565d5f,0,roof+.02,mid,long+.36,.1,depth+.46,{...fixed,s:K.FELT});
- for(const [a,c,w,d] of [[0,door-.24,long+.44,.06],[0,back+.24,long+.44,.06],[-long/2-.2,mid,.06,depth+.5],[long/2+.2,mid,.06,depth+.5]])b.box(look.trim,a,roof+.0,c,w,.26,d,fixed);
- b.box(W,0,(top+roof)/2,door,long+.14,roof-top,.16,{...fixed,s:K.SHEET});
- b.box(zinc,0,roof-.08,door-.31,long+.3,.09,.1,fixed);for(const s of [-1,1]){rod(b,zinc,[s*(long/2+.12),roof-.1,door-.3],[s*(long/2+.12),b.ground(s*(long/2+.12),door-.3)+.12,door-.16],.04,{n:10});rod(b,zinc,[s*(long/2+.12),b.ground(s*(long/2+.12),door-.3)+.14,door-.16],[s*(long/2+.12),b.ground(s*(long/2+.12),door-.4)+.05,door-.4],.04,{n:10})}
  for(let i=0;i<=count;i++){const x=(i-count/2)*wide;b.box(look.trim,x,(top+low)/2,door-.03,.22,top-low,.2,fixed);
   // Yellow and black at the height of a bumper.
   const y=b.ground(x,door);for(let k=0;k<4;k++)b.box(k%2?black:0xe0b421,x,y+.12+k*.16,door-.135,.21,.16,.012,fixed)}
@@ -365,14 +359,12 @@ export function row(b,look,top,OPEN){
  }
  // The board with its lamps.
  b.box(dark,0,roof+.92,door-.02,6.5,1.7,.28,fixed);b.sign([0,0,1,.25],0,roof+.92-b.ground(0,door-.18),door-.18,6.3,1.55);neon(b,0,roof+.92,door-.2,6.52,1.74,look.neon);
- for(const u of [-2.6,0,2.6]){rod(b,steel,[u,roof+.07,door+1.3],[u,roof+1.4,door+.13],.03);rod(b,steel,[u,roof+.05,door+.13],[u,roof+1.5,door+.13],.03)}
- for(let i=0;i<count;i++)swan(b,middle(i),roof-.2,door-.08,.42);
- for(const v of [6,9.6])for(const s of [-1,1])vent(b,s*5.4,roof+.06,v);
- // By the end wall: bins, a pallet with a gearbox and a heap of tyres.
- wheelie(b,-long/2-.65,8.2,0x2f4d3a,pi/2);wheelie(b,-long/2-.65,9.1,0x7a5b2a,pi/2);pile(b,long/2+.6,6.6,4);const p=pallet(b,long/2+.75,8.4,0,1);p.box(0x8b9092,0,.36,.1,.42,.36,.5);p.cyl(0x7b8082,0,.36,-.32,.17,.3,{rx:pi/2,n:16});
- b.paper(K.CAMERA,long/2+.09,b.ground(long/2,door+1)+1.9,door+1,.36,.36,pi/2);
+ for(const u of [-2.6,0,2.6]){rod(b,steel,[u,roof-.2,door+1.3],[u,roof+1.4,door+.13],.03);rod(b,steel,[u,roof+.05,door+.13],[u,roof+1.5,door+.13],.03)}
+ for(let i=0;i<count;i++){swan(b,middle(i),roof-.2,door-.01,.42);b.box(dark,middle(i),top+.3,door-.05,3.3,.45,.085,fixed)} // and what is behind the name plates
+ for(const v of [6,9.6])for(const s of [-1,1])vent(b,s*5.4,roof-(v<8?.25:.34),v);
+ b.paper(K.CAMERA,7.65,b.ground(long/2,door+1)+1.9,door+1,.36,.36,pi/2);
 }
-export const rowStains=[[0,-9,2.6,2.6,3],[1,-1.8,2.4,2,2.6],[0,5.4,2.8,2.4,2.4,1],[2,-3,-4,7,7,.4],[2,4.6,-3.4,7,7,2.3],[3,-6,-2,7,5,.2],[1,1.9,2.2,1.8,2],[2,7,-1,6,6,3.6]];
+export const rowStains=[[1,-1.8,2.4,2,2.6],[0,5.4,2.8,2.4,2.4,1],[2,-3,-4,7,7,.4],[2,4.6,-3.4,7,7,2.3],[3,-6,-2,7,5,.2],[1,1.9,2.2,1.8,2],[2,7,-1,6,6,3.6]];
 
 /** Kings: what the pumps, the canopy and the shop front lack from close up. */
 export function fuel(b){
