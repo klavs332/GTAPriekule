@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.703',date:'31.12.2026.',title:'BMW M5 E60: numurs un emblēmas pieguļ virsbūvei',changes:[
+  ['BMW M5 E60',
+   'Aizmugures numurs, BMW emblēma un “M5” uzraksts vairs nekarājas gaisā, bet pieguļ bagāžniekam',
+   'Aizmugures numurs ir savā padziļinājumā bagāžnieka vākā',
+   'Priekšējā emblēma guļ uz pārsega']
+ ]},
  {version:'0.702',date:'31.12.2026.',title:'Pasažieris sacīkstēs redz barjeras, bultas un vārtus, un var tos izslēgt',changes:[
   ['Pasažieris redz trasi',
    'Braucot līdzi sacīkstēs, tagad redzi arī oranžās barjeras līkumos, bultas uz ceļa un nākamos vārtus, tāpat kā šoferis',
