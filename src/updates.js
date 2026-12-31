@@ -5,6 +5,16 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.668',date:'31.12.2026.',title:'VW Golf 4 un Gata Golf tagad ir R32: VR6 benzīns un 4Motion',changes:[
+  ['VW Golf 4 tagad ir R32',
+   'Dīzeļa vietā ir 3,2 litru VR6 benzīna motors ar 241 ZS un 6 pārnesumiem, sarkanā zona no 6700 apgriezieniem',
+   '4Motion pilnpiedziņa ir jau no rūpnīcas',
+   'Turbīnu un lielo hibrīdturbīnu var uzlikt darbnīcā “H.G.”',
+   'Jauna VR6 skaņa, arī ar taisno izpūtēju',
+   'Kam Golf 4 jau ir, tam motors un pilnpiedziņa nomainās paši, un nopirktās detaļas paliek. Kas 4Motion bija pircis, saņem atpakaļ 2500 €',
+   'Arī bosam Gatim ir R32. Viņa trases laiks ir tāds pats kā līdz šim']
+ ],numbers:[['Golf 4 jauda','150 ZS','241 ZS'],['0-100 km/h','8,7 s','6,5 s'],['Maksimālais ātrums','217 km/h','256 km/h'],['Gata auto jauda','299 ZS','328 ZS'],['Golf 4 cena placī','2900 €','7400 €']],
+ tip:'auto placī “Starp servisiem” apskati Golf 4 R32.'},
  {version:'0.667',date:'31.12.2026.',title:'Driftā siena atņem 80% no aktīvajiem punktiem un vēl 1 jaunums',changes:[
   ['Siena driftā maksā 80% punktu',
    'Ja drifta sacensībās ietriecies sienā, no punktiem, kas tobrīd krājas, paliek tikai piektā daļa',
