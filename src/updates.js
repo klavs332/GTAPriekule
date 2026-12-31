@@ -5,6 +5,21 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.675',date:'31.12.2026.',title:'Vieglāk apturēt Straujupītes Scania',changes:[
+  ['Vieglāk noķert Straujupītes Scania',
+   'Uz cisternas maršruta spied E vai pieskaries piedāvājumam jau no 90 m iepriekšējo 32 m vietā. Tagad vari apturēt arī pretimbraucošu cisternu',
+   'Scania gaidīs 60 sekundes līdzšinējo 35 vietā. Apstājies līdz 17 m no tās un apstiprini uzpildi',
+   'Pie Baznīcas ielas 18 un naktīs pie “Kings” cisternu sastapsi biežāk']
+ ]},
+ {version:'0.674',date:'31.12.2026.',title:'Brīvajā braukšanā stāvošam auto vairs nevar izbraukt cauri',changes:[
+  ['Sadursmes brīvajā braukšanā',
+   'Arī pēc ilgākas stāvēšanas drauga auto var pagrūst, un tam vairs nevar izbraukt cauri. No paša grūdiena bojājumu nav']
+ ]},
+ {version:'0.673',date:'31.12.2026.',title:'Garām auto placim bez apstāšanās',changes:[
+  ['Garām auto placim bez apstāšanās',
+   'Datoros, kur attēls pie auto placiem apstājās uz sekundi vai ilgāk, tagad garām var pabraukt gludi',
+   'Auto placī no tālienes ir vienkāršāki, bet pilnā izskatā parādās, kad tur piestāj']
+ ]},
  {version:'0.672',date:'31.12.2026.',title:'Garāžu rinda un izbraucams pagalms pie “Pulvera”',changes:[
   ['Garāžas pie “Pulvera”',
    'Pie krāsotavas ir gara gaišu ķieģeļu garāžu rinda ar dažādu krāsu vārtiem',

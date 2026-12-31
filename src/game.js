@@ -1184,7 +1184,7 @@ async function run(){
  function wander(){if(net.available&&!net.room&&!single()&&isName(read('name')))net.roam(read('name'),car.kind,winter,shownLook(car.kind))}
  const doing=()=>film.active||mode.scene?4:mode.chasing?3:mode.trying?5:race||mode.racing?2:errand.i>=0||story.active?1:0;
  // In the common town strangers are not in the way of a race, a scene or the garages. A weak phone draws only the nearest.
- const streetHits=contacts({now:()=>net.pictured,damage:false,quiet:true});
+ const streetHits=contacts({now:()=>net.pictured,street:true,quiet:true});
  const freeDrive=()=>net.id&&roaming()&&!mode.group&&!mode.chasing&&!film.active&&!cover.still&&!sinking(car);
  const inSight=new Set(),MOST=poor?3:touch?6:15;
  function company(){
@@ -1499,8 +1499,8 @@ async function run(){
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
    else if(rate==='parasti'){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}if(steady.low!==low){low=steady.low;frames()}}
    lastPaint=now;perf.pace(rate==='30'?CALM:steady.every);perf.begin(now,came,cover.what);fps?.frame(now);const free=!!freeDrive();net.picture(now,free);
-   // Use the same cars as the picture. A lost connection must not leave a solid car in the street.
-   const peers=free?company().filter(o=>!o.doing&&now-net.player(o.id)?.seen<500):null;
+   // Still cars may send only once a second. Use the same cars as the picture. A lost connection must not leave a solid car in the street.
+   const peers=free?company().filter(o=>!o.doing&&now-net.player(o.id)?.seen<(Math.abs(o.speed)<.5?1500:500)):null;
    if(!peers?.length)streetHits.reset();
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
