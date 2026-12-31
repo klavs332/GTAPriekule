@@ -1,0 +1,11 @@
+"""Shared Priekule grade, without shot-specific titles or flashes."""
+grade=("format=gbrp,curves=r='0/.012 .16/.101 .42/.437 .72/.822 .92/.967 1/1':"
+       "g='0/.024 .16/.139 .42/.442 .72/.757 .92/.937 1/.993':"
+       "b='0/.041 .16/.169 .42/.421 .72/.659 .92/.865 1/.973',"
+       "eq=saturation=.94,vignette=PI/5.45:eval=init,format=gbrp,split=3[hard][soft][hot];"
+       "[soft]gblur=sigma=12,format=gbrp[diff];"
+       "[hot]lutrgb='max(val-183,0)*3':'max(val-192,0)*3':'max(val-202,0)*3',"
+       "gblur=sigma=62:sigmaV=4,format=gbrp[halation];"
+       "[hard][diff]blend=all_mode=screen:all_opacity=.087[glow];"
+       "[glow][halation]blend=all_mode=screen:all_opacity=.204,format=yuv444p,"
+       "unsharp=5:5:.42:3:3:0,noise=alls=2:allf=t+u")
