@@ -5,7 +5,7 @@ import {yardLanes,yardGate} from './station-yard.js';
 import {gateWay} from './zviedru-varti.js';
 import {town,blocked,closest,surface} from './town.js';
 import {route as oval,trials,tracks,gonka} from './ligo.js';
-import {circuit,launch,firstLap,CLAY} from './vecpils.js';
+import {circuit,launch,joker,fork,back,CLAY} from './vecpils.js';
 import {winter} from './season.js';
 import {localityAt} from './extent.js';
 import {iceLoop,iceWidth,PACKED_ICE} from './gramzda-ice.js';
@@ -31,7 +31,6 @@ export const plans=[
  {id:'dubults',name:'Lidlauka skrējiens (R)',about:'Kalētu grants, tad Aizputes, Raiņa, Galvenā, Liepājas un Bērzu iela',gravel:true,via:[[-622.71,895.01],[-288.91,78.4],[-191.47,-540.79],[757.93,-441.37],[-795.16,-1515.11],[-627.72,-1255.49]],skip:2,length:6604,
   radars:[[584,1],[1004,BEND],[1350,1],[1828,BEND],[2364,1],[2990,BEND],[3962,1],[4672,1],[5464,BEND],[5904,1],[6320,BEND]]},
  {id:'eriks',name:'Melns un balts',about:'Vaiņodes, Aizputes un Dambja iela',via:[[-31.15,138.24],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15]],skip:12,length:1550,gates:[172,344,516,688,870,1034,1134,1230,1260,1378],laps:4},
- {id:'klavs',name:'Austrumu cilpa',about:'Ķieģeļu, Ganību, Parka un Zāļu iela',via:[[36,-626],[257,-887],[402,-1169],[601,-1452],[979,-1160],[781,-879],[635,-606],[168,-779],[257,-887],[1022,-606]]},
  {id:'gatis',name:'Pīppauze',about:'Skolas, Galvenā, Parka, Raiņa, Aizputes un Uzvaras iela, vidū Stacijas laukums',lanes:true,via:[[1167.39,-814.87],[1133.03,-761.6],[973.79,-479.12],[430.36,-454.88],[471.23,-474.04],[-238.5,-153.8],[-440.24,58.95],[-27.38,524.92],[453.61,751.52]],skip:12,length:4194,gates:[182,364,544,726,908,1068,1104,1140,1294,1432,1614,1796,1978,2158,2340,2522,2706,2776,2832,2894,2974,3032,3066,3172,3248,3430,3612,3792,3974,4102,4138],tyres:[[[451,-486.1],[460.2,-481.5],[465.4,-480],[467.8,-478.3],[466.1,-475.3],[464.4,-469.9]],[[450.8,-486],[449.6,-483.1],[446.6,-478.2]],[[436.7,-457.2],[440.9,-466.4]],[[436.6,-456.9],[453.9,-448.9]],[[454,-448.9],[455.6,-453.7],[457.4,-456.2],[459.3,-460.3]],[[425.3,-451.4],[423.8,-454.5],[423.7,-457.5],[424.1,-458.8]],[[457.5,-436],[459.4,-438.9],[464.6,-451],[471.6,-463],[475.7,-474.5]]]},
  {id:'barons',name:'Pilsētas caurbrauciens',about:'Visa Priekule, aplis un P135 taisne',via:[[979,-1160],[601,-1452],[402,-1169],[782,-869],[635,-606],[168,-779],[-184,-857],[-257,-87],[508,195],[1428,159]],length:4700},
  // The bosses of Vaiņode.
@@ -57,13 +56,20 @@ export const plans=[
  {id:'nakts3',name:'Lietuvas šoseja',about:'P114 no robežas puses līdz pilsētas ziemeļiem',night:true,skip:60,via:[[825,1350],[506,984],[79,612],[-206,374],[-257,-87],[-190,-612],[-167,-1681]]},
  {id:'vainode',name:'Vaiņodes skrējiens',about:'No Priekules pa šoseju līdz Vaiņodes centram',via:[[-31.15,138.24],[508,195],[1428,159],[3876,316],[5232,824],[5502,663],[5723,239]],skip:0,length:6162},
  {id:'serviss',name:'Servisa ceļš',about:'Baznīcas, Dambja, Vaiņodes, Aizputes un Liepājas iela',via:[[477.88,-229.73],[-174.72,-229.51],[40.42,152.36],[-191.9,106.15],[-190,-612],[-579.01,-1275.41]],skip:30,length:3474},
- {id:'varti',name:'Cauri vārtiem',about:'Zem Zviedru vārtu arkas, tad Vaiņodes, Ozolu, Ceriņu, Uzvaras, Aizputes, Raiņa un Kalēju iela',lanes:true,via:[[-498.02,48.34],[-320.37,82.98],[187.35,421.59],[-162.86,294.95],[-221.63,-240.53],[-47.83,-710],[166.95,-1046.75],[-413.84,-1000.54],[-433.65,-1107.7]],skip:0,length:4454,gates:[94,164,218,344,522,700,774,878,1056,1144,1234,1334,1412,1526,1590,1678,1738,1860,1946,2124,2302,2480,2658,2724,2772,2836,3014,3052,3144,3192,3370,3548,3726,3806,3904,4042,4074,4260,4342,4418]},
+ {id:'varti',name:'Cauri vārtiem',about:'Zem Zviedru vārtu arkas, tad Vaiņodes, Ozolu, Ceriņu, Uzvaras, Aizputes, Raiņa un Kalēju iela',lanes:true,via:[[-498.02,48.34],[-320.37,82.98],[187.35,421.59],[-162.86,294.95],[-221.63,-240.53],[-47.83,-710],[166.95,-1046.75],[-413.84,-1000.54],[-433.65,-1107.7]],skip:0,length:4448,gates:[94,158,212,338,516,694,768,872,1050,1138,1228,1328,1406,1520,1584,1672,1732,1854,1940,2118,2296,2474,2652,2718,2766,2830,3008,3046,3138,3186,3364,3542,3720,3800,3898,4036,4068,4254,4336,4412]},
+ // Klāvs: much gravel, two of them on laps. Eduards drew them.
+ {id:'baznicas',name:'Baznīcas-Vaiņodes aplis',about:'Baznīcas, Pumpura, Lāčplēša, Vaiņodes, Dambja un Aizputes iela',gravel:true,lanes:true,via:[[307.99,-403.56],[899.86,32.4],[-0.2,-107.74],[-0.6,-371.1],[400.17,-298.69]],skip:20,length:2892,gates:[188,362,476,522,558,658,752,866,916,1084,1266,1446,1518,1556,1626,1808,1914,1956,1988,2170,2238,2350,2530,2712],laps:3},
+ {id:'valnu',name:'Vaļņu-Dobeļa sprints',about:'Vaļņu, Miera, Paplakas, Rietumu, Liepājas, Galvenā, Kalēju un Ķieģeļu iela',gravel:true,lanes:true,via:[[-790.08,-470.08],[-576.22,-644.85],[-403.12,-856.01],[-417.59,-969.46],[166.95,-1046.75],[1095.8,-2411.56]],skip:0,length:4288,gates:[178,358,536,714,894,1072,1236,1282,1426,1608,1660,1724,1784,1854,1966,2100,2166,2322,2502,2612,2680,2858,3038,3216,3394,3574,3752,3930,4110]},
+ {id:'paplaka',name:'Paplakas grants',about:'Caur Paplaku līdz Priekules malai, lielākoties grants',gravel:true,via:[[-3700,-1006.4],[-2377.9,-928.83],[-1741.94,-722.33],[-921.81,-662.22],[-395.46,-681.03]],skip:24,length:3000},
+ {id:'kingu',name:'Ap kingu apļi',about:'Uzvaras, Liepu, Ceriņu, Ozolu un Vaiņodes iela, tad loks gar Brāļu kapiem',gravel:true,via:[[78.53,612.44],[214.37,308.22],[477.54,786.85],[641.68,951.35],[-27.38,524.92]],skip:28,length:2466,gates:[62,96,176,234,270,352,396,528,592,622,670,704,880,1056,1234,1274,1306,1428,1602,1762,1820,1872,1938,2114,2290,2412],laps:3},
  // The drags: a quarter of a mile, and as much again to slow down.
  {id:'arvids2',name:'Drags 1',about:'402 metri pa Liepājas ielu',via:[[-192.4,-857.56],[-579.01,-1275.41]],skip:46,length:402},
  {id:'velta2',name:'Veltas loks',about:'Raiņa, Tirgoņu, Galvenā un Ķieģeļu iela',via:[[134.25,-601.75],[323,-527],[384,-698],[-57,-842],[-53.42,-741.29],[36.41,-626.16],[134.25,-601.75],[323,-527]],skip:0,length:1230,laps:3},
  {id:'dubults2',name:'Sprints līdz parkam',about:'Uzvaras, Liepu, Ozolu, Vaiņodes, Smilšu, Dārza, Raiņa, Rīta, Zāļu un Parka iela',gravel:true,via:[[127.64,654.45],[214.37,308.22],[1393.56,-151.94],[818.75,-679.88],[1198.82,-1604.29]],skip:8,length:4744},
  {id:'eriks2',name:'Plati un šauri',about:'Raiņa, Parka, Galvenā, Liepājas un Paplakas iela',gravel:true,via:[[-120.4,-700.46],[608.82,-563.66],[-275.51,-915.58],[-394.81,-674.69],[36.41,-626.16]],skip:64,length:2582,gates:[184,368,554,660,738,922,1106,1292,1476,1656,1770,1844,1926,2028,2102,2196,2230,2398,2468],laps:3},
- {id:'gatis2',name:'Alus skrējiens',about:'Dzirnavu, Vaiņodes, Aizputes, Baznīcas, Raiņa, Galvenā un Liepājas iela',lanes:true,via:[[374.81,46.12],[29.49,131.66],[-212.36,-296.48],[417.53,-440.69],[136.86,-740.06],[-455.62,-898.75],[-475.62,-881.27]],skip:32,length:3358,gates:[176,354,438,508,574,706,884,1060,1234,1414,1590,1768,1952,2010,2120,2298,2384,2422,2474,2652,2828,3004,3182,3252,3316],tyres:[[[-19.2,144.4],[-14.6,139],[-13,137.8]],[[33.1,147.5],[36.5,155.5]]]},
+ {id:'klavs2',name:'No Smilšu līdz Kalēju ielai',about:'Smilšu, Bērzu, Dārza, Brīvības, Ganību, Tirgus, Tirgoņu un Kalēju iela',gravel:true,via:[[1428.2,158.94],[2010.89,-1209.01],[722.31,-1140.12],[-179.59,-1173.07]],skip:24,length:4632,gates:[178,270,300,356,534,680,736,890,1010,1068,1248,1426,1604,1740,1806,1960,2064,2138,2316,2494,2672,2770,2850,3028,3206,3384,3564,3742,3920,4098,4276,4454]},
+ {id:'klavs3',name:'Judu sprints',about:'Lauku ceļi uz ziemeļrietumiem no Paplakas, gandrīz viss pa granti',gravel:true,via:[[-2685.01,-1096.19],[-2748.8,-2152.18],[-1083.59,-1831.78],[-1249.37,-1770.62]],skip:8,length:4272,gates:[178,356,534,702,890,1068,1246,1424,1602,1780,1958,2136,2314,2492,2582,2670,2848,3026,3204,3382,3560,3738,3916,4022,4094,4152,4220]},
+ {id:'gatis2',name:'Alus skrējiens',about:'Dzirnavu, Vaiņodes, Aizputes, Baznīcas, Raiņa, Galvenā un Liepājas iela',lanes:true,via:[[374.81,46.12],[9.3,126],[-212.36,-296.48],[417.53,-440.69],[136.86,-740.06],[-455.62,-898.75],[-475.62,-881.27]],skip:32,length:3344,gates:[176,354,438,504,560,692,870,1046,1220,1400,1576,1754,1938,1996,2106,2284,2370,2408,2460,2638,2814,2990,3168,3238,3302],tyres:[[[-19.2,144.4],[-14.6,139],[-13,137.8]],[[33.1,147.5],[36.5,155.5]]]},
  {id:'gatis3',name:'No Vaiņodes šosejas līdz centram',about:'P135 taisne, aplis un cauri visam centram',via:[[1428,159],[508,195],[-288,74],[-257,-87],[-184,-857],[168,-779],[635,-606],[782,-869],[402,-1169],[257,-887],[168,-779]]},
  {id:'barons2',name:'Vaiņodes šoseja',about:'402 metri prom no pilsētas',via:[[1647,180],[2500,278]],length:402},
  {id:'ralfs2',name:'Lidlauka ceļš',about:'402 metri lidlauka virzienā',via:[[6098,1211],[7469,1053]],skip:40,length:402},
@@ -235,25 +241,23 @@ export function wayTo(from,to){
  try{return a.s===b.s?[a.p,b.p]:lost?.a===a.s&&lost.b===b.s?null:[a.p,...way(a,b).map(([n])=>n.p)]}catch{lost={a:a.s,b:b.s};return null}finally{for(const e of b.ends)e.to.pop()}
 }
 const nodes=streets,lapLength=oval.slice(1).reduce((s,q,i)=>s+Math.hypot(q[0]-oval[i][0],q[1]-oval[i][1]),0);
+/** The same points every time a piece of a track is driven, so that every lap and every route fits the others. Without the last one, which the next piece begins with. `half` the width of the road. */
+function even(list,half){
+ const far=[0];for(let i=1;i<list.length;i++)far.push(far[i-1]+Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]));
+ const n=Math.round(far.at(-1)/STEP);let k=1;
+ return Array.from({length:n},(_,i)=>{const m=far.at(-1)*i/n;while(far[k]<m)k++;const f=(m-far[k-1])/(far[k]-far[k-1]);return [...list[k-1].map((v,j)=>v+(list[k][j]-v)*f),half]});
+}
 /**
- * The races with the Joker at Līgo, of the players and against E.Z: `laps` rounds, one of them by the outer loop, the Joker. In which one everybody decides for himself, so there
- * is a route for every choice, all of the same length and with the same number of gates, alike up to the fork. This one, where the Joker is
+ * The races with a Joker, a loop that everybody has to take in one of the `laps` rounds. The pieces of the track from even(): the `grid` and the `line` up to where they
+ * meet, the way `out` to the fork, from there on the `inner` one of every lap or the `loop` of the Joker, and `home` to the line. `flags(points,joker)`: where the gates
+ * of a lap stand, the last one on the line, `GATE`: which of them is the one between the forks. In which lap one takes it everybody decides for himself, so there
+ * is a route for every choice, all of the same length and with the same number of gates, alike up to the fork. The one that comes back, where the Joker is
  * left for the last lap, is where all begin; race() goes over to `joker.routes[lap-1]` as soon as somebody turns off sooner. `solid`: the cars hit each other.
+ * With a `penalty`, seconds, one also gets home without it: then race() goes over to `joker.none`.
  */
-const gonkaOf=(laps,id,name)=>{
- const w=tracks[0].w/2,same=(a,b)=>a[0]===b[0]&&a[1]===b[1],find=q=>oval.findIndex(p=>same(p,q)),outer=tracks[2].p,GATE=4,FIRST=12,PAST=110; // GATE: which of the gates of a lap stands on the piece between the forks, PAST: points of the arrows beyond the line
- const start=trials[0].path,join=find(tracks[1].p.at(-1)),fork=find(outer[0]),back=find(outer.at(-1));
- /** The same points every time a piece is driven, so that every lap and every route fits the others. Without the last one, which the next piece begins with. */
- const even=list=>{
-  const far=[0];for(let i=1;i<list.length;i++)far.push(far[i-1]+Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]));
-  const n=Math.round(far.at(-1)/STEP);let k=1;
-  return Array.from({length:n},(_,i)=>{const m=far.at(-1)*i/n;while(far[k]<m)k++;const f=(m-far[k-1])/(far[k]-far[k-1]);return [...list[k-1].map((v,j)=>v+(list[k][j]-v)*f),w]});
- };
- const grid=even(start.slice(0,start.findIndex(p=>same(p,oval[join]))+1)),line=even(oval.slice(0,join+1)),out=even(oval.slice(join,fork+1)),home=even(oval.slice(back)),inner=even(oval.slice(fork,back+1)),loop=even(outer);
- const lap=(first,joker)=>[...first?grid:line,...out,...joker?loop:inner,...home];
- /** Where the gates of a lap stand, the last one on the line. */
- const flags=(points,joker)=>trials[joker?1:0].marks.slice(1,-1).map(([x,z])=>points.reduce((b,p,i)=>Math.hypot(p[0]-x,p[1]-z)<Math.hypot(points[b][0]-x,points[b][1]-z)?i:b,0)).concat(points.length);
- const about=laps+' apļi, vienā no tiem Džokers · auto saduras',common={name,about,loose:true};
+function jokerRoutes(laps,id,common,{grid,line,out,inner,loop,home},{flags,GATE,penalty=0}){
+ const FIRST=12,PAST=110,CLEAR_OF=16; // PAST: points of the arrows beyond the line, CLEAR_OF: metres from the one loop to where nobody is who drives on the other
+ const lap=(first,joker)=>[...first?grid:line,...out,...joker?loop:inner,...home],per=flags(lap(false,false),false).length;
  // The arrows belong to one lap, so the choice of the Joker only changes the piece ahead.
  const leg=(first,joker)=>{
   const points=lap(first,joker),lead=first?[]:home.slice(-FIRST),on=[...line,...out,...inner,...home];
@@ -268,33 +272,47 @@ const gonkaOf=(laps,id,name)=>{
    /** The arrows with `left` metres to go: {route,at}, `at` the metres there. */
    leg(left){const k=lapAt(left);return {route:legs[+(k===1)][+(k===turn)],at:length-left-(k>1?ends[k-2]:0)}},legs:legs.flat(),joker:{lap:turn}};
  };
- const every=Array.from({length:laps},(_,k)=>one(k+1));
- // The part of the loop that nobody touches from the main track.
- const deep=loop.filter(([x,z])=>inner.concat(out,home).every(p=>Math.hypot(p[0]-x,p[1]-z)>16)),per=trials[0].marks.length-1;
- const on=(x,z)=>x>2170&&x<2250&&z<-1160&&z>-1260&&deep.some(p=>(p[0]-x)**2+(p[1]-z)**2<49);
- for(const r of every)Object.assign(r.joker,{routes:every,on,/** The gate on the piece between the forks: the lap it belongs to, or 0. */lapOf:gate=>gate%per===GATE-1?(gate-GATE+1)/per+1:0});
+ const every=Array.from({length:laps},(_,k)=>one(k+1)),none=penalty?one(0):null;
+ // The part of either loop that nobody touches from the other one.
+ const alone=(piece,others)=>{
+  const deep=piece.filter(([x,z])=>others.every(p=>Math.hypot(p[0]-x,p[1]-z)>CLEAR_OF)),xs=deep.map(p=>p[0]),zs=deep.map(p=>p[1]),[a,b,c,d]=[Math.min(...xs)-7,Math.max(...xs)+7,Math.min(...zs)-7,Math.max(...zs)+7];
+  return (x,z)=>x>a&&x<b&&z>c&&z<d&&deep.some(p=>(p[0]-x)**2+(p[1]-z)**2<49);
+ };
+ const rest=[...out,...home],on=alone(loop,inner.concat(rest)),off=alone(inner,loop.concat(rest));
+ for(const r of [...every,...none?[none]:[]])Object.assign(r.joker,{routes:every,none,penalty,on,off,/** The gate on the piece between the forks: the lap it belongs to, or 0. */lapOf:gate=>gate%per===GATE-1?(gate-GATE+1)/per+1:0});
  return every.at(-1);
+}
+/** At Līgo, the races of the players and against E.Z: the Joker is the outer loop. */
+const gonkaOf=(laps,id,name)=>{
+ const w=tracks[0].w/2,same=(a,b)=>a[0]===b[0]&&a[1]===b[1],find=q=>oval.findIndex(p=>same(p,q)),outer=tracks[2].p;
+ const start=trials[0].path,join=find(tracks[1].p.at(-1)),fork=find(outer[0]),back=find(outer.at(-1));
+ return jokerRoutes(laps,id,{name,about:laps+' apļi, vienā no tiem Džokers · auto saduras',loose:true},{
+  grid:even(start.slice(0,start.findIndex(p=>same(p,oval[join]))+1),w),line:even(oval.slice(0,join+1),w),out:even(oval.slice(join,fork+1),w),home:even(oval.slice(back),w),inner:even(oval.slice(fork,back+1),w),loop:even(outer,w)
+ },{GATE:4,flags:(points,joker)=>trials[joker?1:0].marks.slice(1,-1).map(([x,z])=>points.reduce((b,p,i)=>Math.hypot(p[0]-x,p[1]-z)<Math.hypot(points[b][0]-x,points[b][1]-z)?i:b,0)).concat(points.length)});
 };
 export const gonkaRoute=gonkaOf(gonka.laps,'ligo5','Līgo gonka');
-// The first lap starts on a separate chute. Subsequent laps pass the same
+// The first lap starts on a separate chute. Subsequent laps pass the
 // finish and go round the north bend instead. Keep Vecpils off the town map.
+// Here the Joker is the shorter way, so a second one costs as much as none at all.
 const vecpilsOf=(laps,id)=>{
- const {p,w,name}=circuit,loop=dense(p.map(p=>({p,w})));
- const grid=dense(firstLap.map((p,i)=>({p,w:i<launch.p.length?launch.w:w})));
- // End each leg just before the finish. The next one starts on the line.
- for(const leg of [grid,loop])if(Math.hypot(leg.at(-1)[0]-p[0][0],leg.at(-1)[1]-p[0][1])<STEP/2)leg.pop();
- const first=24/STEP,all=[...grid],at=[];
- for(let lap=0;lap<laps;lap++){
-  const n=lap?loop.length:grid.length-first;
-  for(let k=1;k<=12;k++)at.push(all.length-n+Math.round(n*k/12));
-  all.push(...loop);
- }
- const length=(at.at(-1)-first)*STEP,about=laps+' apļi pa mālu · auto saduras';
- const lapAt=left=>Math.max(1,Math.min(laps,laps+1-Math.ceil(left/(loop.length*STEP))));
- return {...lay({id,name,about,length,at,dense:all}),laps,lapAt,loose:true,ground:CLAY,solid:true,away:true};
+ const {p,w,name}=circuit,half=w/2,merge=p.indexOf(launch.p.at(-1)),leaves=p.indexOf(fork),returns=p.indexOf(back);
+ const pieces={grid:even(launch.p,launch.w/2),line:even(p.slice(0,merge+1),half),out:even(p.slice(merge,leaves+1),half),
+  inner:even(p.slice(leaves,returns+1),half),loop:even(joker.p,joker.w/2),home:even(p.slice(returns),half)};
+ const common={name,about:laps+' apļi pa mālu, vienā no tiem Džokers · auto saduras',loose:true};
+ /** Eight up to the fork, one between the forks and the line. In the first lap they begin at the start, 12 points on. */
+ const flags=(points,short)=>{
+  const loop=(short?pieces.loop:pieces.inner).length,ahead=points.length-pieces.home.length-loop,from=points[0]===pieces.grid[0]?12:0;
+  return [...Array.from({length:8},(_,k)=>from+Math.round((ahead-from)*(k+1)/8)),ahead+(loop>>1),points.length];
+ };
+ const route=jokerRoutes(laps,id,common,pieces,{GATE:9,penalty:10,flags});
+ for(const r of [...route.joker.routes,route.joker.none])Object.assign(r,{ground:CLAY,away:true});
+ return route;
 };
 export const vecpilsRoute=vecpilsOf(3,'vecpils');
 let rough=null,narrow=null;
+/** Slantwise over the yard south of Vaiņodes iela [x,z,width]: from the street and back onto it past the tips of the grass,
+ * where the lane on the map turns at right angles. Its ends lie on the street. */
+const yardWay=[[70,158.14,9.4],[63.5,156.6,7.6],[60,155.9,7.6],[56.5,155,7.6],[52.7,154,7.6],[49,152.6,7.1],[45.5,150.6,4.3],[42.8,148,4],[41.3,144.5,5.5],[40.4,140.7,4],[38.3,137.2,4],[35.3,134.2,6.6],[32.1,132.2,7.6],[28.4,130.6,7.6],[24.7,129.5,7.1],[20.8,128.6,6.6],[17,127.7,7.1],[13.1,126.9,7.6],[9.3,126,7.6],[5.5,125.3,7.6],[1.7,124.6,7.6],[-2.5,124,7.6],[-6.7,123.4,7.1],[-10.8,123.5,5.6],[-14.3,124.3,4],[-17.9,126.8,4],[-19.6,130.4,4],[-22.9,131.1,4],[-27.1,130.5,4],[-31.1,132.2,6.7],[-35.1,133.7,4],[-46.84,135.13,9.4]];
 /** The lanes of Priekule that a race may take when its points ask for it: {p,w,dirt}, where a car gets through, the yard of
  * the old station and the way under the arch of Zviedru vārti among them. `on` are the bits of street that join the yard to Raiņa iela. The planner has them too. */
 export function raceLanes(){
@@ -307,13 +325,16 @@ export function raceLanes(){
   const q=closest(...p[1],true,r=>r.name==='Raiņa iela'),out=[q.x,q.z];
   list.push({p:[p[1],out],w,dirt:false},...[q.s.a,q.s.b].map(e=>({p:[out,e],w:q.s.r.w,dirt:false,on:true})));
  }
+ for(let i=1;i<yardWay.length;i++){const [a,b]=[yardWay[i-1],yardWay[i]];list.push({p:[a.slice(0,2),b.slice(0,2)],w:Math.min(a[2],b[2]),dirt:false})}
+ for(const e of [yardWay[0],yardWay.at(-1)]){const p=e.slice(0,2),q=closest(...p,true,r=>r.name==='Vaiņodes iela');for(const n of [q.s.a,q.s.b])if(n[0]!==p[0]||n[1]!==p[1])list.push({p:[p,n],w:q.s.r.w,dirt:false,on:true})}
  return list.concat(gateWay,{p:[yardGate,yardLanes[0].p[0]],w:yardLanes[0].w,dirt:false});
 }
-/** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js. */
+/** The route of a plan. On one with `gravel`, `rough` tells for every point of the track whether gravel lies there, see limits() in rivals.js.
+ * `lanes`: it goes through the narrow lanes, where the opponents cut the corners, see CUT there. */
 export function routeOf(plan){
  if(!plan.gravel&&!plan.lanes)return make(plan,nodes);
  const r=make(plan,plan.lanes?narrow??=graph('all',false,raceLanes()):rough??=graph('all'));let under=null;
- r.gravel=true;Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
+ r.gravel=true;r.lanes=!!plan.lanes;Object.defineProperty(r,'rough',{enumerable:true,get:()=>under??=r.track.map(([x,z])=>surface({x,z}).type===1)});return r;
 }
 export const routes=Object.fromEntries(plans.map(p=>[p.id,routeOf(p)]));
 /** The race on the ploughed ice. It is known in every season, but driven only in winter, see seasonal() in career.js. */

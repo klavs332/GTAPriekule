@@ -81,6 +81,18 @@ test('Fast graphics draw every tick when the screen speeds up after the menu',()
   for(let i=0;i<hz*60;i++)assert.ok(p.due(i*1000/hz,told,false));
  }
 });
+test('a phone whose menu was shown at 60 is even as well when its screen goes up to 120 in the drive',()=>{
+ // Seven frames in ten need two ticks, as on the Xclipse 940.
+ const busy=()=>{let seed=7;return ()=>(seed=seed*16807%2147483647)/2147483647<.7?.012:.007};
+ for(const told of [0,60,72]){
+  const raw=phoneScreen({due:()=>true},120,busy(),120),p=evenPace(),shown=phoneScreen({due:now=>p.due(now,told)},120,busy(),120).slice(600);
+  assert.ok(uneven(raw)>.3,'without it '+uneven(raw));assert.ok(uneven(shown)<.05,'uneven '+uneven(shown));assert.equal(p.every,2);assert.equal(p.shows(told),120);
+  // It goes back to 60 by itself: every frame of those is drawn.
+  let now=2e5,drawn=0;for(let i=0;i<600;i++)drawn+=p.due(now+=1000/60,told);assert.equal(drawn,600);
+ }
+ // A screen of 60 whose calls come close together now and then stays one of 60, and so does an iPhone.
+ const odd=evenPace(true);let now=0;for(let i=0;i<6000;i++)odd.due(now+=i%20===0?25.4:i%20===1?8:1000/60,60);assert.equal(odd.shows(60),60);assert.equal(odd.every,1);
+ const apple=evenPace(false,false,true);for(let i=0;i<600;i++)apple.due(now+=i%2?8:25,60);assert.equal(apple.shows(60),60)});
 test('a phone with a fast screen that keeps up shows every frame',()=>{const p=evenPace();phoneScreen(p,120,()=>.006,30);assert.equal(p.every,1)});
 /** Safari: some calls come late and tell so, in whole milliseconds. Of the time with every second frame: frames a second and the share that stayed much too long. */
 function safari(pace,hz,told,seconds=300){
@@ -111,7 +123,7 @@ test('a computer with a fast screen shows even frames as well, and is not slowed
  for(const [told,hz] of [[60,144],[0,120],[72,144]]){const q=evenPace(false,true);assert.ok(uneven(phoneScreen({due:now=>q.due(now,told)},hz,busy(),120))<.17);assert.equal(q.every,2)}
  for(const hz of [60,75,90,100]){const q=evenPace(false,true);phoneScreen(q,hz,()=>.018,60);assert.equal(q.every,1,hz+' is left alone')}
  const monitor=evenPace(false,true);phoneScreen(monitor,240,()=>.011,30);assert.equal(monitor.every,3);
- for(const hz of [120,144,165])for(const cost of [.011,.03]){const q=evenPace(false,true);phoneScreen(q,hz,()=>cost,60);assert.equal(q.every,2,hz+' never below 60')}
+ for(const hz of [120,144,165])for(const cost of [.011,.03]){const q=evenPace(false,true);phoneScreen(q,hz,()=>cost,60);assert.equal(q.every,2,hz+' never below 60 before settle()')}
 });
 test('a cheap computer with a screen of 60 shows 30 even frames once fewer pixels are of no more use, and nobody else does',()=>{
  let n=0;const slow=()=>[.012,.022,.014,.028,.013][n++%5];
@@ -120,7 +132,18 @@ test('a cheap computer with a screen of 60 shows 30 even frames once fewer pixel
  phoneScreen(p,60,()=>.006,400);assert.equal(p.every,1,'the load is gone');assert.ok(!p.low);
  for(const [why,q,hz,cost] of [['it keeps up',evenPace(true,true),60,()=>.012],['the screen itself shows 30',evenPace(true,true),30,()=>.012],['finer graphics',evenPace(false,true),60,slow],['a screen of 75',evenPace(true,true),75,slow]]){phoneScreen(q,hz,cost,60);assert.equal(q.every,1,why);assert.ok(!q.low,why)}
  const pixels=evenPace(true,true);let now=0;for(let i=0;i<4000;i++){pixels.due(now,60,false);now+=1000*Math.ceil(slow()*60)/60}assert.equal(pixels.every,1,'the picture can still get coarser');
- for(const [hz,every] of [[144,2],[240,4]]){const q=evenPace(true,true);phoneScreen(q,hz,()=>.03,60);assert.equal(q.every,every,hz+' never below 60');assert.ok(!q.low)}});
+ for(const [hz,every] of [[120,2],[144,2],[240,3]]){const q=evenPace(true,true);phoneScreen(q,hz,()=>.011,60);assert.equal(q.every,every,hz+' keeps up with more than 60');assert.ok(!q.low)}});
+test('the same computer with a fast screen shows 40 or 30 even frames instead of 60, 40 and 30 by turns',()=>{
+ // Real laptop with UHD Graphics and 120 Hz: of the frames meant for 60 a third came in time, a third took three ticks and the rest more, for 82 minutes.
+ const laptop=()=>{let seed=9;return ()=>{seed=seed*16807%2147483647;const r=seed/2147483647;return (r<.35?1.6:r<.69?2.6:r<.86?3.6:r<.95?4.6:6.6)/120}};
+ const raw=phoneScreen({due:()=>true},120,laptop(),300),p=evenPace(true,true),shown=phoneScreen(p,120,laptop(),300).slice(900);
+ assert.ok(uneven(raw)>.65,'without it '+uneven(raw));assert.equal(p.every,4);assert.equal(p.low,30);assert.ok(uneven(shown)<.32,'uneven '+uneven(shown));
+ phoneScreen(p,120,()=>.006,700);assert.equal(p.every,1,'the load is gone');assert.equal(p.low,0);
+ for(const [hz,cost,low] of [[120,.022,40],[144,.019,48],[165,.017,55]]){const q=evenPace(true,true);phoneScreen(q,hz,()=>cost,60);assert.equal(q.low,low);
+  const plan=pictureFor('poor',low,false,true,false,q.every);assert.equal(plan.rate,low);assert.notEqual(plan.key,pictureFor('poor',0,false,true).key)}
+ const pixels=evenPace(true,true);let now=0;for(let i=0;i<9000;i++){now+=1000/120*(pixels.due(now,120,false)?3:1)}assert.equal(pixels.every,2,'the picture can still get coarser');
+ // A heavy start does not keep a quick one at few frames.
+ const start=evenPace(true,true);phoneScreen(start,120,()=>.03,20);assert.ok(start.low);phoneScreen(start,120,()=>.006,100);assert.equal(start.low,0)});
 test('a cheap computer that is late every fifth time for minutes does not tremble for ever, one in eight is left alone',()=>{
  // Real laptop with UHD Graphics at its coarsest picture: 78 % of the frames took one tick, 20 % two and the rest more.
  const laptop=(two,more)=>{let seed=11;return ()=>{seed=seed*16807%2147483647;const r=seed/2147483647;return r<more?.045:r<more+two?.028:.012}};
@@ -134,7 +157,7 @@ test('a computer with finer graphics shows even frames once they have proved too
  p.settle();const after=phoneScreen(p,60,radeon(),300);assert.equal(p.every,2);assert.ok(p.low);assert.ok(uneven(after)<.12,'after '+uneven(after));
  phoneScreen(p,60,()=>.008,400);assert.equal(p.every,1,'the heavy place is behind');assert.ok(!p.low);
  for(const hz of [75,100]){const q=evenPace(false,true);q.settle();phoneScreen(q,hz,radeon(),60);assert.equal(q.every,1,hz+' is left alone')}
- const fast=evenPace(false,true);fast.settle();phoneScreen(fast,144,()=>.011,60);assert.equal(fast.every,2,'never below 60 on a fast screen');assert.ok(!fast.low);
+ const fast=evenPace(false,true);fast.settle();phoneScreen(fast,144,()=>.011,60);assert.equal(fast.every,2,'it keeps up with 72');assert.ok(!fast.low);
  assert.match(fs.readFileSync('src/game.js','utf8'),/onHeavy\(uneven\)\{tooHeavy\(\);if\(uneven!==true\)steady\.settle\(\)\}/)});
 test('once the load is gone the fast screen is used again',()=>{const p=evenPace();phoneScreen(p,120,()=>.011,30);assert.equal(p.every,2);phoneScreen(p,120,()=>.005,90);assert.equal(p.every,1)});
 test('a screen of 60 is left alone, also when a fast one slows down by itself',()=>{
@@ -169,7 +192,7 @@ test('one that keeps up stays as it is, and one that shows 60 to save power is n
  const saving=phone90(()=>9,{real:60});assert.equal(saving.rate,60);assert.ok(saving.late<.05,'late '+saving.late);assert.ok(saving.fps>57,'fps '+saving.fps);assert.equal(saving.size,1);
  const pace=evenPace(),plans=new Map();phone90(()=>9,{real:60,pace,plans});assert.equal(phone90(()=>6,{pace,plans}).rate,90,'the screen is back at 90');
  for(const told of [0,60]){const r=phone90(v=>4+6.6*v*v,{told});assert.equal(r.rate,90,'the menu was shown at 60');assert.ok(r.late<.13,'late '+r.late);
-  assert.equal(phone90(()=>9,{told,real:60}).rate,60);assert.equal(phone90(()=>5,{told,real:120}).rate,60,'not a screen of 90')}});
+  assert.equal(phone90(()=>9,{told,real:60}).rate,60);assert.equal(phone90(()=>5,{told,real:120}).rate,120,'not a screen of 90')}});
 test('the cheapest graphics show 30 even frames where even the least picture comes unevenly, and 60 or 90 again when they can',()=>{
  for(const [real,need] of [[60,()=>17],[90,()=>25]]){
   const raw=phone90(need,{real,told:real,pace:evenPace()}),r=phone90(need,{real,told:real,pace:evenPace(true),before:100,seconds:300});
@@ -466,4 +489,6 @@ test('Ultra on a fast screen stays sharp and keeps its shadows, the levels below
   for(let i=0;i<9000;i++){q.frame(pixels(.012)(q.value));effects&&=on(q.value);assert.ok(q.value>=.75)}
   assert.ok(effects);
  }
+ // With 140 on a screen of 180 the picture got sharper until every fifth frame stayed twice as long.
+ for(const [ultra,hz,rate] of [[true,165,160],[true,180,175],[true,240,140],[false,180,140]])assert.equal(pictureFor('full',hz,ultra,true).rate,rate);
  assert.equal(pictureFor('full',144).lowest,.55)});

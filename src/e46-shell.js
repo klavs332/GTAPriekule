@@ -7,7 +7,7 @@ import {BOARD,CONCRETE,PAINT,ZINC} from './street-surface.js';
 
 // Use the saloon's original skin, including its wheel arches, roof and rear doors. Only the
 // triangle list is different. The vertices and their shading still belong to the cars in the drive.
-function skin(source){
+function*skin(source){
  // The edges of a panel share positions even where the normals split. Group them first so
  // that removing the bonnet or a bumper leaves a clean edge along the neighbouring wings.
  const p=source.attributes.position,ix=source.index.array,at=new Map(),parent=new Uint32Array(p.count);
@@ -19,17 +19,20 @@ function skin(source){
   // One key per position to a tenth of a millimetre.
   const key=(Math.round(p.getX(i)*1e4)*65536+Math.round(p.getY(i)*1e4))*65536+Math.round(p.getZ(i)*1e4);
   if(!at.has(key))at.set(key,i);
-  parent[i]=at.get(key);
+  parent[i]=at.get(key);if(i%2000===1999)yield;
  }
+ yield;
  for(let i=0;i<ix.length;i+=3){
   const first=root(ix[i]);parent[root(ix[i+1])]=first;parent[root(ix[i+2])]=first;
  }
- const bounds=new Map(),v=new T.Vector3(),keep=[];
+ yield;
+ const bounds=new Map(),v=new T.Vector3(),keep=[];let seen=0;
  for(const i of ix){
   const id=root(i);
   if(!bounds.has(id))bounds.set(id,new T.Box3());
-  bounds.get(id).expandByPoint(v.fromBufferAttribute(p,i));
+  bounds.get(id).expandByPoint(v.fromBufferAttribute(p,i));if(!(++seen%6000))yield;
  }
+ yield;
  const panels=new Set();
  for(const [id,{min,max}] of bounds){
   const rear=min.z>.33&&max.y>.8&&Math.max(-min.x,max.x)>.75; // rear quarters, doors and their handles
@@ -48,7 +51,7 @@ export function* strippedE46(source,paint){
  const add=(g,m)=>{
   const mesh=new T.Mesh(g,m);mesh.position.y=lift;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
  };
- add(skin(source),paint);yield;
+ add(yield*skin(source),paint);yield;
  // Bare floor pan, transmission tunnel, seat rails and bulkheads. No seats or dashboard.
  k.as(PAINT).box(1.54,.085,2.14,inner,[0,.235,.08]).box(.28,.16,1.9,0x67221c,[0,.34,.03]);
  k.box(1.48,.60,.09,red,[0,.59,-.666],[-.12,0,0],.36).box(1.43,.54,.08,inner,[0,.67,1.13],[.28,0,0]);

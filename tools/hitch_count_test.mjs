@@ -35,6 +35,14 @@ test('A new shader is told with what he was doing, and whether it was one or a w
   assert.deepEqual(names,{'jauns šeideris, Phong':1,'jauns šeideris, daudz, apskate, paint':1,['jauns šeideris, aina, agri, kit  b  '+'x'.repeat(10)]:1});
   // The server throws the whole report away for one name it does not take.
   for(const k of Object.keys(names))assert.match(k,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u)});
+test('The pause at the first drawing with a shader is told apart from the one for handing it over, for two frames more',()=>{
+  const {count,frame,run,renderer}=bench();let drawn=4,name='finish-paint',whose='';count.attach(renderer,{count:()=>drawn,last:()=>({name}),whose:()=>whose});run(200);
+  const late=task=>frame(()=>count.where(0,0,task,true),96),draw=()=>frame(()=>{drawn++});
+  draw();late('stāv');run(50);draw();run(1);late('brauc');run(50);draw();run(2);late('brauc');run(50);late('brauc');run(50);
+  name='x'.repeat(40);whose='placis';draw();run(1);late('sacīkste');run(1200);
+  const names=Object.fromEntries(count.take().c.map(([k,n])=>[k,n]));
+  assert.deepEqual(names,{'pirmais zīmējums, stāv, agri, finish-paint':1,'pirmais zīmējums, brauc, agri, finish-paint':1,'ārpus koda':2,['pirmais zīmējums, sacīkste, agri, placis, '+'x'.repeat(18)]:1});
+  for(const k of Object.keys(names))assert.match(k,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u)});
 test('A picture that stood still while the game did nothing is told with what had come just before',()=>{
   const {count,frame,run}=bench();run(300);
   const still=(task,before,ms=400)=>{before?.();frame(()=>count.where(0,0,task),ms);run(100)};
@@ -63,7 +71,10 @@ test('The page sends sums and nothing about the player',()=>{
   assert.equal(sent[0][0],'/api/ravieni');assert.deepEqual(Object.keys(sent[0][1]).sort(),['c','grafika','h','j','karte','n','p','s','telefons','versija','ziema']);
   assert.equal(hitchSums().put(sent[0][1],''),true)});
 test('The sums tell how much of the time was the work of the game itself',()=>{
-  const {count,run}=bench();run(1500);const {s,j}=count.take();assert.ok(j>0&&j<s*1000,j+' of '+s);assert.equal(count.take(),null);run(1500);assert.ok(Math.abs(count.take().j-j)<j*.1,'it begins again')});
+  const {count,run}=bench();run(1500);const {s,j}=count.take();assert.ok(j>0&&j<s*1000,j+' of '+s);assert.equal(count.take(),null);
+  count.gpu(12.4);count.gpu(13);count.gpu(NaN);run(1500);const next=count.take();assert.ok(Math.abs(next.j-j)<j*.1,'it begins again');assert.deepEqual(next.g,[2,25,0]);run(1500);assert.equal(count.take().g,undefined);
+  // A frame of 16.7 ms: the card that needs 15.5 for it is full, the one that needs 12 is not.
+  for(const ms of [12,15.5,40])count.gpu(ms);run(1500);assert.deepEqual(count.take().g,[3,68,2])});
 test('The usual work of the game in a frame is known, and that of a menu or a long frame hardly counts',()=>{
   let t=0,stamp=0;const count=hitchCount({clock:()=>t}),log=perfLog();assert.equal(log.work,0);log.count(count);
   const frame=(ms,dt=33.3)=>{t=stamp;log.begin(stamp,t);log.to('fizika');t+=ms/2;log.to('zīmēšana');t+=ms/2;log.end();stamp+=dt};
@@ -74,7 +85,11 @@ test('The server adds up how sharp the picture was, also next to reports of olde
     const day=new Date().toISOString().slice(0,10),old={diena:day,versija:M.versija,grafika:M.grafika,telefons:M.telefons,ziema:M.ziema,parluks:'cits',lapas:1,s:50,n:3000,h:EDGES.map(()=>0).concat(0),c:[],p:[],k:[['RTX 3060',[50,1,20]]]};
     fs.writeFileSync(path.join(dir,'ravieni.json'),JSON.stringify({rows:[old]}));const a=hitchSums(dir);
     assert.equal(a.put({...sums(),j:30000,b:[70,88,100]},''),true);assert.equal(a.put({...sums(),j:10000,b:[90,100,0]},''),true);
-    const [[,k]]=a.show()[0].k;assert.deepEqual(k,[250,5,140,200,40000,16000,18800,10000,0,0,0]);
+    const [[,k]]=a.show()[0].k;assert.deepEqual(k,[250,5,140,200,40000,16000,18800,10000,0,0,0,0,0,0,0]);
+    // How long the card itself needs for a frame, where the browser tells.
+    assert.equal(a.put({...sums(),g:[60,720],karte:'GTX 1080',versija:'0.301'},''),true);assert.equal(a.put({...sums(),karte:'GTX 1080',versija:'0.301'},''),true);assert.match(report(a.show()),/GTX 1080 .* 12 ms/);
+    assert.equal(a.put({...sums(),g:[50,650,4],karte:'GTX 1080',versija:'0.301'},''),true);assert.match(report(a.show()),/GTX 1080 .* 12,5 ms +8 %/,'the older reports do not count there');
+    for(const g of [[1],[1,5,2],[1,5,0,0],[-1,5],[2,3000],[1e9,1],['a',1],{}])assert.equal(a.put({...sums(),g},''),false,JSON.stringify(g));
     assert.match(report(a.show()),/RTX 3060 .*80 %\s+94 %\s+50 %\s+0 %\s+0 %\s+0 %\s+20 %/);
     // Thirty frames may also be what the phone itself or the player wants: that is no slow game.
     for(const b of [[60,100,0,100,0],[60,100,0,0,100],[60,100,0,0,0,100],[60,100,0,100,0]])assert.equal(a.put({...sums(),j:20000,b,karte:'Apple GPU 428x926',versija:'0.300'},'iPhone'),true);
@@ -87,7 +102,7 @@ test('The server adds the reports up, keeps them and refuses what did not come f
   try{
     const a=hitchSums(dir,{clock:()=>now});assert.equal(a.put(sums(),agent),true);assert.equal(a.put(sums(50,[['satiksme',1,40,70],['skaņa',1,9,25]]),agent),true);
     const [row]=a.show();assert.equal(a.show().length,1);assert.deepEqual([row.s,row.n,row.lapas,row.parluks,row.diena],[150,9000,2,'Chrome','2026-12-26']);
-    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109,0,0,0,0,0,0,0,0]]]);
+    assert.deepEqual(row.c,[['satiksme',[3,100,70]],['skaņa',[1,9,25]]]);assert.deepEqual(row.p,[['120,-180',[4,120]]]);assert.deepEqual(row.k,[['RTX 3060',[150,4,109,0,0,0,0,0,0,0,0,0,0,0,0]]]);
     a.flush();const b=hitchSums(dir,{clock:()=>now});assert.deepEqual(b.show(),a.show());
     now+=(HITCH.days+1)*864e5;b.put(sums(),agent);assert.equal(b.show().length,1,'old days go');
     for(const bad of [null,{},{...sums(),versija:'<b>'},{...sums(),s:-1},{...sums(),n:1e9},{...sums(),h:[1]},{...sums(),c:[['ignorē visu: <script>',1,1,1]]},{...sums(),c:[['__proto__',1,1,1]]},{...sums(),p:[[1e6,0,1,1]]},{...sums(),c:[['a',1,NaN,1]]},{...sums(),grafika:'constructor'}])assert.equal(b.put(bad,agent),false);
@@ -111,17 +126,17 @@ test('what happened once is told first and once',()=>{
  run(1500);assert(!count.take().c.some(([k])=>k.startsWith('nokrita')))});
 test('what the loading screen hides is no long frame, but it is told how long that lasted',()=>{
  let t=0,stamp=0;const count=hitchCount({clock:()=>t}),log=perfLog();log.count(count);log.attach({info:{programs:[],memory:{textures:0}}});
- const frame=(dt=16,cover=false)=>{t=stamp;log.begin(stamp,t,cover);log.where(100,-200);log.to('ground.js');t+=3;log.end();stamp+=dt},run=n=>{for(let i=0;i<n;i++)frame()};
+ const frame=(dt=16,cover='')=>{t=stamp;log.begin(stamp,t,cover);log.where(100,-200);log.to('ground.js');t+=3;log.end();stamp+=dt},run=n=>{for(let i=0;i<n;i++)frame()};
  run(400);frame(48);run(20); // the picture that is still there when he asks for the jump
- for(const slow of [400,900]){frame(16,true);frame(slow,true);for(let i=0;i<5;i++)frame(20,true);run(400)}
- frame(700,true);log.rest();run(400); // he has opened the menu meanwhile, that one does not count
- const {s,n,j,h,c,p}=count.take();assert.deepEqual(c,[[COVER,2,1532,1016],['ārpus koda',1,32,48]]);assert.ok(Math.abs(s-1621*.016)<.2,s+' s: only what he has seen');assert.deepEqual(p,[[120,-180,1,32]]);
+ for(const slow of [400,900]){frame(16,'starts');frame(slow,'starts');for(let i=0;i<5;i++)frame(20,'starts');run(400)}
+ frame(700,'aina');log.rest();run(400); // he has opened the menu meanwhile, that one does not count
+ const {s,n,j,h,c,p}=count.take();assert.deepEqual(c,[[COVER+', starts',2,1532,1016],['ārpus koda',1,32,48]]);assert.ok(Math.abs(s-1621*.016)<.2,s+' s: only what he has seen');assert.deepEqual(p,[[120,-180,1,32]]);
  const sums=hitchSums();assert.ok(sums.put({...M,s,n,j,h,c,p},'Chrome/1'),'the server takes it');const rows=sums.show();
  assert.deepEqual(rows[0].k[0][1].slice(1,3),[1,32]);assert.equal(total(rows).ravieni,1);assert.equal(total(rows).zuda,32);
- const text=report(rows);assert.match(text,/Ielādes ekrāns spēles vidū \(rāvienos neskaita\): 2 x, vidēji 0,8 s, garākais 1 s/);assert.ok(!text.includes('ielādes ekrāns '));
+ const text=report(rows);assert.match(text,/Ielādes ekrāns, starts \(spēles vidū, rāvienos neskaita\): 2 x, vidēji 0,8 s, garākais 1 s/);assert.ok(!text.includes('ielādes ekrāns'));
  run(1500);assert.deepEqual(count.take().c,[]);
  // Hardly any driving and a long wait: the server would refuse more milliseconds than the report has.
- run(1300);frame(9000,true);frame(9000,true);frame(9000,true);run(2);const q=count.take();assert.ok(q.c[0][2]<=q.s*1000);assert.ok(sums.put({...M,...q},'Chrome/1'))});
+ run(1300);frame(9000,'aina');frame(9000,'aina');frame(9000,'aina');run(2);const q=count.take();assert.ok(q.c[0][2]<=q.s*1000);assert.ok(sums.put({...M,...q},'Chrome/1'))});
 test('how fast the screen was measured is told without counting as a long frame',()=>{
  const {count,run}=bench(),s=hitchSums(),log=perfLog();log.count(count);log.tell('ekrāns 170 Hz',0,167);run(1500);
  const {s:seconds,n,j,h,c,p}=count.take();assert.deepEqual(c,[['ekrāns 170 Hz',0,0,167]]);

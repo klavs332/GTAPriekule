@@ -21,7 +21,7 @@ async function start(){
    byId('drive').href='../Priekule.html';
    byId('drive').firstChild.textContent='Atvērt spēli';
   }else{
-   byId('variant').textContent=id==='golf'?'1.9 TDI · Hečbeks':'Sporta kupeja';
+   byId('variant').textContent=id==='golf'?'3.2 VR6 · Hečbeks':'Sporta kupeja';
    byId('drive').href='../Priekule.html#auto='+id;
   }
  }

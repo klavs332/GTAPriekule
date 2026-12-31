@@ -86,10 +86,10 @@ function picture(d,role){
  }
  return d.maps[role];
 }
-function*panels(d,{chassis,cabin,lod,mats,change}){
+function*panels(d,{chassis,cabin,lod,mats}){
  const make=function*(p,parent){
   const role=p.role,g=yield*shape(d,p,lod);
-  const m=new T.Mesh(change?yield*change(p,g):g,mats[role]);
+  const m=new T.Mesh(g,mats[role]);
   m.name=p.group+' '+role;
   m.userData.hull=['paint','glass','black'].includes(role)&&p.group!=='wheel';
   m.receiveShadow=true;
@@ -146,7 +146,7 @@ export function*carPanels(kind,options){
 export function texturesReady(kind){
  return ready(kind)?Promise.all(read(kind).images):Promise.resolve();
 }
-export function*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked,change,longer=0}){
+export function*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked}){
  const d=read(kind);yield;
  const street=lod?null:{townView:{value:null},useTownView:{value:false}};
  const mats={
@@ -164,14 +164,13 @@ export function*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
   const rubber=role==='tyre'||role==='rearTyre'||role==='tread';
   if(!rubber)m.map=picture(d,role);
   noSnow(m);
-  if(longer&&role==='glass')m.defines={...m.defines,TOURING:1}; // for the wires in the rear window, see car-finish.js: on every part it made each shader of the car a new one
   if(role!=='lamp')finish(m,rubber?'rubber':role,['paint','glass','mirror','chrome'].includes(role)?street:null);
   if(rubber)finishRubber(m,role==='rearTyre'?'rear':role,lod);
   if(role==='rotor'||role==='caliper')finishBrake(m,role);
   if(role==='glass'||role==='clear'){m.transparent=true;m.depthWrite=false}
   yield;
  }
- const make=yield*panels(d,{chassis,cabin,lod,mats,change});
+ const make=yield*panels(d,{chassis,cabin,lod,mats});
  const cap=d.parts.find(p=>p.group==='wheel'&&p.role==='badge');
  const wheels=[];
  for(const side of [-1,1])for(const z of d.axles){
@@ -197,11 +196,11 @@ export function*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tu
  }
  if(kind==='bmw'){
   const plates=yield*each(spec.plates,([y,z,turn,tilt])=>{
-   const p=bmwPlate(spec.plate);p.position.set(0,y,z>0?z+longer:z);p.rotation.set(tilt,turn,0,'YXZ');
+   const p=bmwPlate(spec.plate);p.position.set(0,y,z);p.rotation.set(tilt,turn,0,'YXZ');
    p.receiveShadow=true;chassis.add(p);return p;
   });
-  yield;bmwDetails({chassis,plates,lod,noSnow,finish,longer});yield;
-  yield*bmwLamps({chassis,cabin,lights,mats,lod,touring:longer>0});
+  yield;bmwDetails({chassis,plates,lod,noSnow,finish});yield;
+  yield*bmwLamps({chassis,cabin,lights,mats,lod});
  }
  return {mats,wheels,model:d,street};
 }

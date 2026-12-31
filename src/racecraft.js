@@ -29,6 +29,11 @@ export const styleOf=id=>Object.keys(characters).find(k=>characters[k].includes(
 // car needs between the other one and the edge. leader.js uses the first four, too.
 export const FIGHT={guard:[5,24],dive:[4,26],beside:4.6,room:2.3,most:3.4,car:1.9};
 
+/** When he leaves it be. `rest`: for so many bends after somebody has been dived at in vain nobody tries it at him again, unless he makes a mistake: they stay behind him and cut back on the way out. `nose`: where the bend begins he must be at least
+ * this near (metres from middle to middle, so that he is really beside the other one) or he backs out, `reach`: how near he must be able to come up to there to try it at all, `brake`: m/s2 he counts on when he judges whether he can still stop behind him,
+ * `slow`: m/s he must be coming up at before somebody counts as too slow for the place: whoever is only gathering speed has made no mistake. */
+export const SENSE={rest:2,nose:3.8,reach:3,brake:6.5,slow:3};
+
 /** The hole a car leaves in the air, for everyone alike: the share of the drag that is gone behind it. */
 export const TOW={most:.35,from:4,to:28,half:1.8};
 export function tow(car,others){
@@ -41,11 +46,13 @@ export function tow(car,others){
  return best;
 }
 
+/** The bend in which somebody was last attacked in vain, by whomever: the others do not take turns at him. Every race begins anew. */
+let tries=new WeakMap();
 /** `line` from racingLine(), `limit(i)` how fast he may be at a point, `standing()` tells {place,of,left,danger,stakes} of the moment, and by the kind of the
  * race `lap`: metres to the line of this lap, `last`: whether it is the last one, `out`: whether somebody goes out there, `trap`: metres to the next radar. */
 export function racecraft({line,limit,driver,style='balanced',snow,random,standing=()=>null}){
  const S=styles[style]||styles.balanced,n=line.x.length,bold=driver.bold||0,risk=S.risk*(snow?.5:1),will=(.25+.75*bold)*(snow?.6:1); // on snow every change of line costs grip, so he picks his moments
- let wait=random()*LOOK,next=0,plan=null,front=null,rear=null,place=null,lost=0,move=null,last=null,squeezed=false,beside=0,itch=0,heat=0,way=null,debt=null;
+ let wait=random()*LOOK,next=0,plan=null,front=null,rear=null,place=null,lost=0,move=null,last=null,squeezed=false,beside=0,itch=0,heat=0,way=null,debt=null;tries=new WeakMap();
  /** Where somebody is on the road: metres ahead and his place across it, or null when he is not on this part of it. */
  function locate(o,car,i,own){
   const dx=o.x-car.x,dz=o.z-car.z;if(dx*dx+dz*dz>3600)return null;
@@ -58,10 +65,14 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
  const behind=new Map(),burnt=new Map(); // who was behind him in the last seconds, and how often each has come past on the inside: him he trusts less and less
  const inside=(k,side)=>side>0?line.high[k]:line.low[k];
  /** Has the one in front made a mistake: he slides, is much too slow for this place, or has left the inside of the bend open? */
+ const mistake=a=>Math.abs(a.o.slip||0)>.16&&a.o.speed>6||a.closing>SENSE.slow&&a.o.speed<limit(a.k)*.8&&a.gap<18;
  function opening(a,corner){
-  if(Math.abs(a.o.slip||0)>.16&&a.o.speed>6)return true;
-  if(a.o.speed<limit(a.k)*.8&&a.gap<18)return true;
-  return !!corner&&a.k>=corner.from-4&&a.k<=corner.to&&(inside(a.k,corner.side)-a.lat)*corner.side>(corner.apex-a.k<4?3:4.4);
+  return mistake(a)||!!corner&&a.k>=corner.from-4&&a.k<=corner.to&&(inside(a.k,corner.side)-a.lat)*corner.side>(corner.apex-a.k<4?3:4.4);
+ }
+ /** Would this attack end in the back of the other one? He is not beside him in time, and cannot slow down behind him any more, for the other one is braking as well. */
+ function clash(a,me,way){
+  const left=a.gap-4.7,slows=clamp((snow?.45:1)*SENSE.brake+Math.min(0,a.o.phys?.ax||0),1.5,5);
+  return left>-1.2&&a.closing>1&&a.closing*a.closing/(2*slows)>left&&(2-(me-a.lat)*way)/2.4>Math.max(0,left)/a.closing;
  }
  function look(car,i,near){
   const speed=Math.abs(car.speed),own=(car.x-line.x[i])*line.cz[i]-(car.z-line.z[i])*line.cx[i],me=(car.x-line.x[i])*line.cx[i]+(car.z-line.z[i])*line.cz[i]+line.off[i];
@@ -97,6 +108,8 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   if(!plan||plan.corner!==corner){
    if(debt&&plan?.near&&--debt.bends<=0)debt=null;
    if(plan?.kind)last={o:plan.o,kind:plan.kind};
+   // It has not worked: he follows him for a while and waits for a better moment, instead of throwing himself at every bend.
+   if(plan?.tried&&near.includes(plan.tried)&&locate(plan.tried,car,i,own)?.gap>-3){tries.set(plan.tried,next);itch=0}
    // The dice of this bend. What he will do still depends on what he finds there.
    plan={corner,attack:random(),defend:random(),mood:random(),kind:plan?.kind==='pass'&&far>60?'pass':null,o:plan?.o,way:plan?.way,open:false,age:0};
   }
@@ -117,6 +130,8 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
     plan.lat=a.lat;
     // The door has been closed while he is still behind: he backs out of it and tries it the other way round.
     if(plan.kind==='dive'&&a.gap>4&&i<corner.from&&(inside(a.k,side)-a.lat)*side<1.2)plan.kind='cross';
+    // He sees that he would only run into him: he stays behind in this bend and is there on the way out.
+    if(plan.tried&&plan.kind!=='cross'&&(a.gap>SENSE.nose&&i>=corner.from&&i<=corner.apex&&!mistake(a)||clash(a,me,plan.kind==='dive'?side:-side)))plan.kind='cross';
    }
   }
   // The other one cuts back behind him on the way out: he closes the inside once more, but never beside him.
@@ -165,24 +180,26 @@ export function racecraft({line,limit,driver,style='balanced',snow,random,standi
   if(!trap&&corner&&i<=corner.apex&&front.gap<FIGHT.dive[1]){
    const go=attacks(),k=clamp(front.k,i,Math.max(i,corner.apex)),at=(inside(k,side)-front.lat)*side,out=(front.lat-(side>0?line.low[k]:line.high[k]))*side;
    // How far behind he will still be where the bend begins, if he brakes as late as he dares.
-   const behind=front.gap-front.closing*Math.max(0,far)/Math.max(5,speed)-1-2.5*bold*risk,tried=last?.o===front.o?last.kind:null,ease=plan.open?2:debt?.o===front.o?1:0;
+   const behind=front.gap-front.closing*Math.max(0,far)/Math.max(5,speed)-1-2.5*bold*risk,tried=last?.o===front.o?last.kind:null;
    if(go&&before){
     const options=[];
-    if(at>FIGHT.car&&behind<4.4+1.6*risk+ease)options.push(['dive',1.2+(plan.open?1:0)]);
+    if(at>FIGHT.car&&behind<(mistake(front)?6.4:SENSE.reach)+1.6*risk+(debt?.o===front.o?1:0))options.push(['dive',1.2+(plan.open?1:0)]);
     // Round the outside: only when he is nearly beside him, better when that is the inside of the bend after this one.
     const after=line.corners[next+1],turns=after&&after.side!==side&&(after.from-corner.to)*STEP<50;
     if(out>FIGHT.car+.4&&behind<3.4+2*risk)options.push(['outside',(at>FIGHT.car?.45:1.1)+(turns?.5:0)]);
     if(front.gap<16)options.push(['cross',.6+(at<FIGHT.car?.5:0)]);
+    const rests=next-(tries.get(front.o)??-9)<=SENSE.rest&&!mistake(front)&&!(s?.left<400);
+    for(let q=options.length;q--;)if(options[q][0]!=='cross'&&(rests||clash(front,me,options[q][0]==='dive'?side:-side)))options.splice(q,1);
     // The answer to somebody who has just come past.
     if(debt?.o===front.o){const round=debt.side!==debt.lastSide;for(const o of options)if(o[0]===(round?'dive':'cross'))o[1]*=2.5}
     // What has just failed against the same one he does not simply repeat.
     for(const o of options)if(o[0]===tried)o[1]*=.5;
     if(options.length){
      let sum=options.reduce((a,o)=>a+o[1],0)*plan.mood;const kind=(options.find(o=>(sum-=o[1])<=0)||options[0])[0];
-     Object.assign(plan,{kind,o:front.o,lat:front.lat});return;
+     Object.assign(plan,{kind,o:front.o,lat:front.lat,tried:kind==='cross'?null:front.o});return;
     }
    }
-   if(go&&!before&&plan.open&&at>FIGHT.car&&behind<6){Object.assign(plan,{kind:'dive',o:front.o,lat:front.lat});return}
+   if(go&&!before&&plan.open&&at>FIGHT.car&&behind<(mistake(front)?6:SENSE.reach)){Object.assign(plan,{kind:'dive',o:front.o,lat:front.lat,tried:front.o});return}
    // Not near enough: he stays close and shows himself on the inside.
    if(before&&front.gap<14&&plan.attack<S.attack*will*1.4)Object.assign(plan,{kind:'press',o:front.o,lat:front.lat});
   }

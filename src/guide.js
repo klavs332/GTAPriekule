@@ -37,8 +37,18 @@ const paths=new WeakMap();
 export const racePath=route=>paths.get(route)||whole(pathBits(route));
 function* pathBits(route){
  if(!paths.has(route)){
-  const {x,z}=yield* lineBits(route),list=[];
-  for(let i=0;i<=route.last;i++)list.push([x[i],z[i]]);
+  const {x,z,cx,cz}=yield* lineBits(route),list=[],back=new Float64Array(route.last+1);
+  // Where the opponents cut a corner with their inner wheels, see CUT in rivals.js, the arrows stay on the road: `back` metres off the line, coming and going gently.
+  // Between two tips of grass on either side, a few metres apart, the nearer one counts.
+  const near=new Float64Array(route.last+1).fill(99);
+  if(route.lanes)for(let i=0;i<=route.last;i++){
+   for(const s of [-1,1]){
+    let d=0;while(d<.8&&[0,.33,.67].some(t=>surface({x:x[i]+(x[i+1]-x[i])*t+cx[i]*s*(HALF+.15-d),z:z[i]+(z[i+1]-z[i])*t+cz[i]*s*(HALF+.15-d)}).type===2))d+=.1;
+    if(d)for(let k=Math.max(0,i-8);k<=Math.min(route.last,i+8);k++){const far=Math.abs(k-i),by=-s*d*Math.min(1,(9-far)/7);if(by*back[k]<0?far<near[k]:Math.abs(by)>Math.abs(back[k]))back[k]=by;near[k]=Math.min(near[k],far)}
+   }
+   if(i%64===63)yield;
+  }
+  for(let i=0;i<=route.last;i++)list.push([x[i]+cx[i]*back[i],z[i]+cz[i]*back[i]]);
   // The tight line is a little shorter than the road, so count in metres of the road.
   const path=yield* smoothBits(list),marks=[0];
   for(let i=1;i<list.length;i++)marks.push(marks[i-1]+Math.max(1,Math.round(Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]))));
@@ -313,7 +323,8 @@ function work(s,ms){
  return s.spec===s.want;
 }
 function* readyBits(route,spec){
- if(route.legs){for(const leg of route.legs)yield* readyBits(leg,spec);return}
+ // The opponents take the Joker in different laps, each on a line of his own.
+ if(route.legs){for(const leg of route.legs)yield* readyBits(leg,spec);for(const r of route.joker?.penalty?route.joker.routes:[])yield* lineBits(r);return}
  const s=shapeOf(yield* pathBits(route));s.want=spec;while(!work(s,0))yield;
 }
 /** The same at once, for pictures. */

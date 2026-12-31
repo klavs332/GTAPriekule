@@ -8,7 +8,7 @@
 - Koki un zāle: `src/trees.js`, `src/tree-*.js`, `src/grass.js`
 - Krūmu zarus veido `src/greenery.js`, lapas un ziedus zīmē `src/plant-atlas.js`. Dzīvžogus veido `src/hedge.js` un `src/foliage.js`.
 - Ūdens: `src/water.js`, `src/water-bed.js`, `src/shores.js`, grimšana `src/sink.js`
-- Gaisma un laiks: `src/light.js`, `src/night.js`, `src/heaven.js`, `src/weather.js`, `src/rain.js`, `src/season.js`, `src/holiday.js`
+- Gaisma un laiks: `src/light.js`, `src/night.js`, `src/heaven.js`, `src/weather.js`, `src/climate.js`, `src/storm.js`, `src/mist.js`, `src/rain.js`, `src/season.js`, `src/holiday.js`
 - Lidlauks `src/airfield*.js`, karte `src/map.js`, garāmbraucēji un cilvēki `src/life.js`
 
 Datu precizitāte un avoti ir [avoti.md](avoti.md), datu pārrēķins ir [dati.md](dati.md).
@@ -54,11 +54,13 @@ Asfalta šķembas veido `src/road-relief.js`. Parastajā grafikā tekstūra glab
 
 Ietvju bruģi ar tumšām šuvēm zīmē `src/sidewalks.js`. Pie veikaliem to pašu akmeņu pāru rakstu datorā un telefonā zīmē `drawPavers()` failā `src/surfaces.js`. Pagalmos un pie apļa bruģa mērogu nosaka `pavingSample()` failā `src/ground.js`.
 
-Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Ja auto brauc tieši virsū, gājējs strauji lec sānis ar kājām gaisā, piezemējas ar seju pa priekšu, pieceļas un turpina ceļu. Ja nav vietas, viņš pārlec auto. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
+Brīvajā braucienā `src/life.js` izvēlas gājējiem brīvus ietvju posmus un satiksmes auto paredz pagriezienus. Ja auto brauc tieši virsū, gājējs strauji lec sānis ar kājām gaisā, piezemējas ar seju pa priekšu, pieceļas un turpina ceļu. Ja nav vietas, viņš pārlec auto. Vienlaikus pilsētā var būt divi garāmbraucēji un atkarībā no grafikas 2, 3, 5 vai 6 gājēji. Naktī jauni gājēji nāk pa vienam. Pie DUS “Kings” un Baznīcas ielas 18 vienu no divām satiksmes vietām regulāri aizņem Straujupītes Scania (`src/tanker.js`). `delivery` saglabā ceļu abos virzienos caur apli vēl pirms strupceļu izņemšanas, jo Baznīcas ielas asfalts beidzas pie grants. Cisterna brauc garām, pagalmā neiebrauc. Kustības un lukturus zīmē `src/life-models.js` un `src/parked.js`.
 
 `src/birds.js` zīmē putnus virs jumtiem un ceļmalās. `src/outdoors.js` ziemā un decembrī ceļ dūmus no māju skursteņiem, vasarā pilnajā un ultra grafikā vējš no lapkokiem atraisa lapas. Putnus, krītošās lapas un skursteņu dūmus izlaiž ātrajā grafikā un ar sistēmā samazinātu kustību.
 
 ## Zvaigznes virs Priekules
+
+Datorā vasarā laikapstākļi mainās pakāpeniski (`src/climate.js`): mākoņi, nokrišņi, slapjums, migla un vējš katrs lēni tuvojas savam mērķim, un mērķus dod viens no stāvokļiem `KINDS` (skaidrs, mākoņains, smidzina, lietus, negaiss, pēc lietus). Turpat ir ilgums un tas, kas kam seko. Rīta migla nāk pāri ap plkst. 4–8, pie dīķiem un pļavās biezāka (`src/mist.js`), sacīkstēs ne vairāk par `RACING`. Zibens un pērkona aizkave ir `src/storm.js`. Saķeri laiks nemaina. Telefonos, Xbox un “Ātrajā” grafikā tā nav (`changeable` failā `src/season.js`), tur paliek `src/weather.js`. Vienu laiku apskatei notur adrese `?laiks=negaiss` (arī `makonains`, `smidzina`, `lietus`, `pec`, `migla`), bildēm `laiks=` ir arī `tools/scenes.js`. Pārbaude: `node --test tools/climate_test.mjs`.
 
 Vasaras naktīs `src/stars.js` rāda [XHIP kataloga zvaigznes](avoti.md#zvaigznes) Priekules platuma grādiem (56,44° Z). Zvaigžņotā debess griežas līdzi spēles pulkstenim. Par atskaiti izvēlēta vasaras nogale ar vietējo zvaigžņu laiku 20 h spēles pusnaktī. Pie apvāršņa un Mēness gaismā zvaigznes kļūst blāvākas. Pilnajā un Ultra grafikā tās aizsedz arī kustīgie mākoņi.
 
@@ -80,7 +82,7 @@ Spied **M** un kartē izvēlies **Baznīcas iela vai centrs → aplis**. Pieejam
 
 - [Baznīcas ielas sākums](../Priekule.html#posms=0) pie baznīcas. Ielas ass spēlē ir 1008,3 m, VZD datos 1006 m. Iekļauts arī šaurākais austrumu posms.
 - [No centra uz apli](../Priekule.html#posms=7) pa Aizputes ielu. No Galvenās ielas krustojuma centra līdz apļa pieslēgumam ir 934,1 m pa spēles ceļa asi. Auto sāk nedaudz aiz krustojuma un līdz aplim nobrauc ap 921 m.
-- Uz līdzenas zāles Golfs 4 piecās sekundēs sasniedz aptuveni 26 km/h un 40 sekundēs 99 km/h. Uz asfalta 40 sekundēs tas sasniedz 201 km/h, uz grants 191 km/h.
+- Uz līdzenas zāles Golfs 4 R32 piecās sekundēs sasniedz aptuveni 62 km/h un 40 sekundēs 142 km/h. Uz asfalta 40 sekundēs tas sasniedz 234 km/h, uz grants 226 km/h.
 
 [Māju galerijā](../Majas.html) ir 25 Baznīcas ielas un 28 Aizputes ielas adreses. Attēls atver spēli tuvumā. Lai galerija darbotos, atstāj tai blakus mapi `bildes`. [Pārskatā](parskati/Maju_parbaude.csv) norādītas arī neskaidrās vietas. [Četras fasādes tuvplānā](../bildes/Priekule-majas.png) ir kadri no spēles.
 
@@ -106,7 +108,7 @@ Kartes kreisajā apakšējā stūrī ir mēroga josla. Ielu izvēlnē pie nosauk
 
 Telefonā (`pointer:coarse`) ielas nosaukuma uz ekrāna nav, tā vietā kreisajā augšējā stūrī ir nauda un laiks.
 
-Ar **J** sāc mērīt attālumu no pašreizējās vietas. Spidometrā nobraukums ir kilometros ar vienu ciparu aiz komata, kā īstā auto. Skaitītājs ieskaita faktisko horizontālo pārvietojumu metros, ieskaitot atpakaļgaitu. Pārvietošana kartē un atgriešanās uz ceļa nobraukumu nepalielina. Kustība tiek rēķināta ik pēc 0,01 sekundes. Pauzes laiks netiek ieskaitīts, un pēc ļoti ilgas aiztures vienā kadrā simulē līdz vienai sekundei. Kontroles braucienā vienādi vadīts Golfs 4 pie 5, 30, 60 un 144 kadriem sekundē sasniedza kilometru pēc 114,29 s ar vidējo ātrumu 31,50 km/h.
+Spidometrā ir tikai šī auto kopējais nobraukums, kas vienmēr krājas. Brauciena skaitītājs ir salona ekrānos. Ar **J** tas sākas no nulles, kopējais nobraukums ar to nemainās. Abi ir kilometros ar vienu ciparu aiz komata, un katram auto ir savi (skaties [karjeru](karjera.md)). Skaitītājs ieskaita faktisko horizontālo pārvietojumu metros, ieskaitot atpakaļgaitu. Pārvietošana kartē un atgriešanās uz ceļa nobraukumu nepalielina. Kustība tiek rēķināta ik pēc 0,01 sekundes. Pauzes laiks netiek ieskaitīts, un pēc ļoti ilgas aiztures vienā kadrā simulē līdz vienai sekundei. Kontroles braucienā vienādi vadīts Golfs 4 pie 5, 30, 60 un 144 kadriem sekundē sasniedza kilometru pēc 114,29 s ar vidējo ātrumu 31,50 km/h.
 
 Skatīt [visu 46 ielu garumus pēc labojumiem](parskati/Ielu_garumi.md) un [neatkarīgo sākotnējā mēroga pārbaudi](parskati/Ielu_parbaude.md). 43 ielās ir vismaz viens braucams posms. Kanālu, Pļavu un Upes ielas reģistrā ir, bet pieejamajā ortofoto neizdevās apstiprināt brauktuvi. Daļai pārējo ielu, tostarp Smilšu un Bānīša ielai, trūkst posmu.
 
@@ -115,6 +117,8 @@ Skatīt [visu 46 ielu garumus pēc labojumiem](parskati/Ielu_garumi.md) un [neat
 Karte turpinās uz ziemeļiem un rietumiem. Pa P114 vai Ķieģeļu ielu var aizbraukt līdz Knīveru krustojumam, gar Dobeļu dīķi un pa Durbes ceļu līdz Judu kapiem. Kartē (**M**) tās ir apskates vietas 9 līdz 11, un ar **−** var redzēt visu apkārtni. Robežas ir `src/extent.js`, dati `data/north.json`, ko no OpenStreetMap un LĢIA datiem uztaisa `python tools/north.py`. Ceļi, reljefs, koki, dīķis un mājas ir no kartes un lāzerskenējuma. Māju sienas, jumti un stāvi ir no kadastra. Deviņām mājām lāzerā augstuma nav, tas ir aplēsts pēc līdzīgām un datos atzīmēts ar `guess`. Ceļazīmes krustojumā (`src/north-signs.js`) un kapu kopiņas (`src/judu-kapi.js`) ir brīvi modelētas, un uz tām nav vārdu.
 
 No **11. Judu kapi** turpini pa grants ceļu gar kapiem. Pēc 1,54 km pie V1210 nogriezies pa kreisi uz Priekuli vai pa labi Paplakas virzienā līdz kartes malai. Pa kreisi pēc 167 m ir otrs krustojums, kur var nogriezties atpakaļ uz Durbes ceļu. Līdz pašai Paplakai karte nesniedzas.
+
+Ceļa loks gar Brāļu kapiem uz dienvidiem no pilsētas un piebraucamais no tā uz mājām arī ir grants (`src/town.js`). Loka abos galos pirmie 13 m pie krustojuma paliek asfalts, lai grants neieietu sacīkšu līnijā.
 
 ## Dambja iela pāri slūžām
 
@@ -164,7 +168,7 @@ Baznīcas ielā var atsevišķi aplūkot [8. nama ieeju](https://www.google.com/
 
 [Salīdzinājumu pie Zviedru vārtiem](../Salidzini.html#vieta=7) vari atvērt pārlūkā. Kreisajā pusē ir iepriekš uzņemts spēles kadrs. Lai poga **Braukt no šejienes** atvērtu spēli, abiem HTML failiem jābūt vienā mapē.
 
-Zviedru vārtu arka spēlē ir 6 m plata un saplacināta (īstenībā pusapaļa, 3,9 m), lai tur blakus izbrauktu divi auto. Augstums ir tas pats. Ēkas ziemeļu stūris pie ceļa stāv savā vietā, viss uz dienvidiem no arkas kopā ar spārnu ir pabīdīts par 2,06 m. Platumu nosaka `WIDER` failā `src/zviedru-varti.js`: to lieto gan zīmējums (`src/landmarks.js`), gan sadursmes un kartes kontūra (`src/town.js`). Sacīkste zem arkas var braukt, ja plānam `src/routes.js` ir `lanes:true` un punkts `under`: ceļš cauri ir `gateWay` tajā pašā failā.
+Zviedru vārtu arka spēlē ir 6 m plata un saplacināta (īstenībā pusapaļa, 3,9 m), lai tur blakus izbrauktu divi auto. Augstums ir tas pats. Ēkas ziemeļu stūris pie ceļa stāv savā vietā, viss uz dienvidiem no arkas kopā ar spārnu ir pabīdīts par 2,06 m. Platumu nosaka `WIDER` failā `src/zviedru-varti.js`: to lieto gan zīmējums (`src/landmarks.js`), gan sadursmes un kartes kontūra (`src/town.js`). Sacīkste zem arkas var braukt, ja plānam `src/routes.js` ir `lanes:true` un punkts `under`: ceļš cauri ir `gateWay` tajā pašā failā. No skolas puses tas iet taisni pāri krustojumam, nevis pa ielu vidiem: kreisā mala pie arkas ir šaurāka, lai pretinieks ziemā neaizķertu stabu.
 
 Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē panorāmu no Google. Ja iegultais skats neielādējas, izmanto **Atvērt Google Maps**. Panorāmas uzņemšanas gads var atšķirties no spēles. [Google Maps saišu dokumentācija](https://developers.google.com/maps/documentation/urls/get-started) un [Street View izmantošanas vadlīnijas](https://about.google/brand-resource-center/products-and-services/geo-guidelines/#street-view).
 
@@ -174,6 +178,7 @@ Google panorāmām vajag internetu. Atverot salīdzinājumu, pārlūks ielādē 
 - Gaisīgo, vēja liekto un apaļo liepu blakus parāda `node tools/shot.mjs tools/trees.js .work/liepas "name=liepas&season=ultra&type=0,8,12&far=26&gap=17&tall=17&w=1560&h=640"`. Pie Aizputes ielas dīķa un citviet vainaga formu izvēlas pēc tā platuma attiecībā pret koka augstumu. Apgrieztajām Raiņa ielas liepām paliek savs modelis.
 - Kokus un ceriņus pie Aizputes ielas dīķa var apskatīt ar `node tools/shot.mjs tools/scenes.js .work/iela "name=krumi&season=ultra&x=-186&z=-499.2&head=135&pitch=.191&up=1.6&w=1680&h=1050"`. Tuvumā pārbaudi zarus pie zemes un lapu ēnas, tālumā salīdzini vainagu kontūras. Ziemas skatam nomaini `season=ultra` uz `season=winterultra` un palaid komandu atsevišķi.
 - Saglabā vienu un to pašu skatu pirms un pēc izmaiņām. Pārbaudi arī skatu no braukšanas joslas dienā un krēslā. Piemēram, ar `node tools/shot.mjs tools/scenes.js .work/iela "name=diena&x=-191.7&z=-531&head=185&pitch=-0.16" "name=vakars&x=-191.7&z=-531&head=185&pitch=-0.16&hour=20"` iegūsi abus skatus Aizputes ielā.
+- Ielu nosaukumu zīmju pilsētā nav, ne uz stabiņiem, ne pie mājām (lietotāja izvēle). Mājas numuri, apdzīvotu vietu un virziena zīmes paliek. Ielas nosaukumu rāda ekrāna stūris un karte.
 - Ietves veido `src/sidewalks.js`. Kartes līnija ir aptuvena, tāpēc `straighten()` katru ietvi noliek gar ielu: attālumu no asfalta un platumu (1,5 līdz 2 m) izlīdzina vairāku metru garumā, abas malas paliek paralēlas. Zāles josla, kas šaurāka par 0,5 m, pazūd. Celiņu galus, kas pienāk pie ietves, `visualRoads` pārbīda līdzi. Seguma nodilumu veido `src/road-wear.js`. Marķējums (`src/road-markings.js`), plaisas un aku vāki (`src/road-details.js`) seko tiem pašiem reljefa trijstūriem kā ceļš. Pie apļa `src/circle-surface.js` veido papildu asfalta un bruģa slāni. Ēnojumu pie stumbriem, sienām un apmalēm veido `src/ground.js`. Kokus audzē `src/tree-shapes.js` (stumbrs, zari, lapu pušķi un gaisma vainagā), lapas un mizu zīmē `src/tree-pictures.js`, un `src/trees.js` tos saliek pilsētā. Visas sugas blakus parāda `node tools/shot.mjs tools/trees.js <mape> "type=0,1,4,6,7&far=30"`. Mainot vietu, salīdzini gan koku kontūras pret debesīm, gan ēnas zem vainagiem.
 - Ēkai pārbaudi kontūru, augstumu un piebrauktuves spēles datos. Ar publiskiem fasādes attēliem salīdzini logu asis, jumtus un ieejas. Testos pārbaudi gan modeļa, gan sadursmju ģeometriju.
 - Ielu apraksti un skatu punkti ir failos `src/survey-a.js` līdz `src/survey-d.js`. Lai skats parādītos salīdzinājumā, panorāmai pievieno nosaukumu, spēles koordinātas un kameras slīpumu. Papildu vietas apkopo `src/compare.js`. Viena funkcija `comparisonCamera` nosaka 3D kameru pārbaudes rīkos. Lai atkārtotu vārtu kadru, palaid `node tools/shot.mjs tools/scenes.js bildes "view=7&name=Zviedru-varti"`.

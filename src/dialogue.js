@@ -6,15 +6,14 @@ export function pick(list,random=Math.random){
  if(list.length>1&&list[i]===pick.last)i=(i+1)%list.length;
  return pick.last=list[i];
 }
-const S4='s4' in specs; // see career.js
 export const bosses={
  arvids:{
   intro:['Šis auto ir vecāks par tavu apliecību. Un ātrāks par tavējo.','Mums abiem ir vecs auto. Vienīgā starpība ir šoferī. Un manējais ir skaistākā krāsā.'],
-  win:['Nu bļāviens, mani apdzina iesācējs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas stāv vēl viens tāds pats, tirkīzzaļš. Trešais pārnesums jālūdz, nevis jāliek.'],
-  lose:['Vecais Golfs vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
+  win:['Nu bļāviens, mani apdzina iesācējs. Labi, plača vārti pie Kvantas ir vaļā.','Pie Kvantas atradīsi auto ar vairāk zirgiem. Šim trešais pārnesums jālūdz, nevis jāliek.'],
+  lose:['Vecais Twingo vēl var! Brauc vien savus ķieģeļus tālāk.','Es pa ceļam vēl avīzi izlasīju.']},
  velta:{
-  intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Volvo ir drošākais auto pasaulē. Drošības jostu tev vajadzēs.'],
-  win:['Ņem Volvo. Sēdekļu sildītājs tikai neizslēdzas, tā arī brauc.','Frizieri nokavēju un auto pazaudēju. Laba diena.'],
+  intro:['Man pēc desmit minūtēm frizieris, tāpēc ātri.','Rozā ir ātrākā krāsa. Drošības jostu tev vajadzēs.'],
+  win:['Velc kārti. Ja trāpīsi atslēgas, Civic nepārkrāso, tas ir mans tonis.','Frizieri nokavēju un sacīksti zaudēju. Laba diena.'],
   lose:['Čau, es uz frizieri! Vēl pat paspēju pēc piparkūkām.','Tu brauc kā mans vīrs. Viņš iet kājām.']},
  barons:{
   intro:['Tomass: Pieci litri, astoņi cilindri. Tavs dīzelis man ir kabatas lampiņa.','Tomass: Visi pārējie sarakstā strādā pie manis. Viņi tikai to nezināja.'],
@@ -43,23 +42,23 @@ export const bosses={
   lose:['Redzi? Universālis! Un vēl vieta skapim paliek.','Es pat radio nepagriezu klusāk.']},
  anda:{
   intro:['Smuks ķirsis, ja? Tikai neaiztiec, tikko nopucēts.','Tev ir viss tas jaunais. Man ir pieci cilindri un četri riteņi, kas velk.'],
-  win:['Labi, ņem manu ķirsi. Bet pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Atslēgas tavas.'],
+  win:['Labi, velc kārti. Izvilksi manu ķirsi, pucē viņu katru svētdienu!','Quattro man pietika, laimes gan ne. Tagad tava kārta vilkt.'],
   lose:['Ķirši nogatavojas ātrāk, nekā tu brauc.','Paklausies, kā skan pieci cilindri. No aizmugures tev labi dzirdams.']},
  dubults:{
   intro:['Man uz šo uzvalku nedrīkst uzkrist ne piliens. Tāpēc tu paliksi aizmugurē.','Radari mani pazīst. Es viņiem katru reizi pamāju, viņi man uztaisa bildi.'],
-  win:['Labi, ņem to universāli. Man ir cits.','Tas neskaitās, es bildēs vienmēr aizveru acis.'],
+  win:['Labi, velc. Varbūt tiksi pie mana universāļa. Man ir cits.','Tas neskaitās, es bildēs vienmēr aizveru acis.'],
   lose:['Es jau alu atvēru, kamēr tevi gaidīju.','Tavā bildē redzams tikai ceļš. Tu vēl nebiji atbraucis.']},
  eriks:{
   intro:['Tomass tevi palaida garām. Es rēķināju, ka tā būs.','Viens pret vienu. Rēķināt proti?'],
   win:['Matemātika nesanāk. Pārrēķināšu mājās.','Labi, viens nulle. Tomasam nestāsti.'],
   lose:['Es taču teicu, ka esmu izrēķinājis.','Atbrauc vēlreiz. Es atstāšu kalkulatoru mājās.']},
  klavs:{
-  intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.'],
-  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW neatdodu, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Tomasa.'],
+  intro:['Aizmugures piedziņa, sešas pannas un nekādas žēlastības.','Es šitos līkumus zinu labāk nekā savu dzīvokli.','Vispirms drifts pie Brāļu kapiem, tad divi sprinti pa granti. Pēc kārtas un bez pīppauzes.'],
+  win:['Nu nē... Tu to auto pie Gata taisīji, ja? Man viņš noteikti ielika lēnāku programmu.','Labi, tu esi ātrs. Savu BMW atdošu tikai tad, ja izvilksi atslēgas, bet Ziemeļu vārtos stāv tādi paši. Un uzmanies no Barona.'],
   lose:['Aizbrauc uztaisi auto un tad runāsim.','Es spogulī tevi redzēju. Vienu brīdi. Sākumā.']},
  gatis:{
   intro:['Es tavu auto čipoju, es zinu visas tavas vājās vietas.','Tas alus bija labs. Ar tavām atslēgām garšos vēl labāk.','Trīs sprinti pēc kārtas, un visus braukšu ar Golfu. To programmu es nevienam nerādu.','Golfs beidzot ir salikts. Paliek pāri divas skrūves, bet iet zvērā.'],
-  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, ņem manu '+(S4?'S4':'Golfu')+'. '+(S4?'Turbīnu un sprauslas tikko ieliku, d':'D')+'ivas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
+  win:['Bļāviens! Mani apdzina ar manu pašu programmu!','Labi, velc kārti. Ja trāpīsi S4 atslēgas, divas skrūves ir cimdu nodalījumā. Un uzmanies no Klāva.'],
   lose:['Nu līdz manam golfam vēl tālu.','Tu brauci? Es domāju, ka tu stāvi.','Atbrauc uz čipu, citādi šitas nav nopietni.']},
  dragi:{
   intro:['Četrsimt metri, divas joslas, viena balva. Tiekam galā ātri.','Es te esmu tikai caurbraucot. Ar tavu naudu.','Dzirdēju, ka Priekulē kāds brauc. Tu esi tas kāds?'],
@@ -94,6 +93,10 @@ export const bosses={
   intro:['Te barjeru nav. Ir ceļš, grants un kaimiņu žogi.','Sāc pa asfaltu un met pa kreisi. Tālāk viss ir grants.','Punktus dod par leņķi un ātrumu. Par žogu punktus nedod.'],
   win:['Labi, nauda tava. Putekļi vēl nav nosēdušies.','Tu pa granti brauc sāņus labāk nekā es taisni.'],
   lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Garāku driftu vajag. Pa vienam metram nekrāj.']},
+ driftiJudi:{
+  intro:['Te ir tikai mežs, grants un daži līkumi, ko neviens nav taisnojis.','Asfalta nebūs. No starta līdz finišam viss ir grants.','Punktus dod par leņķi un ātrumu. Par kokiem punktus nedod.'],
+  win:['Labi, nauda tava. Putekļi vēl nav nosēdušies.','Tu pa granti brauc sāņus labāk nekā es taisni.'],
+  lose:['Tas nebija drifts, tu vienkārši netrāpīji līkumā.','Vairāk gāzes, mazāk domāšanas!','Garāku driftu vajag. Pa vienam metram nekrāj.']},
  ligo:{
   intro:['Šitā ir mana trase. Te katrs akmens mani sveicina vārdā.','Asfalts ir tiem, kas nemāk braukt. Četri apļi, un tu mani redzēsi tikai startā.','Logu tīrītāju ieslēdz uzreiz. Aiz manis līst māls.','2.2 turbo, pieci cilindri. Kad viņš iepūš, tu dzirdi tikai to un akmeņus.'],
   win:['Nevar būt. Divdesmit gadus te neviens... Spied roku!','Labi, trase šodien ir tava. Rīt atkal mana.'],
@@ -113,7 +116,7 @@ export const eggs={
  2:['Velta: Tortei par maz, bet pankūkām gana. Ievārījumu ņemsim zemeņu.','Velta: Puse ir, puse bija. Nekas, cepšu pankūkas.'],
  1:['Velta: Tu man atvedi omleti. Paldies, vismaz jau sakulta.','Velta: Omlete ar čaumalām. Vīrs apēdīs, viņš neko nejautā.'],
  late:{2:['Velta: Olas skaistas, bet viesi jau sēž pie galda. Tortes vietā būs pankūkas.'],1:['Velta: Viesi jau aizgāja. Nāc iekšā, uztaisīšu tev omleti.']},
- volvo:['Velta: Ar manu Volvo? Nu tad skaidrs, kāpēc veselas. Drošākais auto pasaulē!']
+ civic:['Velta: Ar manu Civic? Nu tad skaidrs, kāpēc veselas. Rozā auto visi laiž pa priekšu!']
 };
 export const police={
  call:['Kāds kaimiņš piezvanījis. Policija brauc!','Vecmāmiņa Brīvības ielā nevar gulēt. Policija ir ceļā!'],
@@ -157,6 +160,8 @@ export function suits(list,{fuel,cylinders,displacement}={}){
  return good.length?good:list;
 }
 export const shops={
+ dome:{hello:['Kārtīgs numurs ir puse no auto. Ko rakstīsim?','Rakstiet lieliem burtiem, brilles atstāju mājās.','Vārdu, iesauku, sievas dzimšanas dienu? Rindas nav, domājiet mierīgi.'],
+  sold:['Reģistrēts! Zīmogs vēl slapjš, neaiztieciet.','Gatavs. Tagad jūs pazīs visa Saules iela.','Pieskrūvēts. Veco numuru nodevām muzejam.']},
  placis:{hello:['Viens īpašnieks, vecmāmiņa, brauca tikai uz baznīcu. Un uz dragu.','Skaties, bet ar pirkstu nebaksti. Lakojums vēl nav nožuvis.','Nobraukums īsts. Es pats to uzrakstīju.'],
   sold:['Ķīlas zīme jau bagāžniekā, atpakaļ neņemu!','Ja kaut kas grab, uzgriez radio skaļāk.','Labs auto. Man pat mazliet žēl.'],trial:['Viena minūte par 50 eiro. Gumijas nededzini!','Atslēgas iedošu, bet savējo atstāj man ķīlā.'],closed:['Vārti ciet.','Šeit tev vēl nepārdod.']},
  turbo:{hello:['Dzirdi, kā svilpj? Tas nav vējš, tas ir pieprasījums.','Vecā turbīna? Tā der par puķupodu.'],
@@ -182,7 +187,7 @@ export const shops={
  kluci:{sold:['Sporta kluči vietā. Tagad pirms līkuma pietiks ar īsāku gabalu.']},
  balanss:{sold:['Balanss ielikts. Griez uz priekšu, ja pakaļa nemierīga, vai uz aizmuguri, ja auto negrib griezties.']},
  bremzuDiski:{sold:['Lielie diski uzlikti. Tikai paskaties spogulī, vai tas aiz tevis arī paspēs nobremzēt.']},
- stabilizatori:{sold:['Stabilizatori pievilkti. Tagad auto līkumā stāv taisni, šūpojies tikai tu.']},
+ stabilizatori:{sold:['Stabilizatori pievilkti. Griez uz priekšu, ja pakaļa nemierīga, vai uz aizmuguri, ja auto negrib griezties.']},
  sprauslas:{hello:['Sprauslas kā dušā: ja pil, tad slikti, ja smidzina, tad labi.','Lej, lej, dīzeļa nekad nav par daudz.'],
   sold:['Gatavs! Ja dūmo melns, tad strādā.','Gatavs! Tagad smidzina tik smalki, ka varētu puķes laistīt.'],have:['Sprauslas jau ir jaunas. Vairāk caurumu tur nav kur likt.']},
  krasotava:{hello:['Gatis: Nu, ko krāsosim? Riepas neskaitās.','Gatis: Trešdienās čipoju, pārējā laikā slēpju rūsu.','Gatis: Elpot vari, bet ne pārāk dziļi.'],

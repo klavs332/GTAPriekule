@@ -1,18 +1,18 @@
 // What the bosses of the career have done to their cars, plain data. These are the very parts and
-// programs of the workshops, see tuning.js, and every figure of theirs follows from them. The player's
-// car changes nothing here. Their tyres change with the race and the season, see `shod` below.
+// programs of the workshops, see tuning.js, and every figure of theirs follows from them. These are the
+// least they come with: against a quicker car of the player's raised() in field.js adds more for the race. E.Z is not here, his car never changes. Their tyres change with the race and the season, see `shod` below.
 // `load` is what lies in the boot, in kg: potatoes, as Eduards says himself.
-// `torque` is what no workshop sells: Mārtiņš's engine is worn, and in his own Golf Gatis has a program he
-// keeps to himself. It is the only car stronger than a player can build it.
+// `torque` is what no workshop sells, times the engine's own. Nobody has it since the Golf of Gatis got the VR6.
 export const built={
- arvids:{torque:.95},
+ arvids:{},
  velta:{},
  eduards:{ecu:5,load:400},
  anda:{hibrids:true,lielsprauslas:true,stage2:35},
  eriks:{turbo:true,ecu:10},
  tomass:{turbo:true,sprauslas:true,ecu:10},
- gatis:{hibrids:true,lielsprauslas:true,stage2:45,pilnpiedzina:true,torque:1.2},
- klavs:{hibrids:true,lielsprauslas:true,stage2:38},
+ gatis:{hibrids:true,lielsprauslas:true,ecu:15},
+ // Everything there is for his BMW, but still only two driven wheels.
+ klavs:{hibrids:true,lielsprauslas:true,stage2:45,izputejs:true,konuss:true,riepas:'sporta',salons:true,kausi:true,stikli:true,karbons:true,amortizatori:true,stabilizatori:true,kluci:true,bremzuDiski:true},
  barons:{kompresors:true,ecu:15},
  // Vaiņode: the strongest cars of the last lot with nearly everything the workshops have.
  ralfs:{hibrids:true,lielsprauslas:true,stage2:35},

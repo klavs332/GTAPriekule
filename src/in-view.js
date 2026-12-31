@@ -81,5 +81,16 @@ export function fit(mesh,spare=4){
  const {geometry}=mesh;measure(mesh.instanceMatrix.array,mesh.count);
  if(!geometry.boundingSphere)geometry.computeBoundingSphere();
  const [a,b,c,d,e,f,most]=box,{center,radius}=geometry.boundingSphere,sphere=mesh.boundingSphere??=new Sphere();
- sphere.center.set(a+d,b+e,c+f).multiplyScalar(.5);sphere.radius=Math.sqrt((d-a)**2+(e-b)**2+(f-c)**2)/2+(center.length()+radius)*Math.sqrt(most)+spare;
+ const padding=(center.length()+radius)*Math.sqrt(most)+spare;
+ sphere.center.set(a+d,b+e,c+f).multiplyScalar(.5);sphere.radius=Math.sqrt((d-a)**2+(e-b)**2+(f-c)**2)/2+padding;
+ return padding;
+}
+/** Neighbourhoods are round. Drop the empty corners of the box without losing
+ * the margin for the largest object, wind or a falling post from fit(). */
+export function tighten(mesh,padding){
+ const m=mesh.instanceMatrix.array,mid=mesh.boundingSphere.center;
+ let reach=0;
+ for(let i=12;i<mesh.count*16;i+=16)
+  reach=Math.max(reach,(m[i]-mid.x)**2+(m[i+1]-mid.y)**2+(m[i+2]-mid.z)**2);
+ mesh.boundingSphere.radius=Math.sqrt(reach)+padding;
 }

@@ -7,7 +7,7 @@ import {part} from './device.js';
 const {light,medium,ultra,plus}=part('zale');
 import {obstacles} from './impacts.js';
 import {onPhoto} from './extent.js';
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windTime,windUniforms,blow} from './wind.js';
 
 // Taller clumps rooted along the wet bottom of the roadside ditch. Keep
 // the wheel tracks clear and use the same positions in both seasons.
@@ -218,7 +218,7 @@ export function grass(scene,lawn,uniforms,tile){
   const material=new T.MeshLambertMaterial({side:T.DoubleSide});material.defines={NO_SNOW:1};
   material.customProgramCacheKey=()=>body+HALF+near;
   material.onBeforeCompile=shader=>{
-   Object.assign(shader.uniforms,{photo:uniforms.photo,clumps:uniforms.clumps,middle,time,carAt:auto});
+   Object.assign(shader.uniforms,{photo:uniforms.photo,clumps:uniforms.clumps,middle,...windUniforms,time,carAt:auto});
    shader.vertexShader=`attribute vec4 spot;${head?'attribute vec3 head;':''}uniform sampler2D photo;uniform vec2 middle;uniform float time;uniform vec4 carAt;varying vec3 blade;\n${gusts}${lawnColour}${lawnBare}`+shader.vertexShader.replace('#include <begin_vertex>',`
     float far=distance(spot.xz,middle);
     float reach=(1.-smoothstep(${(HALF*.7).toFixed(1)},${(HALF*.96-STEP*BLOCK).toFixed(1)},far))${near?`*smoothstep(${(near*.6).toFixed(1)},${(near*.85).toFixed(1)},far)`:''}*step(0.,spot.w);
@@ -259,6 +259,18 @@ export function grass(scene,lawn,uniforms,tile){
   let ci=1e9,cj=1e9,retry=0,changed=false,trodden=false;
   // The squares of ground some tuft waits for, as [i,j]. Whether they are there now is asked once for each and not for thousands of tufts.
   const missing=[];
+  // Parts of the grid that have come into reach but were not looked at yet, the oldest first: [i, j, end of i, end of j].
+  const todo=[];
+  /** Goes on with them for so many milliseconds. What has gone out of reach meanwhile is left out. */
+  function work(ms){
+   const end=performance.now()+ms,a=ci-N/2,b=cj-N/2;
+   while(todo.length){
+    const q=todo[0],from=Math.max(q[0],a),to=Math.min(q[2],a+N),last=Math.min(q[3],b+N);
+    if(q[1]<b)q[1]=b;
+    while(from<to&&q[1]<last){const j=q[1]++;for(let i=from;i<to;i++)fill(i,j);if(performance.now()>end)return}
+    todo.shift();
+   }
+  }
   // What wheels did to the tufts, kept for when they come back into reach: 1 bent, 2 torn out.
   const down=new Map(),cell=(i,j)=>i*65536+j;
   function fill(i,j){
@@ -292,19 +304,32 @@ export function grass(scene,lawn,uniforms,tile){
     const slot=(j+FAR)%N*N+(i+FAR)%N,w=all[slot*4+3];
     if(cells[slot*2]===i&&cells[slot*2+1]===j&&w>=0){all[slot*4+3]=how===2?-1:w%16+16;trodden=true}
    }
-  },update(x,z){
+  },update(x,z,jump){
    // Whole numbers with |0, and FAR keeps them above zero: the remainder of any others is a slow call, and that was half of all the work.
    const i0=Math.floor(x/STEP/BLOCK)*BLOCK|0,j0=Math.floor(z/STEP/BLOCK)*BLOCK|0,di=i0-ci,dj=j0-cj;
    // Lawns that wait for their tile are asked for again in the next frame and then a few times a second.
-   if(!di&&!dj&&(!missing.length||--retry>0)){if(trodden)send();return}
-   const again=missing.length>0,came=missing.some(([i,j])=>lawn([(i+.5)*tile,(j+.5)*tile])!==null),all_=came||Math.abs(di)>=N||Math.abs(dj)>=N,a=i0-N/2,b=j0-N/2;
-   ci=i0;cj=j0;changed=false;if(all_)missing.length=0;
-   // Only the rows and columns that have come into reach.
-   for(let j=b;j<b+N;j++){
-    const whole=all_||(dj>0?j>=b+N-dj:j<b-dj);
-    for(let i=whole||di<=0?a:a+N-di,end=whole||di>=0?a+N:a-di;i<end;i++)fill(i,j);
+   const ask=missing.length>0&&(di||dj||--retry<=0);
+   if(!di&&!dj&&!ask&&!todo.length){if(trodden)send();return}
+   const a=i0-N/2,b=j0-N/2;
+   ci=i0;cj=j0;changed=false;
+   if(Math.abs(di)>=N||Math.abs(dj)>=N){
+    // Another place, or the grass was hidden for a while: all of it, from the car outwards.
+    missing.length=todo.length=0;
+    for(let k=0;k<N/2;k+=8)todo.push([a,j0+k,a+N,Math.min(j0+k+8,b+N)],[a,Math.max(j0-k-8,b),a+N,j0-k]);
+   }else{
+    // Only the rows and columns that have come into reach.
+    if(di)todo.push(di>0?[a+N-di,b,a+N,b+N]:[a,b,a-di,b+N]);
+    if(dj)todo.push(dj>0?[a,b+N-dj,a+N,b+N]:[a,b,a+N,b-dj]);
+    if(ask)for(let k=missing.length;k--;){
+     const [i,j]=missing[k],box=[Math.floor(i*tile/STEP),Math.floor(j*tile/STEP),Math.ceil((i+1)*tile/STEP),Math.ceil((j+1)*tile/STEP)];
+     const near=box[0]<a+N&&box[2]>a&&box[1]<b+N&&box[3]>b;
+     if(near&&lawn([(i+.5)*tile,(j+.5)*tile])===null)continue;
+     missing.splice(k,1);if(near)todo.push(box);
+    }
    }
-   retry=again?6:1;
+   // A whole tile of tufts at once stopped the picture for up to 50 ms. After a jump the frame is long anyway, and there the grass has to stand.
+   work(jump?Infinity:1);
+   if(ask)retry=6;
    if(changed||trodden)send();
   }};
  }
@@ -365,17 +390,18 @@ export function grass(scene,lawn,uniforms,tile){
      blade=pow(mix(tone*.8,mix(heart,petal,rim_),one),vec3(2.2));`,0,
   (x,z,r,free)=>r*37.7%1<.10+.55*Math.max(0,Math.sin(x*.093+Math.sin(z*.061)*2)*Math.sin(z*.117+Math.sin(x*.047)*2))+.38*free);
  const all=bloom?[fine,coarse,bloom]:[fine,coarse];
- let shown=true;
+ let shown=true,px=Infinity,pz=Infinity;
  return {
   /** A wheel of `half` a width went from [a,b] to [u,v]: the blades lie down, or are gone when `how` is 2. */
   press(a,b,u,v,half,how){for(const l of all)l.press(a,b,u,v,half+(l===fine?.03:.10),how)},
   /** `quality` is the share of the full picture size this computer keeps up with. A slow one loses the fine blades first. */
   show(quality){shown=quality>.75;for(const l of all)l.mesh.visible=shown&&(l===coarse||quality>.87)},
   update(x,z){
+   const jump=!(Math.hypot(x-px,z-pz)<40);px=x;pz=z;
    if(!shown)return;
    middle.value.set(x,z);auto.value.set(car.x,car.z,Math.sin(car.dir),Math.cos(car.dir));
    blow();
-   for(const l of all)if(l.mesh.visible)l.update(x,z);
+   for(const l of all)if(l.mesh.visible)l.update(x,z,jump);
   }
  };
 }

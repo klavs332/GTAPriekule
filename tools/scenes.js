@@ -4,7 +4,9 @@ import {makeWorld} from '../src/world.js';
 import {H} from '../src/height.js';
 import {azimuth,comparisonCamera} from '../src/compare.js';
 import {missions} from '../src/missions.js';
-import {setHour,setRain} from '../src/night.js';
+import {setHour,setRain,sky} from '../src/night.js';
+import {thunder} from '../src/storm.js';
+import {KINDS,show} from '../src/climate.js';
 import {shops,spot} from '../src/places.js';
 import {routes} from '../src/routes.js';
 import {lineOf} from '../src/rivals.js';
@@ -49,6 +51,8 @@ export async function render(q){
   }
   setHour(n('hour',13)); // hour=22 is a dark evening, hour=20 sunset
   setRain(n('rain',/lietus/.test(location.search)?1:0),n('wet',n('rain',/lietus/.test(location.search)?1:0))); // rain=1 is a shower, rain=0&wet=.6 the street after it
+  // laiks=negaiss is one of the kinds of climate.js, laiks=migla the morning fog; mist= and flash= set those alone (0..1).
+  if(q.has('laiks')){const k=KINDS[q.get('laiks')]??KINDS.skaidrs;show({...k,wet:n('wet',q.get('laiks')==='pec'?.75:k.wet),mist:n('mist',q.get('laiks')==='migla'?1:0)});sky.flash=n('flash',0)}
   if(q.has('x')){
     const x=n('x'),z=n('z'),shot=document.createElement('canvas');
     shot.width=n('w',1200);shot.height=n('h',750);
@@ -106,9 +110,10 @@ export async function render(q){
   // ahead=12,3 puts an oncoming car there; behind the camera nothing changes. With police=1 it has its blue lights on.
   const others=(q.get('ahead')||'').split(';').filter(Boolean).map((a,i)=>{const [d,s,turn=0,braking=0]=a.split(',').map(Number),f=Math.sin(car.dir),g=-Math.cos(car.dir);return {id:i+1,name:'Viesis',kind:q.get('who')||(q.has('police')?'superb':i?'bmw':'golf'),x:car.x+f*d-g*s,z:car.z+g*d+f*s,dir:car.dir+turn*Math.PI/180,speed:0,steer:0,slip:0,neon:q.has('neon')?'#'+q.get('neon'):undefined,braking:!!braking,police:q.has('police')}});
   const task={i:q.has('errand')?stop:-1,cargo:q.has('cargo')?{left:n('cargo'),load:0,lean:0,push:0}:null,act:q.get('act')||'',mood:n('mood',0),shop:q.get('shop')||''};
+  if(q.has('spared')){car.spared={left:3,touch:false};for(const o of others)o.spared=true} // put back on the course: see-through
   const about=q.has('life')?passing(q,car.x,car.z,car.dir):null;
   for(let i=0;i<others.length;i++)world.draw(0,surface().type,0,0,0,others,task,[],course,field);
-  for(let i=0;i<40&&others.length;i++){await new Promise(ok=>setTimeout(ok,50));world.draw(0,surface().type,0,0,0,others,task,[],course,field)} // a car is shown once its shaders are there
+  for(let i=0;i<40&&(others.length||car.spared);i++){await new Promise(ok=>setTimeout(ok,50));world.draw(0,surface().type,0,0,0,others,task,[],course,field)} // a car is shown once its shaders are there
   world.draw(0,surface().type,0,0,0,others,task,[],course,field); // the lawns grow once the ground is painted
   if(q.has('act'))for(let i=0;i<60;i++)world.draw(.05,surface().type,0,0,0,others,task,[],course,field);
   // cap=9,0,40 puts the crown cap 9 m ahead, 0 m to the right, turned by 40 degrees. More after a semicolon.
@@ -121,7 +126,8 @@ export async function render(q){
     gate={at:g.at||[g.x,g.z],dir:g.dir,half:g.half,radar:g.radar,kind,open:g.open,start:k==='start'?lineOf(r):null};
   }
   whole();
-  world.draw(t?.001:0,surface().type,gate,0,0,others,task,[],course,field,about);
+  if(q.has('bolt')){thunder.soon=true;world.draw(.001,surface().type,gate,0,0,others,task,[],course,field,about)} // bolt=1 with laiks=negaiss
+  world.draw(q.has('bolt')?.03:t?.001:0,surface().type,gate,0,0,others,task,[],course,field,about);
   // eye=-3,-2,1.4&to=0,-5 looks from 3 m left, 2 m behind and 1.4 m up at a point 5 m behind the car.
   if(q.has('eye')){
     const {camera,post}=world.debug,f=Math.sin(car.dir),g=-Math.cos(car.dir),at=(s,d)=>[car.x-g*s+f*d,car.z+f*s+g*d];

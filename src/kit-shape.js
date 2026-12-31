@@ -5,7 +5,7 @@ import {seams,split} from './bumpers.js';
 const COLS=37,ROWS=56,LOW=.08,STEP=.02; // every 2.5 degrees from straight ahead to the side; heights in metres
 export const smooth=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp;
 /** What the seams of a car leave out: the radius of its arches, one or [front,rear], and how low its bumpers reach. */
-const own={xc60:{arch:.40,low:[.23,.27],hook:6},superb:{arch:.375},b6:{arch:.365},cls500:{arch:.375},m4:{arch:.37},gsx:{arch:[.36,.31]}};
+const own={xc60:{arch:.40,low:[.23,.27],hook:6},superb:{arch:.375},b6:{arch:.365},cls500:{arch:.375},m4:{arch:.37},m5e60:{arch:.385},gsx:{arch:[.36,.38]}};
 
 /** Every mesh on the springs that is part of the outside, with its place in the car. */
 export function skins({chassis,cabinGroup}){

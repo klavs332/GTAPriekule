@@ -12,15 +12,15 @@ const pi=Math.PI,step=(v,a,b)=>{const t=Math.min(1,Math.max(0,(v-a)/(b-a)));retu
 const waist=shoulderLine([[-2.0,.700],[-1.2,.752],[-.4,.784],[.4,.800],[1.2,.818],[2.05,.842]],.012);
 export const audi80Body={
  // Ruby red pearl, matched by eye: a deep cherry.
- color:'#5e0714',flake:.45,coat:.07,shine:300,dome:.022,fold:[.34,.22],lip:.06,crown:5,nose:.30,bow:6,flare:.032,crease:0,plate:'AUDI 80',dial:240,badge:'80',
+ color:'#5e0714',flake:.45,coat:.07,shine:300,dome:.020,pressed:true,fold:[.352,.196],lip:.06,crown:5,nose:.24,bow:6,flare:.032,crease:0,plate:'AUDI 80',dial:240,badge:'80',
  axles:[-1.2985,1.2985],radius:.309,arch:.340,track:.7235,
  // The nose and the tail bow gently and run round into the wings, the lamps follow them.
- plan:[[0,-2.206],[.25,-2.198],[.42,-2.176],[.57,-2.128],[.685,-2.045],[.755,-1.92],[.797,-1.72],[.824,-1.35],[.8475,-.5],[.8475,.6],[.842,1.2],[.826,1.68],[.797,1.95],[.748,2.10],[.665,2.196],[.53,2.248],[.30,2.277],[0,2.284]],
+ plan:[[0,-2.206],[.25,-2.198],[.42,-2.179],[.57,-2.139],[.685,-2.066],[.757,-1.945],[.799,-1.74],[.824,-1.35],[.8475,-.5],[.8475,.6],[.842,1.2],[.826,1.68],[.797,1.95],[.748,2.10],[.665,2.196],[.53,2.248],[.30,2.277],[0,2.284]],
  front:[[.16,.110],[.21,.052],[.28,.018],[.385,.006],[.53,.006],[.562,.030],[.62,.034],[.70,.046],[.76,.066]],
  side:[[.16,.056],[.235,.030],[.30,.013],[.45,.003],[.57,0],[.70,.004],[.80,.012],[.90,.027],[1.0,.050]],
  rear:[[.16,.105],[.25,.040],[.33,.013],[.40,.006],[.535,.006],[.568,.028],[.80,.040],[.93,.056],[1.02,.080]],
  shoulder:[[-2.206,.766],[-2.185,.765],[-2.15,.748],[-2.05,.764],[-1.85,.808],[-1.5,.858],[-1,.896],[-.7,.908],[-.4,.914],[.3,.926],[1.1,.946],[1.5,.960],[1.9,.970],[2.15,.970],[2.24,.962],[2.284,.948]],
- deck:[[-2.206,.766],[-2.10,.802],[-1.85,.854],[-1.5,.896],[-1.2,.918],[-.9,.936],[-.5,.950],[1.5,.982],[1.9,.996],[2.15,.996],[2.24,.982],[2.284,.948]],
+ deck:[[-2.206,.766],[-2.10,.788],[-1.85,.842],[-1.5,.891],[-1.2,.918],[-.9,.936],[-.5,.950],[1.5,.982],[1.9,.996],[2.15,.996],[2.24,.982],[2.284,.948]],
  sill:[[-2.1,.19],[-1.7,.19],[1.7,.19],[2.282,.23]],fillet:.045,lean:.41,cowl:-.62,boot:1.62,
  // The roof is one long arch between the screens, over a short, high boot.
  silhouette:[[-1.03,.918,-.76,.880],[-.70,1.092,-.52,1.040],[-.345,1.278,-.205,1.240],[-.09,1.366,.02,1.332],[.36,1.408,.38,1.368],[.88,1.392,.88,1.354],[1.15,1.334,1.10,1.300],[1.42,1.206,1.34,1.176],[1.65,1.078,1.54,1.058],[1.79,.992,1.69,.976]],
@@ -33,11 +33,11 @@ export const audi80Body={
 };
 
 /** The openings, each a loop of [distance from the centre line of the nose or tail, height]. */
-function openings(body){
+export function openings(body){
  const {F,R,Z,B}=ruler(body),mirrored=l=>[...l,...l.toReversed().map(([x,y,r])=>[-x,y,r])];
  return {
   // The outer end slants: the lamp reaches further round the corner at its foot than at its top.
-  head:rounded([[F(.374),.582],[F(.366),.700],[F(.60),.708],[F(.69),.709],[Z(-2.002),.706],[Z(-1.944),.590],[F(.69),.582]],.010),
+  head:rounded([[F(.374),.582],[F(.366),.700],[F(.60),.706],[F(.69),.707],[Z(-1.985),.703],[Z(-1.940),.588],[F(.69),.582]],.010),
   grille:rounded(mirrored([[.318,.742,.024],[.290,.572,.030]]),.012),
   mouth:rounded(mirrored([[.300,.350],[.286,.284]]),.014),
   slot:rounded([[F(.345),.285],[F(.350),.350],[F(.655),.350],[F(.640),.290]],.014),
@@ -71,7 +71,7 @@ export function audi80Wall(body){
  gap(r([[.640,.982],[.634,.930],[.630,.844]]));gap(r([[.630,.645],[.628,.560]]));
  // Between the lamps lies one black panel with the number plate.
  const panel=r([[0,.648],[.356,.648],[.356,.842],[0,.842]]);
- fill(panel,'#0c0d0f',.30);line(r([[0,.842],[.356,.842]]),'#00000060',.008,.3);
+ fill(panel,'#1b1e21',.26);line(r([[0,.842],[.356,.842]]),'#00000060',.008,.3);
  // The lamps, the grille and the intakes are openings: what is behind them is real.
  for(const [name,back] of [['head'],['grille'],['mouth'],['slot'],['tail',true]]){
   const p=open[name].map(([s,y])=>[back?L-s:Math.max(-.02,s),y]);
@@ -94,7 +94,7 @@ export function audi80Deck(body){
 
 // The side glass: the frame as a whole and the panes in it, corners [z, y, radius]. Straight edges and
 // tight corners; the rear door ends in a pointed quarter light behind a slim upright.
-const glass={
+export const glass={
  frame:[[-.750,.888,.010],[-.100,1.282,.05],[.02,1.318,.05],[.38,1.338,.10],[.90,1.330,.06],[1.045,1.298,.03],[1.425,1.030,.02],[1.420,.976,.014],[1.0,.952,.2],[.4,.930,.2]],
  panes:[[[-.560,.924,.010],[-.560,.978,.010],[-.085,1.262,.04],[.03,1.290,.05],[.158,1.300,.010],[.162,.940,.010]],
   [[.248,.944,.010],[.244,1.306,.010],[.40,1.312,.05],[.880,1.304,.012],[.925,.965,.012]],
@@ -127,7 +127,7 @@ export function audi80Emblem(label,model='80'){
   const rings=(w,col,dy)=>{c.lineWidth=w;c.strokeStyle=col;for(let i=0;i<4;i++){c.beginPath();c.arc(97+i*106,256+dy,72,0,2*pi);c.stroke()}};
   rings(26,'#50575d',4);rings(20,'#e6eaed',0);rings(5,'#ffffff',-3);
   c.textAlign='center';c.textBaseline='middle';
-  for(const [d,col] of [[5,'#4e565c'],[0,'#dfe5e8']]){c.fillStyle=col;c.font='bold 190px Arial';c.fillText(model,768+d,130+d);c.font='italic bold 104px Arial';c.fillText('quattro',768+d,390+d,390)}
+  for(const [d,col] of [[5,'#4e565c'],[0,'#dfe5e8']]){c.fillStyle=col;if(model==='80'){c.save();c.translate(768+d,130+d);c.scale(1.35,.86);c.font='190px Arial';c.fillText(model,0,0);c.restore()}else{c.font='bold 190px Arial';c.fillText(model,768+d,130+d)}c.font='italic bold 104px Arial';c.fillText('quattro',768+d,390+d,390)}
  });
  m.transparent=true;m.side=T.DoubleSide;return m;
 }
@@ -151,7 +151,7 @@ const headGlass=`
     vec2 bulb=(p-vec2(.745,.636))*vec2(26.,30.);
     vec3 corner=mix(mirror*(.20+.24*level)+.30*sky,vec3(.80,.36,.10)*day*.55,.45*exp(-dot(bulb,bulb)));
     vec3 all=mix(inside,corner,turn);
-    all*=1.-.7*exp(-abs(p.x-.495)*420.)*(1.-turn)-.8*exp(-abs(p.x-.668)*420.);
+    all*=1.-.35*exp(-abs(p.x-.495)*420.)*(1.-turn)-.92*exp(-abs(p.x-.668)*230.);
     outgoingLight=all+vec3(1.,.95,.86)*beam*(1.-turn)*(.10+1.5*exp(-dot(c,c)*520.)*dip+.35*dip*flute);
 `;
 const look={key:'audi80-road-optics',floor:headGlass,tail:`
@@ -162,10 +162,10 @@ const look={key:'audi80-road-optics',floor:headGlass,tail:`
     float groove=mix(.8,(1.-.45*smoothstep(.35,1.,f.y))*(1.-.20*smoothstep(.6,1.,f.x)),sharp);
     float sky=clamp(dot(incident(normalize(ray+vec3(chance-.5,.5-chance,.3)*.8*sharp),2.4),vec3(.35)),0.,1.4);
     float smoked=1.-smoothstep(.082-fw,.082+fw,p.x);
-    vec2 a=(p-vec2(.185,.746))*vec2(14.,14.),b=(p-vec2(.400,.746))*vec2(13.,13.);
-    float hot=exp(-dot(a,a)),lens_=length(p-vec2(.400,.746)),disc_=1.-smoothstep(.058-fw,.058+fw,lens_),fog=exp(-dot(b,b));
-    vec3 ruby=vec3(.62,.005,.014)*(day*(.13+.12*chance+.10*hot+.07*disc_)+.10*sky)*groove+vec3(.016,0.,.001)*day;
-    ruby*=1.-.22*exp(-abs(lens_-.058)*500.);
+    vec2 a=(p-vec2(.185,.746))*vec2(14.,14.),b=(p-vec2(.370,.746))*vec2(13.,11.);
+    float wing=smoothstep(.281-fw,.281+fw,p.x);
+    float hot=exp(-dot(a,a)),fog=exp(-dot(b,b));
+    vec3 ruby=vec3(.62,.005,.014)*(day*(mix(.09,.20,wing)+.12*chance+.10*hot+.16*wing*fog)+.10*sky)*groove+vec3(.016,0.,.001)*day;
     ruby+=vec3(1.,.022,.012)*groove*(beam*(.08+.50*hot+.20*fog)+brake*(.10+1.9*hot+.5*fog));
     vec3 clear=vec3(.17,.14,.14)*(day*(.12+.14*chance*chance)+.20*sky)*groove+vec3(1.,.98,.93)*s4Lights.z*(.5+1.1*chance)*groove;
     vec3 lamp=mix(ruby,clear,smoked);
@@ -190,6 +190,7 @@ function band(parts,mat,body,s0,s1,y0,y1,off,sign){
 
 function audi80Lamps(parts,mats,body,lights){
  const {dark,black,chrome,bumper:slat}=mats,open=openings(body),{F}=ruler(body),{form,bar,clear,cover}=lampKit(parts,body);
+ mats.fogs??=enamel(0x8f9695,130,0x8a8c8c);
  const grille=form(open.grille,1),mouth=form(open.mouth,1),lens=optics(lights,look);
  mouth([[-.004,-5],[-.002,3],[.003,2],[.008,-9]],black);mouth([[.006,-6],[.012,-40],[1,-44]],dark);
  for(let i=0;i<2;i++)bar(black,-.288,.288,.306+i*.021,.0036,-.010,.016);
@@ -204,14 +205,16 @@ function audi80Lamps(parts,mats,body,lights){
   lamp([[.002,-2],[.005,-10],[1,-12]],lens,2);
   lamp([[0,2],[.007,5],[.022,7],[.05,8],[1,8]],clear);
   slot([[-.004,-5],[-.002,3],[.003,2],[.008,-9]],black);slot([[.006,-6],[.012,-34],[1,-38]],dark);
+  // Clear lamps for the fog sit flush in the black band of the bumper.
+  if(detail.grid===1)band(parts,dark,body,F(.352),F(.598),.420,.502,.0185,sign);band(parts,mats.fogs,body,F(.360),F(.590),.428,.494,.0215,sign);
   for(let i=0;i<2;i++)bar(black,sign*F(.360),sign*F(.640),.307+i*.021,.0034,-.010,.014);
   form(open.tail,sign,true)([[-.003,-8],[-.0015,1.5],[.001,2],[.003,-8]],dark);
   cover(lens,open.tail,sign,{out:.010,edge:.012,inner:true});
  }
 }
 
-/** Ten straight spokes on 15 inches. The gravel tyre of the rallycross car is taller, with open blocks. */
-export const spoked=race=>function*(wheel,side,mats){
+/** Ten straight spokes on 15 inches, or five broad `arms`. The gravel tyre of the rallycross car is taller, with open blocks. */
+export const spoked=(race,arms=10)=>function*(wheel,side,mats){
  const low=detail.grid<1,R=.2015,n=low?30:60,{alloy,dark,disc,chrome}=mats,H=race?322:309,h=H/309;
  const wall=wheelMesh(),tread=wheelMesh(),flank=[[90,200,150,0],[96,210,40,.12],[106,226,9,.25],[109,250,1,.52],[105,276,3,.78],[94,294,0,1]].map(([x,r,...t])=>[x,r>205?200+(r-200)*(H-200)/109:r,...t]);
  const outer=low?[flank[0],flank[1],flank[3],flank[5]]:flank,turn=[0,side<0?pi:0,0];
@@ -228,15 +231,21 @@ export const spoked=race=>function*(wheel,side,mats){
   }
  }
  const face=new T.Shape();face.absarc(0,0,R-.010,0,2*pi);
- for(let i=0;i<10;i++){
-  const a=(i+.5)*pi/5,P=(r,t)=>new T.Vector2(r*Math.cos(a+t),r*Math.sin(a+t)),hole=new T.Path();
+ for(let i=0;i<arms;i++){
+  const a=(i+.5)*2*pi/arms,P=(r,t)=>new T.Vector2(r*Math.cos(a+t),r*Math.sin(a+t)),hole=new T.Path();
+  if(arms<8){
+   // Five broad arms with round windows between them.
+   hole.moveTo(...P(.094,-.24));hole.quadraticCurveTo(...P(.082,0),...P(.094,.24));hole.quadraticCurveTo(...P(.100,.35),...P(.114,.37));
+   hole.lineTo(...P(.158,.455));hole.quadraticCurveTo(...P(.176,.46),...P(.1775,.34));hole.quadraticCurveTo(...P(.183,0),...P(.1775,-.34));
+   hole.quadraticCurveTo(...P(.176,-.46),...P(.158,-.455));hole.lineTo(...P(.114,-.37));hole.quadraticCurveTo(...P(.100,-.35),...P(.094,-.24));face.holes.push(hole);continue;
+  }
   hole.moveTo(...P(.076,-.13));hole.quadraticCurveTo(...P(.066,0),...P(.076,.13));
   hole.lineTo(...P(.170,.215));hole.quadraticCurveTo(...P(.182,.205),...P(.1825,.13));
   hole.quadraticCurveTo(...P(.185,0),...P(.1825,-.13));hole.quadraticCurveTo(...P(.182,-.205),...P(.170,-.215));
   hole.lineTo(...P(.076,-.13));face.holes.push(hole);
  }
  yield;
- const g=new T.ExtrudeGeometry(face,{depth:.018,bevelEnabled:true,bevelThickness:.006,bevelSize:.0045,bevelSegments:low?1:2,curveSegments:low?4:7}),p=g.getAttribute('position');
+ const g=new T.ExtrudeGeometry(face,{depth:.018,bevelEnabled:true,bevelThickness:arms<8?.010:.006,bevelSize:arms<8?.0075:.0045,bevelSegments:low?1:arms<8?4:2,curveSegments:low?4:7}),p=g.getAttribute('position');
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),out=p.getZ(i)-.018+.088-.012*(1-step(Math.hypot(x,y),.06,.19));
   p.setXYZ(i,side*out,y,side*-x);
@@ -255,7 +264,7 @@ export const spoked=race=>function*(wheel,side,mats){
  const cap=new T.CircleGeometry(.030,low?12:32),uv=cap.getAttribute('uv');for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)/2);
  wheel.add(cap,mats.emblem,[side*.0866,0,0],[0,side*pi/2,0]);
 };
-export const audi80Wheel=Object.assign(spoked(false),{whole:.306}); // the height of the hub
+export const audi80Wheel=Object.assign(spoked(false,5),{whole:.306}); // the height of the hub
 
 /** The third brake lamp glows with the others. */
 export function brakeStrip(mats,lights){
@@ -276,7 +285,7 @@ export function*audi80Trim({lights,parts,mats,body,decal,plate,roofEdge,over,sid
  yield;audi80Lamps(parts,mats,body,lights);yield;
  for(const sign of [-1,1]){
   // Mirrors, handles and window seals are plain black plastic.
-  mirror(mats,black,[.940,.945,-.560],[.098,.064],sign);yield;
+  mirror(mats,black,[.940,.945,-.560],[.108,.074],sign,.40);yield;
   if(!low)for(const pane of glass.panes)frame(black,rounded(pane),.009,.0025,sign);
   yield;frame(black,rounded(glass.frame),.012,.0045,sign);yield;
   for(const c of [.075,.945])grip(black,S(c),.826+.010*(c>.5),sign);

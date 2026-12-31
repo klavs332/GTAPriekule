@@ -122,6 +122,7 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
  /** Radius of the new skin. It meets the body at the seam above and at the edge of the arch. */
  function radius(s,y,f){
   if(look.keep)return end.at(end.foot,f);
+  if(look.hug)return hugged(s,y,f);
   const up=highest(s),u=Math.abs(s)/L;
   let r=end.at(end.face,f)+(look.gain??.012);
   const foot=clamp((under+.10-y)/.10,0,1.3);r-=.034*foot*foot;
@@ -134,6 +135,15 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
   r=mix(r,shoulder+.001,smooth(y,up-mix(.055,.10,smooth(u,.8,1)),up-.004));
   // A bumper that reaches above the arch ends on the open wing, level with it.
   return look.flush?mix(r,end.body(f,y)+.003,smooth(u,.80,.97)*smooth(y,look.flush-.08,look.flush)):r;
+ }
+ /** On the measured skin down to the height `hug`, from there drawn in towards the lower edge. */
+ function hugged(s,y,f){
+  const u=Math.abs(s)/L,level=v=>end.body(f,Math.min(highest(s)-.004,Math.max(v,look.hug))),low=clamp((look.hug-y)/(look.hug-under),0,1);
+  // Small dents of the old bumper are averaged out.
+  let skin=0;for(let i=-3;i<=3;i++)skin+=level(y+i*.016)/7;
+  let r=skin>.4?skin:end.at(end.face,f);r+=.002-.045*low*low;
+  r=mix(r,Math.max(end.flank(clamp(y,.24,highest(s))),.7)+.003-.012*low*low,smooth(u,.80,.97));
+  return mix(r,end.at(end.edge,f)+.001,smooth(u,.72,.88)*smooth(y,highest(s)-.10,highest(s)-.004)); // level with the wing at the seam
  }
  function at(s,y,off=0){
   const [f,q]=turnTo(s,y),r=radius(s,y,f)+off,m=s<0?-1:1;return [m*r*Math.sin(q),y,sign*(centre+r*Math.cos(q))];
@@ -279,7 +289,7 @@ function*bumperOf(out,mat,end,look,plateAt,fine){
  const {lip}=look;
  if(lip){
   // A blade along the lower edge, deepest in the middle or, with `corners`, at both ends.
-  const reach=L*(lip.reach??.94),grow=s=>(1-smooth(Math.abs(s)/reach,.86,1))*(lip.corners?mix(.35,1,smooth(Math.abs(s),.30,.62)):1),h=lip.high??.016,y=under+(lip.up??0);
+  const reach=L*(lip.reach??.94),grow=s=>(1-smooth(Math.abs(s)/reach,.86,1))*(lip.split?smooth(Math.abs(s),...lip.split):lip.corners?mix(.35,1,smooth(Math.abs(s),.30,.62)):1),h=lip.high??.016,y=under+(lip.up??0);
   for(const [a,b] of spans(reach)){
    const edge=(dy,off)=>sweep(a,b,s=>{const g=grow(s),p=at(s,Math.max(under,y+.02),0),n=normal(s,y+.06),l=Math.hypot(n[0],n[2])||1,o=mix(-.012,off,g);return [p[0]+n[0]/l*o,y+dy*mix(.4,1,g),p[2]+n[2]/l*o]});
    out.loft(mat(lip.mat||'black'),[edge(h+.022,-.012),edge(h+.004,lip.out*.55),edge(h*.8,lip.out*.92),edge(h*.45,lip.out),edge(0,lip.out*.9),edge(-.002,-.05)]);
@@ -390,6 +400,7 @@ const looks={
  e90:{m:{...m3,boot:{high:.024}}},
  e39:{m:{...m3,front:{...m3.front,holes:comb3(.42,{shape:corner(.495,.80,.0,1.2)}),lamps:[{at:[.66,.62],r:.036}]},boot:{high:.024}}},
  m4:{mperf:{front:{keep:true,lip:{out:.050,high:.016,mat:'carbon',up:.0}},sills:{blade:true,out:.040,mat:'carbon'},boot:{high:.052,mat:'carbon',wide:.64},badge:['m']}},
+ m5e60:{karbons:{front:{keep:true,lip:{out:.045,high:.016,mat:'carbon',up:.0}},sills:{blade:true,out:.036,mat:'carbon'},boot:{high:.040,mat:'carbon',wide:.60}}},
  golf:{gti:{...gti,roof:{long:.10},badge:['red','GTI']},r:{...big3,roof:{long:.12},badge:['text','R32']}},
  golf3:{gti:{...gti,front:{...gti.front,lines:[{mat:'black',wide:.046,out:.008,below:.036},{...red,below:.036,out:.0115}]},rear:{...gti.rear,lines:[{mat:'black',wide:.050,out:.008,below:.040},{...red,below:.040,out:.0115}]},roof:{long:.09,mat:'black'},badge:['red','GTI']},
   r:{...big3,roof:{long:.11},badge:['text','R']}},
@@ -424,11 +435,19 @@ const looks={
   rear:{gain:.012,holes:[diffuser(.70,.13)],pipes:[{at:[.50,.062],r:.040,ry:.034},{at:[.595,.062],r:.040,ry:.034}],marks:reflex(.215)},sills:{},boot:{high:.022},badge:['text','AMG']}}
 };
 looks.golf3t=looks.golf3;
+// The M package from before the facelift: wide openings that run down towards the middle, fog lamps in their outer corners.
+// The sills of the model already have the right shape. The black trim and the dark windows are in touring.js.
+looks.e91d={m:{front:{bentPlate:true,gain:.013,drop:-.010,holes:[
+  {one:true,shape:[[-.235,-.02],[.235,-.02],[.318,.98],[-.318,.98]],fill:'comb',deep:.034,round:.024},
+  {shape:[[.335,-.10],[.775,-.02],[.765,1.14],[.425,1.02]],fill:'comb',deep:.034,round:.020}],
+  lamps:[{at:[.690,.62],r:.040,deep:.030}],lip:{out:.032,high:.012,mat:'gloss',split:[.33,.40],reach:.93}},
+ // The rear follows the skin of the old bumper and ends as high as that one.
+ rear:{hug:.50,drop:.058,holes:[{...diffuser(.655,.150,{posts:null,lean:.055}),round:.042}],pipes:[{one:true,at:[-.505,.044],r:.037},{one:true,at:[-.418,.044],r:.037}]}}};
 export const drawnKits=looks;
 /** Where the badges go: beside the grille and on the boot lid, [x,y] each. */
-const badges={zigulis:[[.25,.68],[-.34,.57]],twingo:[[.20,.64],[-.42,.80]],golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],
+const badges={zigulis:[[.25,.68],[-.34,.57]],twingo:[[.20,.64],[-.42,.80]],golf3:[[.245,.645],[-.47,.83]],golf:[[.235,.672],[-.42,.79]],bora:[[.23,.66],[-.45,.80]],passat:[[.27,.70],[-.44,.87]],b6:[[.30,.70],[-.33,.86]],bmw:[[.0,0],[-.42,.90]],e46t:[[0,0],[-.42,.90]],e36:[[0,0],[-.44,.89]],e91:[[0,0],[-.44,.95]],e90:[[0,0],[-.44,.93]],e39:[[0,0],[-.44,.92]],m4:[[0,0],[-.44,.93]],m5e60:[[0,0],[-.44,.93]],
  audi80:[[.185,.640],[-.24,.90]],a4:[[.222,.684],[-.42,.703]],s4:[[.232,.652],[-.452,.690]],tt:[[-.19,.63],[-.28,.80]],superb:[[-.17,.67],[-.33,.93]],xc60:[[-.25,.85],[-.45,.98]],cls500:[[0,0],[-.46,.86]]};
-badges.golf3t=badges.golf3;
+badges.golf3t=badges.golf3;badges.e91d=badges.e91;
 
 /**
  * Dresses a finished car from cars.js in a kit by its id. Does nothing for a kit the car does not have. The parts hang on the
@@ -453,7 +472,7 @@ export function*fitKit(car,kind,id,{low=false,number=painted[kind]}={}){
   yield;
   if(!part.keep){
    yield*strip(list,end,(f,y)=>end.at(end.face,f)-(y<.34?.34:.10));yield;
-   carry(list,end,numbers,made,out,mat,number);
+   carry(list,end,numbers,made,out,mat,number,part.bentPlate);
   }
   if(end.sign>0&&made.pipes.length)pipes=made.pipes;
  }
@@ -482,7 +501,7 @@ function platesAt(list,end){
  return hi>0&&(lo+hi)/2<end.top(0)+.02?[lo,hi]:null;
 }
 /** Brings the number plate forward onto the new bumper, on a holder. A model with its number painted on gets a new plate. */
-function carry(list,end,numbers,made,out,mat,number){
+function carry(list,end,numbers,made,out,mat,number,bent){
  const {sign}=end;
  if(!numbers){
   if(sign>0||list.some(plated))return;
@@ -490,7 +509,14 @@ function carry(list,end,numbers,made,out,mat,number){
  }
  const p=new T.Vector3(),back=new T.Matrix4();
  const each=call=>{for(const skin of list)if(plated(skin)){const at=skin.mesh.geometry.attributes.position;back.copy(skin.into).invert();for(let i=0;i<at.count;i++){p.fromBufferAttribute(at,i).applyMatrix4(skin.into);if(p.z*sign>0)call(at,i)}at.needsUpdate=true;skin.mesh.geometry.computeBoundingSphere();skin.mesh.geometry.boundingBox=null}};
- const want=sign*(made.shelf(...numbers)+.012);
+ const middle=(numbers[0]+numbers[1])/2,want=sign*(made.shelf(...numbers)+(bent?.008:.012));
+ if(bent){
+  // A thin holder that follows the curve of the bumper, with the plate on it.
+  const reach=s=>made.at(s,middle)[2]*sign,fall=.85*(reach(0)-(reach(.26)+reach(-.26))/2)/.26**2,on=x=>want-sign*fall*x*x;
+  each((at,i)=>{p.z=on(p.x);p.applyMatrix4(back);at.setXYZ(i,p.x,p.y,p.z)});
+  const g=new T.BoxGeometry(.532,.122,.006,12),q=g.attributes.position;for(let i=0;i<q.count;i++)q.setXYZ(i,q.getX(i),q.getY(i)+middle,q.getZ(i)+on(q.getX(i))-sign*.0042);
+  g.computeVertexNormals();out.solid(mat('black'),g);return;
+ }
  each((at,i)=>{p.z=want;p.applyMatrix4(back);at.setXYZ(i,p.x,p.y,p.z)});holder((numbers[0]+numbers[1])/2,want);
  function holder(y,z){out.solid(mat('black'),new T.BoxGeometry(.536,.124,.05),new T.Matrix4().makeTranslation(0,y,z-sign*.029))}
 }

@@ -78,12 +78,16 @@ export function films(host){
  const stages=new Map(),gone=[];
  let now=null,stage=null,t=0,done=null,running=false,held=false,cutout=null,stampFor=null,shown='',seen=0,at0=null,cover='',away=false;
  let words=host.read('subtitri')!=='ne';
- let pending=false,waited=0,late=0;const PATIENCE=6,LATE=8; // seconds: for the sound to begin, and for its recordings to come
+ let pending=false,waited=0,late=0,settled=0,last=0;const PATIENCE=6,LATE=8; // seconds: for the sound to begin, and for its recordings to come
+ const SMOOTH=100,TRIES=8; // the first pictures of a scene are slow: the clock starts after one that took fewer milliseconds, or after so many
  // --- the sound
  let buffers=null,wanted=null,stop=null,began=0;
+ // The recordings come while the scene is being built. Asked for only when it begins, they kept the loading screen up for as long again.
+ const early=new Map();
+ function listen(name){if(sound?.ctx&&!early.has(name))early.set(name,decode(sound.ctx,scenes[name].clips))}
  function load(){
   if(!sound?.ctx||!now||wanted===now)return;
-  wanted=now;buffers=null;const mine=now;decode(sound.ctx,now.clips).then(b=>{if(wanted===mine)buffers=b},()=>{if(wanted===mine)buffers={}});
+  wanted=now;buffers=null;const mine=now;listen(now.id);early.get(now.id).then(b=>{if(wanted===mine)buffers=b},()=>{if(wanted===mine)buffers={}});
  }
  function silence(){stop?.();stop=null}
  function hear(){ // from the present second
@@ -92,21 +96,40 @@ export function films(host){
  }
  const heard=()=>stop&&sound.ctx.state==='running'&&!sound.muted?sound.ctx.currentTime-began:null;
 
+ // Black for the car around the player, white for the figure. The town's own shaders bring thirty thousand letters of night and haze along, these a few lines.
+ const ink=(level,side)=>new T.ShaderMaterial({uniforms:{level:{value:level}},side,fragmentShader:'uniform float level;void main(){gl_FragColor=vec4(vec3(level),1.);}',vertexShader:`
+  #include <common>
+  #include <morphtarget_pars_vertex>
+  #include <skinning_pars_vertex>
+  void main(){
+   #include <begin_vertex>
+   #include <morphinstance_vertex>
+   #include <morphtarget_vertex>
+   #include <skinbase_vertex>
+   #include <skinning_vertex>
+   #include <project_vertex>
+  }`}),black=ink(0,T.FrontSide),white=ink(1,T.DoubleSide);
+ /** Hands their shaders over while the scene is being built. In the middle of it the picture stood still for them, for seconds with some drivers. */
+ function inks(star){
+  const twins=[],add=(root,material)=>root.traverse(o=>{if(o.isMesh)twins.push(Object.create(o,{material:{value:material}}))}),target=renderer.getRenderTarget();
+  add(world.seat().group,black);for(const o of star)add(o,white);
+  cutout??=new T.WebGLRenderTarget(1,1,{samples:4});
+  try{renderer.setRenderTarget(cutout);renderer.compile({traverse:f=>twins.forEach(f),traverseVisible(){}},camera,scene)}finally{renderer.setRenderTarget(target)}
+ }
  /** Only what is of him and what stands before him, white on black, once for the frozen picture. */
  function cut(){
-  const w=Math.round(renderer.domElement.width/2),h=Math.round(renderer.domElement.height/2);
-  cutout?.dispose();cutout=new T.WebGLRenderTarget(w,h,{samples:4});
-  const layers=camera.layers.mask,back=scene.background,over=scene.overrideMaterial,{autoClear}=renderer,shadows=renderer.shadowMap.autoUpdate,color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
-  const black=new T.MeshBasicMaterial({color:0,fog:false}),white=new T.MeshBasicMaterial({color:0xffffff,fog:false,side:T.DoubleSide}),marked=[];
+  cutout??=new T.WebGLRenderTarget(1,1,{samples:4});cutout.setSize(Math.round(renderer.domElement.width/2),Math.round(renderer.domElement.height/2));
+  const layers=camera.layers.mask,back=scene.background,over=scene.overrideMaterial,{autoClear}=renderer,shadows=renderer.shadowMap.autoUpdate,color=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha(),marked=[];
   const mark=(root,n)=>root.traverseVisible(o=>{if(o.isMesh&&![].concat(o.material).some(m=>m.transparent&&!m.userData.cut||m.visible===false)){marked.push([o,o.layers.mask]);o.layers.set(n)}});
   try{
+   // three.js draws the next shadows under as many lamps as the last picture had. Without any it would build all their shaders once more.
+   scene.traverseVisible(o=>{if(o.isLight){marked.push([o,o.layers.mask]);o.layers.enable(29);o.layers.enable(30)}});
    mark(world.seat().group,29);for(const o of stage.star)mark(o,30);
    scene.background=null;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,1);renderer.setRenderTarget(cutout);renderer.autoClear=true;
    camera.layers.set(29);scene.overrideMaterial=black;renderer.render(scene,camera);
    renderer.autoClear=false;camera.layers.set(30);scene.overrideMaterial=white;renderer.render(scene,camera);
   }finally{
    renderer.setRenderTarget(null);renderer.setClearColor(color,alpha);renderer.autoClear=autoClear;renderer.shadowMap.autoUpdate=shadows;scene.background=back;scene.overrideMaterial=over;camera.layers.mask=layers;for(const [o,m] of marked)o.layers.mask=m;
-   black.dispose();white.dispose();
   }
   uniforms.lensCut.value=cutout.texture;
  }
@@ -139,7 +162,7 @@ export function films(host){
   if(!now)return;
   if(pending)$('curtain').style.opacity=1; // black until the next one, or until everything is back
   if(kept){host.put(kept);kept=null}
-  const tell=done,was=now;silence();done=null;running=false;now=null;wanted=null;buffers=null;
+  const tell=done,was=now;silence();early.delete(was.id);done=null;running=false;now=null;wanted=null;buffers=null;
   skyTime.free();world.film(null);uniforms.lensGrade.value=uniforms.lensLift.value=uniforms.lensStop.value=uniforms.lensFocus.value.y=0;cutout?.dispose();cutout=null;uniforms.lensCut.value=uniforms.lensDepth.value=null;
   $('film').hidden=true;$('filmText').textContent='';$('filmStamp').hidden=$('filmRec').hidden=$('filmTitle').hidden=true;$('filmVeil').style.opacity=0;cover='';$('scene').style.filter='';document.body.classList.remove('filming');shown='';
   stage.leave();stages.delete(was.id);if(stage.set.parent)gone.push({stage,at:at0});stage=null;
@@ -161,7 +184,7 @@ export function films(host){
   /** Builds it. The caller adds nothing: the figures hang in the world from now on. */
   async prepare(name){
    const s=scenes[name];if(!s||!host.fits)return false;
-   let made;
+   let made;listen(name);
    try{
     stages.get(name)?.dispose();stages.delete(name);
     made=await s.build({golf:host.golf,floor:host.floor,seat:()=>world.seat(),vehicle:host.vehicle,services:world.services,renderer,scene});
@@ -169,10 +192,11 @@ export function films(host){
     // Everything is in its place once, so that its shaders and shadows are ready with the rest of the town.
     // The flight looks down onto the other sets. Show each only on its own turn.
     made.fix(world.seat().group.matrixWorld);made.set.visible=false;
+    if(s.stamp&&post.bends)inks(made.star);
     // A workshop runs after the town has warmed up. Its actor is ready before the sound clock starts.
     if(s.shop)await world.rehearse?.(made.set);
     stages.set(name,made);return true;
-   }catch(e){made?.dispose();console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
+   }catch(e){made?.dispose();early.delete(name);console.warn('Aina '+name+' nav pieejama: '+e.message);return false}
   },
   /**
    * Builds the scenes one after the other behind a black picture and plays them, in the middle of the game. `then(skipped,shown)` comes
@@ -192,10 +216,10 @@ export function films(host){
    }finally{pending=false;veil.opacity=0;cover?.hide();then?.(skipped,shown)}
   },
   /** Those that will not be shown any more. */
-  drop(which){for(const [name,s] of stages)if(s!==stage&&(!which||which===name)){s.dispose();stages.delete(name)}},
+  drop(which){for(const [name,s] of stages)if(s!==stage&&(!which||which===name)){s.dispose();stages.delete(name);early.delete(name)}},
   play(name,{done:tell}={}){
    if(!film.ready(name))return false;
-   now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=late=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
+   now=scenes[name];stage=stages.get(name);stage.set.visible=true;away=false;t=0;waited=late=settled=0;done=tell;running=false;seen=performance.now();at0=null;stampFor=null;
    world.film(film);$('film').hidden=false;document.body.classList.add('filming');load();carry();return true;
   },
   skip(){if(now)end(true)},
@@ -213,7 +237,10 @@ export function films(host){
   step(dt){
    if(!now||held)return;
    load();
-   if(!running){if(sound?.ctx)waited+=dt;if(locked())return;if(sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers&&(late+=dt)<LATE)return;running=true;seen=performance.now()}
+   if(!running){if(sound?.ctx)waited+=dt;if(locked())return;if(sound?.ctx&&!sound.muted&&sound.ctx.state==='running'&&!buffers&&(late+=dt)<LATE)return;
+    // They stay behind the loading screen, or the sound would run away from them.
+    if(host.cover?.on){const now=performance.now(),quick=now-last<SMOOTH;last=now;if(++settled<3||!quick&&settled<TRIES)return}
+    running=true;seen=performance.now()}
    t+=dt;
    if(buffers&&sound.ctx.state==='running'){
     if(!stop)hear();

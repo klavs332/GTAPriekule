@@ -8,7 +8,10 @@ import {LayerPlayer,renderLayers,loadSamples} from './engine-layers.js';
 
 /** True with the straight pipe bought and on the car; `klusais` means the old one is back on. */
 export const piped=t=>!!t?.izputejs&&!t.klusais;
-/** The same car with parts that change its voice: `straight` (the pipe), `kompresors` and `konuss` (the open air filter).
+/** True with either turbo of the workshop on the car. */
+export const blower=t=>!!(t?.turbo||t?.hibrids);
+/** The same car with parts that change its voice: `straight` (the pipe), `kompresors`, `turbina` (a turbo on an engine
+ *  that left the factory without one) and `konuss` (the open air filter).
  *  Null when its spec knows no such sound. The same parts give the same object. */
 const made=new Map();
 export function voiced(spec,...parts){
@@ -16,10 +19,12 @@ export function voiced(spec,...parts){
  if(!made.has(spec))made.set(spec,{});
  const own=made.get(spec),key=parts.join();
  if(!own[key]){
-  const {straight,kompresors,konuss,...sound}=spec.sound;
+  const {straight,kompresors,turbina,konuss,sadale,...sound}=spec.sound;
   for(const p of parts)for(const [k,v] of Object.entries(spec.sound[p]))sound[k]=v&&typeof v==='object'&&!Array.isArray(v)?{...sound[k],...v}:v;
-  // Over an open exhaust the compressor has to be louder to be heard as well as before.
-  if(sound.whine&&parts.includes('straight'))sound.whine={...sound.whine,level:sound.whine.level*sound.whine.open};
+  // Over an open exhaust a compressor or a turbo has to be louder to be heard as well as before.
+  if(parts.includes('straight'))for(const k of ['whine','turbo','valve'])if(sound[k]?.open)sound[k]={...sound[k],level:sound[k].level*sound[k].open};
+  // The open pipe does not smooth out the idle of a bigger camshaft.
+  if(parts.includes('sadale'))for(const k of ['idleFuel','uneven'])if(sadale[k])sound[k]=typeof sadale[k]==='object'?{...sound[k],...sadale[k]}:sadale[k];
   // Without the filter box everything on the inlet side is louder too: `louder` says how many times.
   if(sound.louder){for(const [k,n] of Object.entries(sound.louder))if(sound[k]!==undefined)sound[k]=typeof sound[k]==='object'?{...sound[k],level:sound[k].level*n}:sound[k]*n;delete sound.louder}
   own[key]={...spec,sound};
@@ -49,7 +54,7 @@ function processor(core,timeline){
    this.port.onmessage=({data})=>{
     if(data.on!==undefined)this.on=data.on;
     if(data.end)this.over=true;
-    if(data.loud){T.level=level*data.loud;T.boosted=data.loud} // the core reads them anew for every block
+    if(data.loud){T.level=level*data.loud;T.boosted=data.loud;T.calm=data.calm||1} // the core reads them anew for every block
     if(data.point)this.line.point(data.point);
     if(data.edges)for(const e of data.edges)this.line.edge(e);
    };
@@ -81,7 +86,7 @@ function worklet(ctx){
 export class EngineVoice{
  /** `light`: where there is no worklet, a few loops are enough for a car that is not the player's. */
  constructor(ctx,out,spec,light=false){
-  this.light=light;this.ctx=ctx;this.spec=spec;this.on=false;this.mode='starting';this.last=null;this.level=1;
+  this.light=light;this.ctx=ctx;this.spec=spec;this.on=false;this.mode='starting';this.last=null;this.level=1;this.calm=1;
   this.gain=ctx.createGain();this.gain.gain.value=0;this.gain.connect(out);
   this.ready=this.start();
  }
@@ -96,7 +101,7 @@ export class EngineVoice{
     node.onprocessorerror=()=>{if(this.node){this.drop();this.loops()}};
     node.connect(this.gain);this.node=node;this.mode='worklet';
     if(!this.on)node.port.postMessage({on:false});
-    if(this.level!==1)node.port.postMessage({loud:this.level});
+    if(this.level!==1||this.calm!==1)node.port.postMessage(this.volume());
     if(this.last)node.port.postMessage({point:this.last});
     return;
    }catch{ /* fall through to the loops */ }
@@ -115,17 +120,19 @@ export class EngineVoice{
  play(set){
   this.set=set;const old=this.player;
   this.player=this.on?new LayerPlayer(this.ctx,this.gain,this.spec,set,this.last?.[1]):null;
-  if(this.player)this.player.loud=this.level;
+  if(this.player){this.player.loud=this.level;this.player.calm=this.calm}
   if(this.player&&this.last)this.player.update(...this.last);
   old?.stop();
  }
  drop(){this.node?.disconnect();this.node?.port.postMessage({on:false,end:true});this.node=null}
  /** Never needed again. */
  close(){this.toggle(false);clearTimeout(this.timer);this.mode='closed';this.drop();this.player?.stop();this.player=null;setTimeout(()=>this.gain.disconnect(),600)}
- /** Turbo whistle and compressor whine against the stock car, 1 = as it left the factory. */
- loud(level){
-  if(level===this.level)return;
-  this.level=level;this.node?.port.postMessage({loud:level});if(this.player)this.player.loud=level;
+ volume(){return this.calm===1?{loud:this.level}:{loud:this.level,calm:this.calm}}
+ /** Turbo whistle and compressor whine against the stock car, 1 = as it left the factory. `calm` turns down the
+  *  whistle alone, see turbo-balance.js. */
+ loud(level,calm=this.calm){
+  if(level===this.level&&calm===this.calm)return;
+  this.level=level;this.calm=calm;this.node?.port.postMessage(this.volume());if(this.player){this.player.loud=level;this.player.calm=calm}
  }
  /** Fades in or out; a silent voice costs nothing. */
  toggle(on){

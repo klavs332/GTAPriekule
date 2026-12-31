@@ -113,6 +113,8 @@ export function overlap(a,b){
 }
 /** Seconds in which nobody hits a car that has just been put back on the course. */
 export const SPARE=3;
+/** km/h: only below this speed is a car put back on the course, the player's as well as an opponent's. */
+export const RESCUE=10;
 /** From now on the others go through `c`: for SPARE seconds, and as long after them as it is still inside one of them. Whoever finds that two
  * cars overlap says so with `touch` instead of parting them. */
 export function spare(c){c.spared={left:SPARE,touch:false}}
@@ -123,14 +125,16 @@ export function sparing(c,dt){
  s.touch=false;
 }
 /** Two cars trade momentum where they touch. Returns how fast they met, 0 when parting. */
-export function trade(a,b,{nx,nz,x,z}){
+export function trade(a,b,{nx,nz,x,z},damage=true){
  const ax=x-a.x,az=z-a.z,bx=x-b.x,bz=z-b.z,[ux,uz]=pointSpeed(a,ax,az),[wx,wz]=pointSpeed(b,bx,bz);
  const vx=ux-wx,vz=uz-wz,closing=vx*nx+vz*nz;if(closing<=0)return 0;
  const A=weigh(a),B=weigh(b),both=(x,z)=>yielding(A,ax,az,x,z,TWIST)+yielding(B,bx,bz,x,z,TWIST);
  const j=(1+spring(closing))*closing/both(nx,nz),tx=-nz,tz=nx;
  const slide=-(vx*tx+vz*tz); // relative speed along the surface, in each car's own tangent
  const k=clamp(slide/both(tx,tz),-.15*j,.15*j),share=2*B.m/(A.m+B.m);
- dent(a,ax,az,-nx,-nz,closing*share*.7,slide);dent(b,bx,bz,nx,nz,closing*(2-share)*.7,slide);
+ if(damage){
+  dent(a,ax,az,-nx,-nz,closing*share*.7,slide);dent(b,bx,bz,nx,nz,closing*(2-share)*.7,slide);
+ }
  push(a,-j*nx+k*tx,-j*nz+k*tz,ax,az,TWIST);push(b,j*nx-k*tx,j*nz-k*tz,bx,bz,TWIST);
  return closing;
 }

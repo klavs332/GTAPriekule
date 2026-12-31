@@ -265,9 +265,10 @@ const ASPHALT=`
 `;
 const FINE_ROAD=`
     vec2 slope=vec2(0.);
-    ${WIDE}
+    ${plus?'':WIDE}
     float trodden=0.,damp=0.,coarse=0.;
 `,STONES=`
+      ${plus?WIDE:''}
       const mat2 spin=mat2(.336,.253,-.253,.336); // turned by 37 degrees and a quarter larger
       float swap=smoothstep(.42,.58,texture2D(clumps,world*.083).r),stony=seen?1.-smoothstep(.9,1.8,sqrt(longest)):0.;
       vec4 chip=textureLod(grit,vec2(.5),20.),chip2=chip; // the mean of all the stones, for the distance
@@ -347,8 +348,12 @@ const FINE_ROAD=`
  // Stones of the gravel, see gravelStones: slope, height and shade. A turned, larger copy hides the repeat.
  vec4 pebbles(vec2 p,vec2 gx,vec2 gy,out vec2 lean){
   const float K=.52;const mat2 spin=mat2(.305,.230,-.230,.305); // finer than on the track of Līgo
-  vec4 a=texture2DGradEXT(stones,p*K,gx*K,gy*K),b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);
   float swap=smoothstep(.44,.56,texture2D(clumps,p*.057).g);
+  // Outside the blend only one layer contributes. Both use explicit gradients.
+  ${plus?`vec4 a=vec4(0.),b=vec4(0.);
+  if(swap<1.)a=texture2DGradEXT(stones,p*K,gx*K,gy*K);
+  if(swap>0.)b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);`:
+  'vec4 a=texture2DGradEXT(stones,p*K,gx*K,gy*K),b=texture2DGradEXT(stones,spin*p,spin*gx,spin*gy);'}
   lean=mix(a.rg-.5,(b.rg-.5)*mat2(.8,.6,-.6,.8),swap);
   return mix(a,b,swap);
  }
@@ -1127,7 +1132,7 @@ let roadOverlay;
 function refineDitch(geo,x,z){
  const a=Math.round(getz.x/4)*4,b=Math.round(getz.z/4)*4,r=12;
  const p=geo.attributes.position,keep=[],indices=geo.index.array;
- for(let i=0;i<indices.length;i+=6){
+ for(let i=0;i<Math.min(indices.length,geo.drawRange.count);i+=6){
    const k=indices[i],dx=x+W/2+p.getX(k)+2-a,dz=z+W/2+p.getZ(k)+2-b;
    if(Math.abs(dx)>r||Math.abs(dz)>r)keep.push(...indices.subarray(i,i+6));
  }
@@ -1152,6 +1157,13 @@ function round(geo){
  geo.boundingSphere=new T.Sphere(new T.Vector3(x,y,z),Math.sqrt(far));
 }
 let flat; // the grid of every tile, before the heights
+const FINE=9600,ROUGH=600; // corners of its triangles, 4 m and 16 m wide
+/** Behind the 3200 triangles of the grid stand the 200 of a wider one, which `rough()` below shows in the haze. */
+function grid(){
+ const geo=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2),list=[...geo.index.array];
+ for(let j=0;j<40;j+=4)for(let i=0;i<40;i+=4){const a=j*41+i,b=a+164;list.push(a,b,a+4,b,b+4,a+4)}
+ geo.setIndex(list);geo.setDrawRange(0,FINE);return geo;
+}
 // The noise of the puddles is the dearest part of a wet ground: only gravel asks it for its film, and a lawn, which has none, not at all.
 const puddles={...groundWater,film:groundWater.film.replace(/sand\*mix\([^)]*\([^)]*\)\)/,all=>`(sand>.004?${all}:0.)`),pool:`(wetFilm>0.?${groundWater.pool}:0.)`};
 /** The material of a tile. Those round the Swedish gate have a shader of their own. */
@@ -1170,7 +1182,7 @@ function*tile(X,Z,high,tex){
  const mat=surfaceOf(tex,gate);
  const wet=yield* withWater(x,z,W),pool=wet?.water;let land=wet?.geo;
  if(!land){
-   land=(flat??=new T.PlaneGeometry(W,W,40,40).rotateX(-Math.PI/2)).clone();
+   land=(flat??=grid()).clone();
    const {position:pos,normal}=land.attributes;
    // A ring of extra samples gives matching normals across shared edges.
    const h=new Float32Array(43*43);
@@ -1268,7 +1280,17 @@ export function ground(scene,compact=false){
  /** He looks into his garages and will be back in a moment: the ground he came from stays, and there only the nearest is painted at once. */
  update.visit=value=>{visiting=value};
  return update;
+ /** What lies wholly behind the haze has one even colour, so nobody sees how wide its triangles are. The 25 m are for the camera behind the car. */
+ function rough(x,z){
+   const end=(scene.fog.far+25)**2;
+   for(const m of tiles.values()){
+     const range=m.geometry.drawRange;if(range.count===Infinity)continue; // with a pond or the ditch: not the common grid
+     const far=Math.max(0,Math.abs(m.position.x-x)-W/2)**2+Math.max(0,Math.abs(m.position.z-z)-W/2)**2>end;
+     range.start=far?FINE:0;range.count=far?ROUGH:FINE;
+   }
+ }
  function update(x,z){
+   if(scene.fog)rough(x,z);
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
    pavement(x,z);water.tick();digAhead(x,z,W);
    banks(x,z);shore(x,z);dam(x,z);

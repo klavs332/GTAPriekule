@@ -95,11 +95,11 @@ export function trimKit(parts,over,body,roofEdge){
   })),mat);
  }
  /** A door mirror: a shell with a curved nose and a flat back that holds the glass, on a black foot. */
- function mirror(mats,shell,[x,y,z],[a,b],sign){
+ function mirror(mats,shell,[x,y,z],[a,b],sign,soft=.61){
   const k=low?16:30,turn=-.16,c=Math.cos(turn),s=Math.sin(turn),sq=(v,e)=>Math.sign(v)*Math.abs(v)**e;
   // u runs outboard. The shell gets slimmer and sweeps back towards its outer end.
   const ring=([d,r])=>Array.from({length:k},(_,i)=>{
-   const t=2*pi*i/k,u=r*sq(Math.cos(t),.60),v=r*sq(Math.sin(t),.62),X=a*u,Y=b*(v*(1-.17*u)+.05*u)*(v<0?.94:1),Z=d+(d<.02?.020*u*u*Math.sign(u)+.010*u:0);
+   const t=2*pi*i/k,u=r*sq(Math.cos(t),soft-.01),v=r*sq(Math.sin(t),soft+.01),X=a*u,Y=b*(v*(1-.17*u)+.05*u)*(v<0?.94:1),Z=d+(d<.02?.020*u*u*Math.sign(u)+.010*u:0);
    return [x*sign+sign*(X*c-Z*s),y+Y,z+X*s+Z*c];
   });
   const rows=low?[[.036,.90],[.040,.99],[.004,.99],[-.034,.80],[-.052,.40],[-.055,0]]:[[.030,.90],[.039,.925],[.041,.97],[.036,1],[.014,1.005],[-.008,.975],[-.028,.88],[-.043,.70],[-.052,.44],[-.055,.2],[-.0555,0]];

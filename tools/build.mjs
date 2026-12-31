@@ -1,3 +1,4 @@
+import {writePage} from './page-package.mjs';
 import {build} from 'esbuild';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
@@ -49,19 +50,17 @@ const data={name:'dati',setup(b){
 })}};
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,plugins:[data],format:'iife',platform:'browser',minify:true,target:'es2020',write:false,legalComments:'inline'});
 const questions=buj();
-for(const name of bujPictures(questions))files.set(name,fs.readFileSync(name));
+for(const name of [...bujPictures(questions),...fs.readdirSync('data/bosi').map(n=>'data/bosi/'+n)])files.set(name,fs.readFileSync(name));
 const loader=await build({entryPoints:['src/loader.js'],define:{START_FACTS:JSON.stringify({...startFacts(),buj:questions})},bundle:true,format:'iife',minify:true,target:'es2020',write:false});
 // Pair each car with its own ambient occlusion, so switching to one
 // model never downloads the shadows of all the others.
 const parts=new Map();
 for(const name of [...files.keys()].sort()){
   const key=name.startsWith('data/cars/')?name.replace('.ao.bin','.bin'):
-    files.get(name).length>150000||isPicture(name)||later(name)&&name.startsWith('data/web/')?name:name.replace(/[^/]+$/,'')+(levelled(name)?'limenis':'');
+    files.get(name).length>150000||isPicture(name)||name.startsWith('data/bosi/')||later(name)&&name.startsWith('data/web/')?name:name.replace(/[^/]+$/,'')+(levelled(name)?'limenis':'');
   parts.set(key,[...parts.get(key)||[],name]);
 }
-// GitHub takes no file over 100 MiB, so what gets smaller lies packed in the page. The server and src/stream.js unpack it.
-// Not with zlib of Node: its bytes differ between versions, and the server must build the very same page.
-const LIMIT=104e6;
+// Compress the standalone copy deterministically across Node versions.
 function packed(bytes){const small=deflateSync(bytes,{level:9});return small.length<bytes.length*.9?Buffer.from(small):null}
 const texts=[...parts.values()].map(names=>{
   if(names.some(n=>later(n)!==later(names[0])))throw Error('Mixed loading stages: '+names);
@@ -85,10 +84,10 @@ const html=read('src/index.html')
 .replace('/*TALL*/',()=>fs.readFileSync('data/loading-tall.webp').toString('base64'))
 .replace('/*WIDE*/',()=>fs.readFileSync('data/loading-wide.webp').toString('base64'))
 .replace('/*SIZE*/',()=>texts.reduce((n,t)=>n+t.text.length,game.length))
-.replace('<!--DATI-->',()=>texts.map(t=>t.open+t.text+'</script>\n').join(''))
 .replace('/*GAME*/',()=>game)
 .replace('<!--THREE-->',()=>'<!-- '+read('node_modules/three/LICENSE')+' -->');
-if(Buffer.byteLength(html)>LIMIT)throw Error('Priekule.html is '+Buffer.byteLength(html)+' bytes, over '+LIMIT+': GitHub would refuse it and no version could be released. Make some data smaller.');
-fs.writeFileSync('Priekule.html.tmp',html);
-fs.renameSync('Priekule.html.tmp','Priekule.html');
-console.log('Priekule.html',Buffer.byteLength(html),'bytes, code',game.length,'and',texts.length,'parts of data');
+const {size,indexSize}=writePage('Priekule.html',html,texts,{
+ release:process.argv.includes('--catalog'),
+ verify:process.argv.includes('--verify-catalog')
+});
+console.log('Priekule.html',size,'bytes, catalog',indexSize,'bytes, code',game.length,'and',texts.length,'parts of data');

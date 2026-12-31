@@ -8,6 +8,7 @@ import {assembly,contactShadow,enamel,lacquer,paintedLabel,plain,plate} from './
 import {detail,coachwork,deckGeometry,deckHeight,roofGrid,shell,wallGeometry} from './bodywork.js';
 
 import {light,ultra} from './device.js';
+import {tachometer} from './specs.js';
 import {golfWheel,golfWheelFinish} from './golf-wheels.js';
 import {castWheels,resurface} from './cast-wheels.js';
 import {simplify,tuckedIn} from './plain-car.js';
@@ -32,10 +33,11 @@ import {buildE39} from './bmw-e39.js';
 import {buildZigulis,zigulisColor} from './zigulis.js';
 import {buildTwingo,twingoColor} from './twingo.js';
 import {buildE36,e36Color} from './e36.js';
+import {buildE46t} from './e46t.js';
 import {buildE90} from './e90.js';
 import {buildM4,m4Color} from './m4.js';
+import {buildM5e60,m5e60Color} from './m5e60.js';
 import {buildG63,g63Color} from './g63.js';
-import {estateBody,estatePart} from './estate.js';
 import {buildE91} from './touring.js';
 import {avus,s4Body,s4Deck,s4Emblem,s4Roof,s4Side,s4Trim,s4Wall} from './audi-s4.js';
 import {a4Body,buildAvant} from './audi-a4.js';
@@ -59,7 +61,7 @@ const pi=Math.PI,clamp=T.MathUtils.clamp;
 const sides=n=>detail.grid<1?Math.max(6,Math.round(n*.3)):n;
 export const garage=[
  {id:'bmw',name:'BMW E46',detail:'Aizmugures piedziņa'},
- {id:'golf',name:'VW Golf 4',detail:'Priekšas piedziņa'},
+ {id:'golf',name:'VW Golf 4 R32',detail:'Hečbeks · 3,2 VR6 benzīns · 241 ZS · 4Motion'},
  {id:'zigulis',name:'VAZ-21011 Žigulis',detail:'Dzeltens sedans · 1,3 l benzīns · 75 ZS · aizmugures piedziņa',color:zigulisColor,plate:'VAZ 2101'},
  {id:'twingo',name:'Renault Twingo',detail:'Zils hečbeks · 1,2 l benzīns · 54 ZS',color:twingoColor,plate:'TWINGO'},
  {id:'golf3',name:'VW Golf 3',detail:'Tirkīzzaļš hečbeks · 1.9 TDI · 90 ZS',color:'#009478',plate:'GOLF 3'},
@@ -76,9 +78,11 @@ export const garage=[
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
  {id:'e90',name:'BMW E90 335d',detail:'Sedans · 3,0 dīzelis ar divām turbīnām · 377 ZS · aizmugures piedziņa',color:'#3a4047',plate:'E90 335D'},
  {id:'m4',name:'BMW M4 F82',detail:'Kupeja · 3,0 l rindas sešnieks ar divām turbīnām · 431 ZS · aizmugures piedziņa',color:m4Color,plate:'BMW M4'},
+ {id:'m5e60',name:'BMW M5 E60',detail:'Sedans · 5,0 l V10 · 507 ZS · aizmugures piedziņa',color:m5e60Color,plate:'BMW M5'},
  {id:'g63',name:'Mercedes-Benz G63 Brabus',detail:'Apvidus auto · 4,0 l V8 ar divām turbīnām · 800 ZS · pilnpiedziņa',color:g63Color,plate:'BRABUS'},
  {id:'xc60',name:'Volvo XC60 D4',detail:'2,0 l dīzelis · priekšpiedziņa'},
  {id:'e91',name:'BMW E91',detail:'Universālis · aizmugures piedziņa',color:'#5d6a72',plate:'E91 320D'},
+ {id:'e91d',name:'BMW E91 330d',detail:'Universālis · 3,0 l rindas sešnieks, dīzelis · 231 ZS · aizmugures piedziņa',color:'#858b97',plate:'E91 330D'},
  {id:'e46t',name:'BMW E46 Touring',detail:'Melns universālis · aizmugures piedziņa',color:'#0b0c0e',plate:'TOURING'},
  {id:'cls500',name:'Mercedes-Benz CLS 500',detail:'C219 · 5,0 l V8 · benzīns'},
  {id:'gc8',name:'Subaru Impreza WRX STI GC8',detail:'2,0 Turbo H4 · 280 ZS · pilnpiedziņa',color:sports.gc8.color,plate:sports.gc8.plate},
@@ -113,7 +117,7 @@ const bmw={
  }
 };
 const golf={
- color:'#acb6c0',plate:'GOLFS',dial:240,axles:[-1.2555,1.2555],radius:.317,arch:.361,track:.75
+ color:'#acb6c0',plate:'GOLFS',dial:300,axles:[-1.2555,1.2555],radius:.317,arch:.361,track:.75
 };
 
 // The maker's badge fills the left half of one small picture, the chrome lettering the right half.
@@ -261,9 +265,8 @@ function*hullOf(kind,spec){
  return made;
 }
 // `touring` is a car from `drawn`: BMW fittings on a body of its own, unless it brings them along.
-// `estate` is the E46 touring: the saloon model with another rear, from estate.js.
 function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
- const touring=drawn[kind],own=kind,estate=kind==='e46t';if(estate)kind='bmw';
+ const touring=drawn[kind],own=kind;
  const e46=kind==='bmw';
  const model=!touring;if(touring)kind='bmw';
  const spec={...touring?touring.spec:kind==='bmw'?bmw:golf,drive:kind==='golf'||touring?.cabin?'front':'rear',revs:touring?.cabin&&own!=='a4'?8000:6000,patrol}; // `patrol`: the Superb with its livery and blue lights
@@ -277,8 +280,9 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  };
  const sport=sports[own],eg=own==='civic',avant=own==='a4'||eg||sport;
  if(eg)spec.revs=10000;
+ if(kind==='golf')spec.revs=tachometer('golf').top;
  const hull=model||avant?null:yield*hullOf(own,spec),body=hull?{...hull.body,spec}:kind==='golf'||avant?null:shell(spec);
- const group=new T.Group();group.name=touring?touring.name:estate?'BMW E46 Touring':kind==='bmw'?'BMW E46':'VW Golf 4';
+ const group=new T.Group();group.name=touring?touring.name:kind==='bmw'?'BMW E46':'VW Golf 4';
  const lights={value:new T.Vector3(.25,0,0)};
  const street=kind==='golf'&&detail.grid===1?{townView:{value:null},useTownView:{value:false}}:null;
  const opaque=(tex,arches)=>coachwork(tex,{shine:spec.shine,arches,lights});
@@ -309,11 +313,11 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   rubber:tucked(noSnow(enamel(0x141516,8,0x111111)),spec,chassis),tread:tucked(noSnow(enamel(0x0b0c0d,6,0x080808)),spec,chassis),dark:noSnow(enamel(0x0b0c0d,6,0x080808)),
   black:noSnow(enamel(kind==='bmw'?0x0b0d13:0x1b1d1f,kind==='bmw'?12:22,kind==='bmw'?0x121212:0x303030)),
   alloy:noSnow(enamel(kind==='bmw'?0x8f9395:0x8b8f91,55,0x9a9a9a)),steel:noSnow(enamel(0x5c6063,30,0x555555)),
-  chrome:noSnow(lacquer(0xcfd5da)),emblem:touring?.emblem?touring.emblem():kind==='bmw'?roundel(spec.badge):vw('GOLF','TDI'),
+  chrome:noSnow(lacquer(0xcfd5da)),emblem:touring?.emblem?touring.emblem():kind==='bmw'?roundel(spec.badge):vw('GOLF','R32'),
   seat:noSnow(enamel(touring?touring.seat:e46?0x28272a:0x2d3034,10,0x1a1a1a)),trim:noSnow(enamel(0x1a1c1f,10,0x151515)),
   barrel:noSnow(enamel(kind==='bmw'?0x25282a:0x4b4e50,14,0x222222)),disc:noSnow(enamel(kind==='bmw'?0x1d1f21:0x2c2f31,16,0x1c1c1c)),
   bolster:noSnow(enamel(touring?touring.bolster:e46?0x212123:0x232629,10,0x151515)),frame:noSnow(lacquer(0x9da5aa)),gloss:noSnow(lacquer(0x070a14)),mirror:noSnow(enamel(0x46525a,70,0x808080)),
-  floor:plain(0x070809),orange:plain(0xe08a20),...(touring||estate)&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
+  floor:plain(0x070809),orange:plain(0xe08a20),...touring&&{rail:noSnow(enamel(0x8d959a,60,0x9a9a9a)),tailstrip:noSnow(enamel(0x8a0d14,40,0x552222))}
  };
  yield;
  if(kind==='golf'){golfFinish(mats,street,lights);yield;golfWheelFinish(mats);yield}
@@ -425,13 +429,12 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
  }
  if(remote)return yield*complete(null);
  const dash=touring?.cabin?yield*touring.cabin(chassis,spec,{paint}):e46?yield*e46Interior(chassis,spec,{kind,paint}):
-  yield*vwDash(chassis,spec,{paint});
+  yield*vwDash(chassis,spec,{paint,revs:spec.revs,redline:tachometer('golf').red});
  return yield*complete(dash);
  function*complete(dash){
  const lod=detail.grid<1?1:0;
  const finished=kind==='golf'?{model:yield*golfPanels({chassis,cabin,lod,mats}),mats,street}:
-  model&&(yield*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked:m=>tucked(m,spec,chassis),change:estate?estatePart:null,longer:estate?.058:0}));
- if(estate)yield*estateBody({outside,cabin,mats:finished.mats,extra:mats,lights,fine:detail.grid===1});
+  model&&(yield*importedBody(kind,{spec,group,chassis,cabin,lights,lod,noSnow,tucked:m=>tucked(m,spec,chassis)}));
  const wheels=finished?.wheels??[];
  yield;
  if(!finished?.wheels)for(const s of [-1,1])for(const z of spec.axles)wheels.push(yield*wheelAt(group,kind,s,z,spec,mats,touring?.wheel));
@@ -445,7 +448,7 @@ function*build(kind,remote=false,{color,plate:number,kit,patrol=false}={}){
   return best?[best]:[];
  }));
  group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});yield;
- return yield*finishCar({kind:own,low:lod,group,chassis,cabin,dash,wheels,lights,spec,rearView:eg?2.07:touring||estate?2.45:kind==='bmw'?2.42:2.09,illuminate,paint:avant?paint.color:finished?.mats?.paint.color,street:finished?.street??street});
+ return yield*finishCar({kind:own,low:lod,group,chassis,cabin,dash,wheels,lights,spec,rearView:eg?2.07:touring?2.45:kind==='bmw'?2.42:2.09,illuminate,paint:avant?paint.color:finished?.mats?.paint.color,street:finished?.street??street});
  }
 }
 
@@ -504,8 +507,8 @@ function*finishCar({kind,low,group,chassis,cabin,dash,wheels,lights,illuminate,s
   for(const wheel of wheels){
    wheel.pivot.visible=!cockpitMode;
    if(wheel.front)wheel.pivot.rotation.y=-steering;
-   // Opposite signs mean the handbrake is holding the rear wheels.
-   const turned=wheelspin*speed<0?!wheel.front:wheel.front===(spec.drive==='front');
+   // Opposite signs mean the handbrake is holding the rear wheels, unless they turn faster than the car goes: a burnout that rolls back.
+   const turned=wheelspin*speed<0&&Math.abs(wheelspin)<=Math.abs(speed)+.01?!wheel.front:wheel.front===(spec.drive==='front');
    const v=speed+(turned?wheelspin:otherSpin);
    if(wheel.front)ahead=v;else behind=v;
    wheel.rolling.rotation.x=(wheel.rolling.rotation.x-v*dt/spec.radius)%(pi*2);
@@ -558,15 +561,18 @@ const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  golf3:options=>buildGolf3({...options,emblem:vw('GOLF','TDI'),medal}),
  golf3t:options=>buildTurquoise({...options,emblem:vw('Golf'),medal}),
  e91:options=>buildE91({...options,emblem:roundel('320d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
+ e91d:options=>buildE91({...options,pfl:true,emblem:roundel('330d'),medal,wheelAt:(parent,side,z,spec,mats)=>wheelAt(parent,'e91',side,z,spec,mats,touringWheel)}),
  passat:options=>buildPassat({...options,emblem:vw('PASSAT','1.8T'),medal}),
  b6:options=>buildB6({...options,emblem:vw('TDI'),medal}),
  e90:options=>buildE90({...options,emblem:roundel('335d'),medal}),
  m4:options=>buildM4({...options,emblem:roundel('M4'),medal}),
+ m5e60:options=>buildM5e60({...options,emblem:roundel('M5'),medal}),
  g63:buildG63,
+ e46t:options=>buildE46t({...options,emblem:roundel('330d'),medal}),
  e36:options=>buildE36({...options,emblem:roundel('328i'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
-function*finishWhole(kind,remote,phone,color,number){
- const car=yield*whole[kind]({remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
+function*finishWhole(kind,remote,phone,color,number,kit){
+ const car=yield*whole[kind]({kit,remote,phone,low:detail.grid<1,color:new T.Color(color).getHex(),number,tucked});
  const tyres=new Set(kind==='e39'?car.wheels.flatMap(w=>w.rolling.children[0].children.filter(o=>o.name==='E39 tyre')):car.wheels.map(w=>w.rolling.children[0]));
  car.group.traverse(o=>{if(o.isMesh)o.castShadow=o.userData.moves=!!o.userData.hull||tyres.has(o)});
  yield;return yield*finishCar({...car,kind,low:detail.grid<1});
@@ -586,8 +592,8 @@ function*finishWhole(kind,remote,phone,color,number){
 export const makeCar=(kind,options)=>atOnce(carSteps(kind,options));
 /** The same car a small step at a time: a generator, see steps.js. */
 export function*carSteps(kind='bmw',options={}){
- if(kind==='vespa'){
-  const car=yield*buildVespa(!!options.remote||light);
+ if(kind==='vespa'||kind==='vespa70'){
+  const car=yield*buildVespa(!!options.remote||light,kind==='vespa70');
   return {...car,rust:{value:0},neon(){},dispose(){disposeCar(car.group)}};
  }
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
@@ -611,8 +617,8 @@ export function*carSteps(kind='bmw',options={}){
 function*assemble(kind='bmw',{remote=false,phone=light,color=garage.find(g=>g.id===kind)?.color,plate=garage.find(g=>g.id===kind)?.plate,kit,patrol}={}){
  if(models[kind])return yield*finishCar({...yield*fitVehicle(kind,remote,phone,color,plate),kind,low:remote||phone});
  if(kind==='getz')return yield*finishCar({...yield*buildGetz(remote,phone,color),kind}); // only in the story, never in the garage
- const level=remote&&(color!=null&&!whole[kind]||drawn[kind]||kind==='e46t')&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1};
- const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate):build(kind,remote,{color,plate,kit,patrol});
+ const level=remote&&(color!=null&&!whole[kind]||drawn[kind])&&!phone?{grid:.6,art:.5}:remote?{grid:.4,art:.25}:phone?{grid:.5,art:.5}:{grid:1,art:1};
+ const steps=whole[kind]?finishWhole(kind,remote,phone,color,plate,kit):build(kind,remote,{color,plate,kit,patrol});
  // Between two steps something else may be built, in full detail.
  for(;;){
   let step;Object.assign(detail,level);

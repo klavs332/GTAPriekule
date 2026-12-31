@@ -1,6 +1,8 @@
 import {bmw} from './spec-bmw.js';
-import {golf} from './spec-golf.js';
+import {golf as tdi} from './spec-golf.js';
+import {r32 as golf} from './spec-r32.js';
 import {e90 as saloon} from './spec-e90.js';
+import {e91d as estate} from './spec-e91d.js';
 import {getz} from './spec-getz.js';
 import {audi80} from './spec-audi80.js';
 import {passat} from './spec-passat.js';
@@ -9,6 +11,7 @@ import {s4} from './spec-s4.js';
 import {tt} from './spec-tt.js';
 import {a4} from './spec-a4.js';
 import {m4} from './spec-m4.js';
+import {m5e60} from './spec-m5e60.js';
 import {e36} from './spec-e36.js';
 import {g63} from './spec-g63.js';
 import {superb} from './spec-superb.js';
@@ -24,8 +27,8 @@ const voice=(sound,own,loud)=>{
 // Wheel radii, tracks and wheelbases match the supplied geometry in vehicles.mjs.
 // Volvo XC60 D4 Drive-E, 133 kW, front-wheel drive, eight-speed automatic.
 const xc60={
- ...golf,id:'xc60',
- engine:{...golf.engine,displacement:1.969,idle:800,fuel:'diesel',
+ ...tdi,id:'xc60',
+ engine:{...tdi.engine,displacement:1.969,idle:800,fuel:'diesel',
   torque:[[700,118],[1000,196],[1300,295],[1500,358],[1750,400],[2500,400],[3000,382],[3500,350],[4000,318],[4300,288],[4700,220],[5100,105]],
   boost:[[800,.08],[1300,.54],[1750,1.35],[3200,1.4],[4400,1.12],[5000,.8]],
   spool:[[800,.9],[1400,.45],[1900,.24],[3500,.13]],breathe:.54,
@@ -34,13 +37,13 @@ const xc60={
   time:.14,bite:.06,early:1800,lug:1150,kick:3300,open:.28},
  mass:{kg:1810,length:2.774,a:1.165,b:1.609,height:.65,track:1.616,yaw:3460},
  wheel:{radius:.37,inertia:1.66},
- tyre:{...golf.tyre,grip:1.01,front:.158,rear:.139,relax:.39},
- steering:{...golf.steering,quick:8.1,torqueSteer:.01,steady:.43},
+ tyre:{...tdi.tyre,grip:1.01,front:.158,rear:.139,relax:.39},
+ steering:{...tdi.steering,quick:8.1,torqueSteer:.01,steady:.43},
  brakes:{force:22100,front:.69,hand:7200},
  suspension:{roll:.010,pitch:.0058,hz:1.57,damp:.42,delay:.095,frontRoll:.55},
  aero:{area:.91,roll:.012,soil:.049},
  // Drive-E: common rail with soft pilot injection, well wrapped, a longer pipe.
- sound:voice(golf.sound,{rest:1,exhaust:.5,dark:3400,pipe:{length:4.4},clatter:{level:1.9,pilot:.6}},{pipe:{length:4.4,dull:2100},clatter:{level:2.35,pilot:.6}})
+ sound:voice(tdi.sound,{rest:1,exhaust:.5,dark:3400,pipe:{length:4.4},clatter:{level:1.9,pilot:.6}},{pipe:{length:4.4,dull:2100},clatter:{level:2.35,pilot:.6}})
 };
 
 // C219 CLS 500, M113 4966 cm³, 225 kW, 7G-Tronic. No turbo or diesel clatter.
@@ -131,21 +134,21 @@ const e39={
 
 // T5 2.0 TDI, 103 kW. The load puts more weight on the rear axle, high up.
 const t5={
- ...golf,id:'t5',
- engine:{...golf.engine,displacement:1.968,idle:830,fuel:'diesel',
-  limiter:{...golf.engine.limiter,cut:4450},
+ ...tdi,id:'t5',
+ engine:{...tdi.engine,displacement:1.968,idle:830,fuel:'diesel',
+  limiter:{...tdi.engine.limiter,cut:4450},
   torque:[[700,116],[1000,166],[1300,238],[1500,300],[1750,340],[2500,340],[3000,320],[3500,281],[3900,247],[4200,214],[4450,174],[4800,87]],
   friction:[20,15],inertia:.2,clutch:475,pullAway:241,launch:[1450,2150]},
- gearbox:{...golf.gearbox,ratios:[3.92,2.05,1.37,.98,.76,.63],reverse:3.68,final:4.24,time:.26,open:.46},
+ gearbox:{...tdi.gearbox,ratios:[3.92,2.05,1.37,.98,.76,.63],reverse:3.68,final:4.24,time:.26,open:.46},
  mass:{kg:2850,length:3.7,a:1.89,b:1.81,height:.86,track:1.632,yaw:7600},
  wheel:{radius:.337,inertia:1.55},
- tyre:{...golf.tyre,grip:.94,front:.17,rear:.144,relax:.49},
- steering:{...golf.steering,quick:6.9,torqueSteer:.013,steady:.53},
+ tyre:{...tdi.tyre,grip:.94,front:.17,rear:.144,relax:.49},
+ steering:{...tdi.steering,quick:6.9,torqueSteer:.013,steady:.53},
  brakes:{force:32100,front:.63,hand:10400},
  suspension:{roll:.0125,pitch:.0064,hz:1.43,damp:.38,delay:.12,frontRoll:.55},
  aero:{area:1.54,roll:.014,soil:.061},
  // A van: a long pipe under the bed and more of the engine in the cab.
- sound:voice(golf.sound,{rest:1,exhaust:.58,dark:3300,pipe:{length:5.2,dull:750},formants:[[150,1.5,.6],[340,1.9,1.1],[820,2.2,1.1],[1500,2.6,.8],[2400,3,.45]]},{pipe:{length:5.2,dull:2000},uneven:{force:[1,.84,.9,.76]}})
+ sound:voice(tdi.sound,{rest:1,exhaust:.58,dark:3300,pipe:{length:5.2,dull:750},formants:[[150,1.5,.6],[340,1.9,1.1],[820,2.2,1.1],[1500,2.6,.8],[2400,3,.45]]},{pipe:{length:5.2,dull:2000},uneven:{force:[1,.84,.9,.76]}})
 };
 
 // The two tourings on the E46's running gear. E91 320d: a heavier body and a longer wheelbase.
@@ -162,39 +165,43 @@ const e91={
   {level:.36,dark:3600,rasp:.55,pulse:{fall:[50,78],rise:[11,6]},uneven:{force:[1,.92,.97,.89],cycle:.06},pipe:{length:4.7,dull:1400,turbo:2300,lowcut:55,steepen:.8},
   formants:[[72,1.3,1.4],[140,1.5,1.5],[270,1.6,1.6],[540,1.9,2],[980,2,1.1],[1800,2.4,.5]],clatter:{level:2.7},turbo:{level:.13}})
 };
+// The 330d of the same estate, see spec-e91d.js. It hums like the other sixes, darker than the E46 behind a longer
+// pipe with a particle filter, with finer injection and one big turbo that can be heard to wake.
+const e91d={...estate,sound:voice(bmw.sound,{level:.47,exhaust:.64,dark:2600,rasp:.55,pipe:{length:4.7,dull:620},clatter:{level:1.7,pilot:.75,edge:.13},turbo:{full:1.5,hz:[760,2900],level:.115,air:.42,tone:.2}},
+ {pipe:{length:4.7},clatter:{level:2.2},turbo:{full:1.5,hz:[760,2900],level:.16}})};
 // Tomass has the E46 as an estate: a heavier tail, the same engine.
 const e46t={...bmw,id:'e46t',mass:{...bmw.mass,kg:1600,a:1.40,b:1.325,yaw:2880}};
 
 // Bora 1.9 TDI: the Golf's running gear under a saloon, about 130 PS from the factory. Lowered
 // some 5 cm on shorter, stiffer springs, so it leans and dives less; the boot puts more weight behind.
 const bora={
- ...golf,id:'bora',engine:{...golf.engine,torque:golf.engine.torque.map(([n,v])=>[n,v*.87])},
- mass:{...golf.mass,kg:1330,length:2.558,a:1.06,b:1.498,height:.50,track:1.504,yaw:2050},
+ ...tdi,id:'bora',engine:{...tdi.engine,torque:tdi.engine.torque.map(([n,v])=>[n,v*.87])},
+ mass:{...tdi.mass,kg:1330,length:2.558,a:1.06,b:1.498,height:.50,track:1.504,yaw:2050},
  wheel:{radius:.305,inertia:.95},
  suspension:{roll:.0066,pitch:.0040,hz:1.95,damp:.42,delay:.07,frontRoll:.52},
- aero:{...golf.aero,area:.63}
+ aero:{...tdi.aero,area:.63}
 };
 
 // Golf 3 1.9 TDI from the factory, 66 kW and 202 Nm: a small turbo that wakes late, a light body
 // with the driver aboard, soft tired springs and narrow 185/60 R14 tyres.
 const golf3={
- ...golf,id:'golf3',
- engine:{...golf.engine,idle:880,limiter:{...golf.engine.limiter,cut:4700},
+ ...tdi,id:'golf3',
+ engine:{...tdi.engine,idle:880,limiter:{...tdi.engine.limiter,cut:4700},
   torque:[[700,68],[1000,96],[1300,134],[1600,176],[1900,202],[2400,202],[2900,193],[3400,179],[4000,158],[4200,148],[4500,126],[4700,108],[5000,52],[5300,20]],
   boost:[[800,.04],[1300,.24],[1700,.62],[2000,.85],[3500,.86],[4300,.7],[5000,.5]],
   spool:[[900,1.4],[1500,.7],[2000,.34],[3000,.18],[4500,.15]],breathe:.58,
   friction:[17,13],clutch:300,pullAway:128,launch:[1500,2200]},
- gearbox:{...golf.gearbox,ratios:[3.78,2.12,1.36,.97,.76],reverse:3.6,final:3.24,time:.24,open:.45},
+ gearbox:{...tdi.gearbox,ratios:[3.78,2.12,1.36,.97,.76],reverse:3.6,final:3.24,time:.24,open:.45},
  mass:{kg:1190,length:2.475,a:.955,b:1.52,height:.54,track:1.464,yaw:1640},
  wheel:{radius:.289,inertia:.78},
- tyre:{...golf.tyre,grip:.93,front:.165,rear:.142,relax:.38},
- steering:{...golf.steering,quick:8.4,torqueSteer:.010,steady:.30},
+ tyre:{...tdi.tyre,grip:.93,front:.165,rear:.142,relax:.38},
+ steering:{...tdi.steering,quick:8.4,torqueSteer:.010,steady:.30},
  brakes:{force:12700,front:.72,hand:4500},
  suspension:{roll:.0122,pitch:.0064,hz:1.42,damp:.30,delay:.105,frontRoll:.53},
  aero:{area:.72,roll:.0125,soil:.055},
  // The older pump-injected engine, one spring in the nozzle: a harder knock, more of the valve gear and less turbo.
  // Less wrapping round it, and a small, thin-walled silencer. At idle it is held back more than the Golf 4 (`rest`).
- sound:voice(golf.sound,{level:.49,rest:.28,exhaust:.66,even:.30,body:.86,pipe:{length:3.5,dull:820},uneven:{force:[1,.82,.93,.76],cycle:.12},
+ sound:voice(tdi.sound,{level:.49,rest:.28,exhaust:.66,even:.30,body:.86,pipe:{length:3.5,dull:820},uneven:{force:[1,.82,.93,.76],cycle:.12},
   clatter:{level:3.4,pilot:.18,mech:1.2,light:.92,idle:1.35,edge:.10},turbo:{full:.86,hz:[800,2900],level:.05}},
   {pipe:{length:3.5},clatter:{level:4,pilot:.18,mech:1.35},turbo:{level:.1}})
 };
@@ -212,16 +219,17 @@ import {civic} from './spec-civic.js';
 import {gc8,gsx,c5} from './spec-sports.js';
 import {zigulis} from './spec-zigulis.js';
 import {twingo} from './spec-twingo.js';
-export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,g63,golf3,golf3t,zigulis,twingo,getz};
+export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e91d,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,m5e60,g63,golf3,golf3t,zigulis,twingo,getz};
 
 // Free-roam loans stay outside the car collection and race balance.
 import {vespa} from './spec-vespa.js';
+import {vespa70} from './spec-vespa70.js';
 import {fabia} from './spec-fabia.js';
-export const loanVehicles={vespa:'Vespa',fabia:'Škoda Fabia'};
-export const roadSpecs={...specs,vespa,fabia};
+export const loanVehicles={vespa:'Vespa',vespa70:'Vespa 70cc',fabia:'Škoda Fabia'};
+export const roadSpecs={...specs,vespa,vespa70,fabia};
 
 /** The rev counter's end and where its red begins, in the cabin and on the screen. */
 export function tachometer(kind){
  const {fuel,limiter}=roadSpecs[kind].engine;
- return {top:kind==='civic'?10000:fuel==='petrol'?8000:6000,red:limiter.cut};
+ return {top:kind==='vespa70'?16000:kind==='civic'?10000:kind==='m5e60'?9000:fuel==='petrol'?8000:6000,red:limiter.cut};
 }

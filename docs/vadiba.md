@@ -20,7 +20,7 @@
 
 Spēlē pārlūkā vai atver spēli no ikonas. Lai pievienotu ikonu, sākuma lapā izvēlies **Opcijas → Spēle** vai pauzē **Opcijas → Spēle → Instalēt spēli**. Ja pārlūks neatpazīst instalēto spēli, spied **Man jau ir ikona**.
 
-Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Sākt spēli**, **Turpināt** vai **Enter** sāk braukt. **Konts** un **Saglabātās spēles** ir augšā pa labi, istabas ir zem **Opcijas → Istabas**. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
+Sākuma lapā var ierakstīt vārdu, izvēlēties laiku, saglabāto spēli, istabu, grafiku, skaņu, grūtību un kontu. **Sākt spēli**, **Turpināt** vai **Enter** sāk braukt. **Konts** un **Saglabātās spēles** ir augšā pa labi, istabas ir aiz pogas **Spēlēt kopā**, arī zem **Opcijas**. Taustiņus, pults pogas un USB stūri maina tikai spēlē.
 
 Sāc Vaiņodes ielā pie Zviedru vārtiem. Pauzē (**Esc**, telefonā poga augšā pa labi) ir viss vienuviet: melnais saraksts, garāža, karte, stāsts, kopīga spēle, kamera un skaņa. Fonā redzams tavs auto.
 
@@ -32,16 +32,16 @@ Melnajā sarakstā izvēlies bosu, un atveras viņa ekrāns: balva, izaicinājum
 
 Pils tornītis pie apļa sabrūk, ja tajā taisni iebrauc ar vismaz 30 km/h (`src/tower-fall.js`). Drupas paliek, un auto tās var izstumt. Ar **B** vai pauzē ar **Atjaunot ceļmalas objektus** tas atkal stāv.
 
-Virs 70 km/h ceļmalas pamazām izplūst, bet skata centrs, auto un rādītāji paliek asi. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Spied **Esc** vai **P** un sadaļā **Opcijas** → **Grafika** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums ir izslēgts. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
+Līdz 70 km/h attēls ir ass, no turienes apkārtne pamazām izplūst, pilnā stiprumā no 230 km/h (Ultra arī tālās mājas un koki, vismaz uz pusi no tuvajiem), bet skata centrs, auto un rādītāji paliek asi. Pats auto nekad neizplūst. Palielinoties ātrumam, nedaudz paplašinās arī redzeslauks. Kad auto ar gāzi tiešām paātrinās, tas aizskrien no kameras: kamera mīksti atpaliek līdz 20 % tālāk un, kad rāviens beidzas, pati panāk (`TRAIL` failā `src/speed-view.js`, izmērīts no “Most Wanted” draga). Skats tad paplašinās vēl līdz 1,5° (salonā, kur kamera neatpaliek, 2,5°). Jo spēcīgāks rāviens, jo vairāk (`PUSH` turpat). No 80 km/h aiz auto redz gaisa plūsmu: dažas taisnas, tikko redzamas līnijas, kas izskrien no auto apakšas un paliek zemu virs ceļa (`src/airflow.js`). No jumta un sāniem to nav. Jo ātrāk brauc, jo ātrāk tās skrien. Pilnā stiprumā tie ir ap 170 km/h (`WIND` failā `src/speed-view.js`), salonā to nav. Spied **Esc** vai **P** un sadaļā **Opcijas** → **Grafika** ar slīdni **Kustības izplūdums** izvēlies efekta stiprumu. Pie **0 %** izplūdums un gaisa plūsma ir izslēgti. Pārlūks saglabā izvēli nākamajam braucienam. Ja ierīcē ir ieslēgta kustību samazināšana, sākotnēji izplūdums ir izslēgts un ātrums nemaina redzeslauku.
 
 Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, uzspied uz taustiņa un nospied jaunu. Katrai darbībai var būt divi. Ar **←** un **→** pārslēdzies starp abām vietām vienā rindā, ar **↑** un **↓** pārej uz citu darbību. Tas darbojas arī pults pogu sarakstā. Ja jaunais jau ir aizņemts, abas darbības samainās ar taustiņiem. Izvēle paliek pārlūkā un ir kopīga visām saglabātajām spēlēm. **Esc**, **Enter**, **Tab**, **Ctrl**, **Alt**, **F5**, **F11** un **F12** mainīt nevar, un izvēlnēs bultiņas un **W A S D** vienmēr pārvieto. Darbību sarakstu un parastos taustiņus nosaka `src/key-binds.js`, rāda `src/key-setup.js`. Tabulā ir parastie taustiņi.
 
 | Taustiņš | Darbība |
 | --- | --- |
 | W vai ↑ | Gāze |
-| S vai ↓ | Bremzes, pēc apstāšanās atpakaļgaita |
+| S vai ↓ | Bremzes, pēc apstāšanās atpakaļgaita. Kopā ar gāzi stāvot aizmugures piedziņai ir burnout |
 | A un D vai ← un → | Stūrēšana |
-| Atstarpe | Rokasbremze |
+| Atstarpe | Rokasbremze. Kopā ar gāzi stāvot priekšpiedziņai un pilnpiedziņai ir burnout |
 | E | Apstājies pie Brāļu kapiem, lai uzpīpētu, vai sacīkšu aplī, pie darbnīcas, angāra, auto plača vai degvielas uzpildes stacijas. Telefonā pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turēt rokasbremzi. |
 | C | Skats aiz auto, salonā vai no augšas |
 | G | Ieslēgt vai izslēgt ABS |

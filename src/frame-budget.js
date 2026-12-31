@@ -46,7 +46,8 @@ export function frameBudget(rate){
 
 // At most one asynchronous timer query. Never wait for the GPU or open a
 // second timer while the performance journal is recording the whole frame.
-export function gpuSample(gl){
+// `rest` is how many frames go without one after each.
+export function gpuSample(gl,rest=4){
  const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
  if(!ext)return null;
  const query=gl.createQuery();
@@ -69,7 +70,27 @@ export function gpuSample(gl){
   end(){
    if(!active)return;
    gl.endQuery(ext.TIME_ELAPSED_EXT);
-   active=false;pending=true;discard=false;age=0;skip=4;
+   active=false;pending=true;discard=false;age=0;skip=rest;
   }
+ };
+}
+
+/**
+ * Chrome on Android has no such timer. There a fence behind every `rest`th frame tells how long the card went on after the game had sent all of it.
+ * It is asked between the frames only, so the answer lies between the last time it was still at work and the first time it was done: tell() gets the middle.
+ */
+export function gpuFence(gl,tell,rest=240){
+ let skip=rest,waiting=false;
+ return ()=>{
+  if(waiting||skip-->0)return;
+  const done=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);skip=rest;if(!done)return;
+  gl.flush();waiting=true;
+  const from=performance.now();let busy=from;
+  const ask=()=>{
+   const now=performance.now(),ready=gl.getSyncParameter(done,gl.SYNC_STATUS)===gl.SIGNALED;
+   if(!ready&&now-from<500&&!gl.isContextLost()){busy=now;setTimeout(ask,1);return}
+   gl.deleteSync(done);waiting=false;if(ready)tell((busy+now)/2-from);
+  };
+  setTimeout(ask,1);
  };
 }

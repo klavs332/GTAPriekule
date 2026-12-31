@@ -4,6 +4,7 @@
 // Farther away the shapes of the other cars in the yards stand in for them. The stripped saloon
 // behind the house uses their panels but has its own visibility range, even on a phone.
 import * as T from 'three';
+import {available} from './car-assets.js';
 import {carSteps} from './cars.js';
 import {gradual,left} from './steps.js';
 import {strippedE46} from './e46-shell.js';
@@ -36,10 +37,11 @@ function parked({x,z,dir,...c},front,rear){
 }
 // The card of a cheap phone stops for each of their sixteen shaders just as one drives past. So there they have those that all other cars share, see plain-car.js.
 const plain=poor&&touch;
-const middle=e46Cars[1],SEEN=pick(110,150,200),NEAR=poor?16:pick(26,45,60,80),FINE=pick(8,14,18,26),AHEAD=45; // metres; AHEAD of being seen they are built
+const middle=e46Cars[1],SEEN=pick(110,150,200),NEAR=poor?16:pick(26,45,60,80),FINE=pick(8,14,18,26),AHEAD=45,EARLY=150; // metres before they are seen: from EARLY on they are built a little in every frame, and AHEAD of it with all the time there is for such work
 
-/** One geometry of many: [[geometry,matrix,colour]]. Missing attributes become zero, as cars.js expects of them. */
-function join(parts){
+/** One geometry of many, some points at a step: [[geometry,matrix,colour]]. Missing attributes become zero, as cars.js expects of them. */
+const SOME=600;
+function*join(parts){
  let n=0,m=0;for(const [g] of parts){n+=g.attributes.position.count;m+=(g.index||g.attributes.position).count}
  const some=name=>parts.some(([g])=>g.attributes[name]),tinted=parts.some(p=>p[2]);
  const pos=new Float32Array(n*3),nor=new Int16Array(n*3),uv=some('uv')&&new Float32Array(n*2),cavity=some('cavity')&&new Uint8Array(n),rgb=tinted&&new Float32Array(n*3);
@@ -47,6 +49,7 @@ function join(parts){
  for(const [g,matrix,colour] of parts){
   const {position:p,normal:q,uv:t,cavity:c}=g.attributes;turn.getNormalMatrix(matrix);
   for(let i=0;i<p.count;i++){
+   if((o+i)%SOME===SOME-1)yield;
    v.fromBufferAttribute(p,i).applyMatrix4(matrix).toArray(pos,(o+i)*3);
    v.fromBufferAttribute(q,i).applyMatrix3(turn).normalize();for(let j=0;j<3;j++)nor[(o+i)*3+j]=Math.round(v.getComponent(j)*32767);
    if(uv&&t){uv[(o+i)*2]=t.getX(i);uv[(o+i)*2+1]=t.getY(i)}
@@ -109,7 +112,7 @@ function*pieces(kind,color){
  yield;walk(group);
  // Wheels that turn in are cut off where the wing begins. These stand straight: every place counts as the middle of the car.
  chassis.matrixWorld.makeScale(1e6,1e6,1e6);for(const {material:m} of rolling)m.userData.follow?.();
- const body=[];for(const [material,{parts,order,shadow}] of bins){yield;body.push({geometry:join(parts),material,order,shadow})}
+ const body=[];for(const [material,{parts,order,shadow}] of bins){yield;body.push({geometry:yield*join(parts),material,order,shadow})}
  // Snow lies on a car that has stood overnight.
  if(winter)for(const {material:m} of body)if(m.name==='paint'||m.name==='black')snowed(m);
  return {body,rolling};
@@ -157,18 +160,27 @@ export function yardE46(scene,prepare=()=>()=>true){
   for(const c of e46Cars){yield;const {group,small:s}=assemble(c,made[c.kind]);near.add(group);small.push(...s)}
   yield;
   const {geometry,material}=made.bmw.body.find(p=>p.material.name==='paint');
-  shell=yield*strippedE46(geometry,repaint(material,donor.color));
+  shell=yield*strippedE46(geometry,repaint(material,donor.color));yield;
   shell.matrix.copy(stand(donor));shell.matrixAutoUpdate=false;yard.add(shell);
   yard.updateMatrixWorld(true);made.bmw=made.e46t=null;
  }());
+ // The Touring may still be downloading. Keep the distant cars until both models are usable.
+ // A generator that threw also reports done on its next call. Never publish that partial yard.
+ let failed=false;
+ function advance(ms){
+  if(built||failed||!available('bmw',true)||!available('e46t',true))return false;
+  try{built=work.work(ms)&&!!shell}
+  catch(error){failed=true;console.error('Baznīcas 16',error);return false}
+  return true;
+ }
  const enter=()=>{scene.add(yard);there=true};
- function build(){
-  if(!built){built=work.work(left());return}
+ function build(d){
+  if(!built){advance(d<NEAR+AHEAD?left():Math.min(1,left()));return}
   ready??=prepare(yard);if(ready())enter();
  }
  function update(x,z){
   const d=Math.hypot(middle.x-x,middle.z-z);
-  if(!there&&d<NEAR+AHEAD)build();
+  if(!there&&d<NEAR+EARLY)build(d);
   near.visible=there&&d<NEAR;
   if(there)shell.visible=Math.hypot(donor.x-x,donor.z-z)<NEAR+20;
   far.forEach((m,i)=>{m.visible=d<SEEN&&!near.visible;m.geometry=homeCar(i+1,d>COARSE+10?2:true)});
@@ -176,9 +188,16 @@ export function yardE46(scene,prepare=()=>()=>true){
  }
  update.finish=(x,z)=>{
   if(there||Math.hypot(middle.x-x,middle.z-z)>=NEAR+AHEAD)return;
-  built=work.work(Infinity);enter();
+  advance(Infinity);if(built)enter();
  };
- /** Builds them before anybody is near, some milliseconds at each step. Returns the group, so that its shaders can be made as well. */
- update.early=function*(){while(!built){built=work.work(8);yield}return yard};
+ /**
+  * Builds them before anybody is near, some milliseconds at each step, `true` while the server still sends their models: on the start page
+  * nobody else has asked for these yet. Returns the group, so that its shaders can be made as well, or nothing if they do not come.
+  */
+ update.early=function*(){
+  const from=performance.now();
+  while(!built)if(advance(8))yield;else if(failed||performance.now()-from>10000)return null;else yield true;
+  return yard;
+ };
  return update;
 }

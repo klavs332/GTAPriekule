@@ -130,12 +130,12 @@ export function wheel({list=pads,saved=null,save=()=>{}}={}){
    const g=gears.find(g=>value(g));return !g?0:g==='r'?-1:Number(g[1]);
   },
   /** A separate handbrake works alongside keys or a gamepad without taking over steering. */
-  drive(speed,manual,other=null){
+  drive(speed,manual,other=null,burns=false){
    if(task||!devices.length)return other;
    const hand=value('hand')>.3;
    if(!on)return hand&&other?{...other,hand:true}:other;
    const turn=value('steer')||0;
-   return {...pedals(value('gas')||0,value('brake')||0,speed,manual),left:turn<0?-turn:0,right:turn>0?turn:0,
+   return {...pedals(value('gas')||0,value('brake')||0,speed,manual,burns),left:turn<0?-turn:0,right:turn>0?turn:0,
     ...(map.steer?{wheel:turn}:{}),clutch:value('clutch')||0,hand:hand||!!other?.hand};
   }
  };

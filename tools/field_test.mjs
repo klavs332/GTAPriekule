@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
-const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from './rating.js';export {field,fit,FAIR,TWIN,driveOf} from './field.js';export {specs} from './specs.js';export {tuned,fits,parts,peak} from './tuning.js';
+const out=await build({stdin:{resolveDir:'src',contents:`export {rating} from './rating.js';export {field,fit,rubber,FAIR,TWIN,driveOf} from './field.js';export {specs} from './specs.js';export {tuned,fits,parts,peak} from './tuning.js';
  export {lineup,drawn,rivals,race,rivalSpec,powerOf} from './rivals.js';export {events,typeName} from './career.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {rating,field,fit,FAIR,TWIN,driveOf,specs,tuned,fits,parts,peak,lineup,drawn,rivals,race,rivalSpec,powerOf,events,typeName}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {rating,field,fit,rubber,FAIR,TWIN,driveOf,specs,tuned,fits,parts,peak,lineup,drawn,rivals,race,rivalSpec,powerOf,events,typeName}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const mild={turbo:true,sprauslas:true,ecu:10},wild={hibrids:true,lielsprauslas:true,stage2:40,amortizatori:true};
 const full=t=>!!t.stage2;
-const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'&&e.type!=='ielas'&&e.id!=='gramzda'),cars=['zigulis','twingo','gc8','gsx','c5','civic','golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e46t','bmw','s4','a4','tt','cls500','e36','e39','e90','m4','g63'];
+const ordinary=events.filter(e=>!e.boss&&e.id!=='ligo'&&e.type!=='ielas'&&e.id!=='gramzda'),cars=['zigulis','twingo','gc8','gsx','c5','civic','golf3','golf3t','bora','b6','xc60','audi80','passat','golf','e91','e91d','e46t','bmw','s4','a4','tt','cls500','e36','e39','e90','m4','m5e60','g63'];
 
 test('The rating follows what is done to a car: power, tyres and less weight make it quicker',()=>{
  for(const kind of cars)for(const drag of [false,true]){
@@ -18,30 +18,29 @@ test('The rating follows what is done to a car: power, tyres and less weight mak
  assert.ok(rating(specs.s4,{snow:true})<rating(specs.bmw,{snow:true})*.95,'four driven wheels on snow');
  assert.equal(rating(tuned(specs.golf3,{})),rating(tuned(specs.golf3t,{})),'the same car');
 });
-test('In every ordinary race every stranger comes in a car as quick as the player\'s, with parts that fit it',()=>{
+test('In every ordinary race every stranger comes in a car at most 5 % slower than the player\'s and never quicker, with parts that fit it',()=>{
  for(const {id,type} of ordinary)for(const kind of cars)for(const t of [{},mild,wild])for(const snow of [false,true]){
-  const tune=Object.fromEntries(Object.entries(t).filter(([p])=>!(p in parts)||fits(kind,p)));if(tune.stage2&&fits(kind,'kompresors'))tune.kompresors=true;
+  const tune=Object.fromEntries(Object.entries(t).filter(([p])=>!(p in parts)||fits(kind,p)));for(const p of ['kompresors','sadale'])if(tune.stage2&&!tune.hibrids&&fits(kind,p))tune[p]=true;
   const drag=type==='drags',spec=tuned(specs[kind],tune),mine=rating(spec,{drag,snow}),list=lineup(id,spec,{snow});
   assert.deepEqual(list.map(b=>b.name),drawn(id).map(b=>b.name));
   // A drift needs rear-wheel drive, whatever the player comes in, and there the points decide, see drift.js.
   if(type==='drifts'){for(const b of list)assert.equal(specs[b.kind].drive,'rear',id+' '+b.kind);continue}
   for(const b of list){
    const off=rating(fit(b.kind,b.tune),{drag,snow})/mine-1,what=[id,kind,JSON.stringify(tune),snow,b.name,b.kind,JSON.stringify(b.tune),(off*100).toFixed(1)+'%'].join(' ');
-   assert.ok(Math.abs(off)<.035,what);assert.ok(!['superb','golf3','getz'].includes(b.kind),what);
-   // Never weaker, unless he has already done to his car all that can be done.
-   if(!full(tune))assert.ok(off<=FAIR.short+1e-9,'weaker: '+what);
+   // Only at the two ends, the strongest and the weakest car with all there is, may nothing fit quite.
+   const spare=full(tune)?.01:1e-9;assert.ok(off<=FAIR.behind+spare&&off>=-spare,what);assert.ok(!['superb','golf3','getz','xc60'].includes(b.kind),what);
    assert.ok(!(b.tune.torque<1),'nobody has a worn engine: '+what);
    for(const p in b.tune)if(p in parts)assert.ok(fits(b.kind,p),what);
-   if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors),what);
+   if(b.tune.stage2)assert.ok(b.tune.lielsprauslas&&(b.tune.hibrids||b.tune.kompresors||b.kind==='m5e60'&&b.tune.sadale),what);
   }
  }
 });
 // Only the Žigulis is alone among the rear-wheel drives: nothing else is as weak, so there it meets others of its kind.
 test('On the ice everyone has the driven wheels of the player and his horsepower, and not all the same car',()=>{
  for(const kind of cars)for(const t of [{},mild,wild,{pilnpiedzina:true}])for(const radzes of [false,true])for(const turn of [0,1,2]){
-  const tune=Object.fromEntries(Object.entries({...t,radzes}).filter(([p])=>!(p in parts)||fits(kind,p)));if(tune.stage2&&fits(kind,'kompresors'))tune.kompresors=true;
+  const tune=Object.fromEntries(Object.entries({...t,radzes}).filter(([p])=>!(p in parts)||fits(kind,p)));for(const p of ['kompresors','sadale'])if(tune.stage2&&!tune.hibrids&&fits(kind,p))tune[p]=true;
   const spec=tuned(specs[kind],tune),mine=rating(spec,{snow:true}),list=lineup('gramzda',spec,{snow:true,turn}),what=[kind,JSON.stringify(tune),turn,list.map(b=>b.kind+' '+powerOf(b))].join(' ');
-  assert.equal(list.length,3);assert.ok(kind==='zigulis'||new Set(list.map(b=>b.kind)).size>1,'all the same: '+what);
+  assert.equal(list.length,3);assert.ok(!list.some(b=>b.kind==='xc60'),what);assert.ok(kind==='zigulis'||new Set(list.map(b=>b.kind)).size>1,'all the same: '+what);
   for(const b of list){
    const car=fit(b.kind,b.tune);assert.equal(driveOf(car),driveOf(spec),what);assert.equal(!!b.tune.radzes,!!tune.radzes,what);assert.ok(!(b.tune.torque<1),what);
    assert.ok(Math.abs(peak(car).ps/peak(spec).ps-1)<=TWIN.ps||Math.abs(rating(car,{snow:true})/mine-1)<=TWIN.off,what);
@@ -55,6 +54,10 @@ test('Better parts bring better opponents, and nobody is told apart by his tyres
  for(const b of lineup('radars1',tuned(specs.bmw,{riepas:'trases'}),{snow:false}))assert.equal(b.tune.riepas,'trases');
  for(const b of lineup('radars1',tuned(specs.bmw,{radzes:true}),{snow:true}))assert.equal(b.tune.radzes,true);
  for(const b of lineup('radars1',specs.bmw,{snow:true}))assert.ok(!b.tune.radzes);
+});
+test('Good suspension is not taken for better tyres',()=>{
+ const low={amortizatori:true,stabilizatori:true};
+ assert.deepEqual([{},{riepas:'sporta'},{riepas:'trases'}].map(t=>rubber(tuned(specs.golf,{...t,...low}),false)),[{},{riepas:'sporta'},{riepas:'trases'}]);
 });
 test('The card and the race agree, and every win brings other cars',()=>{
  const spec=tuned(specs.bmw,mild),say=turn=>lineup('radars1',spec,{snow:false,turn}).map(b=>b.kind+JSON.stringify(b.tune)).join();
@@ -97,7 +100,21 @@ test('Whoever waits beside the road has his own car, whoever comes, and only the
   assert.equal(seen.size,1,e.id);assert.equal(lineup(e.id,tuned(specs.bmw,{radzes:true}),{snow:true})[0].tune.radzes,true);
  }
 });
-test('The bosses, the Līgo track and the story do not care what the player drives',()=>{
- for(const id of [...events.filter(e=>e.boss).flatMap(e=>[e.id,e.second.id]),'ligo3','sakums'])assert.deepEqual(lineup(id,tuned(specs.bmw,wild),{snow:false}).filter(b=>!b.equal),rivals(id).filter(b=>b.tune||id==='sakums'),id);
- for(const id of ['arvids','barons','gatis'])assert.deepEqual(rivalSpec(id,'golf3',false),rivalSpec(id,'cls500',false));
+test('A boss keeps his car and gets parts until it is as quick as the player\'s, E.Z and the story do not care',()=>{
+ for(const id of ['ligo','ligo2','ligo3','sakums'])for(const snow of [false,true])assert.deepEqual(lineup(id,tuned(specs.m4,wild),{snow}),rivals(id),id);
+ const all=events.filter(e=>e.boss).flatMap(e=>[e,...[e.second].filter(Boolean)]).filter(e=>rivals(e.id)[0].real);assert.ok(all.length>=15);
+ for(const e of all)for(const snow of [false,true]){
+  const [own]=rivals(e.id),at=spec=>lineup(e.id,spec,{snow})[0];
+  // Against somebody slower he comes as he always does.
+  assert.deepEqual(at(specs.twingo).tune,own.tune,e.id);
+  for(const spec of [tuned(specs.golf3,wild),tuned(specs.bmw,wild),specs.m4]){
+   const b=at(spec);assert.equal(b.kind,own.kind);assert.equal(b.id,own.id);
+   if(!b.even&&b.even!==0){assert.deepEqual(b,own);continue}
+   for(const k in own.tune)assert.ok(typeof own.tune[k]==='number'?b.tune[k]>=own.tune[k]:b.tune[k],e.id+' keeps '+k);
+   assert.ok(powerOf(b)>=powerOf(own)&&b.even>=0&&b.even<=1,e.id);
+  }
+ }
+ // The case it was made for: the first boss against a car with everything in it, on a course.
+ const mine=tuned(specs.golf3,wild),off=b=>rating(rivalSpec(b,'golf3',false))/rating(mine)-1,[was]=rivals('arvids'),[is]=lineup('arvids',mine,{snow:false});
+ assert.ok(off(was)>.05&&Math.abs(off(is))<.03,off(was)+' '+off(is));assert.ok(!was.tune.turbo,'his own list of parts is not touched');
 });

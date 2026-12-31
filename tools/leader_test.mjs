@@ -59,7 +59,7 @@ test('Whoever overtakes the leader and stays in front for ten seconds has won, i
  {const [r,me,his]=begin();for(let i=0;i<300;i++){put(me,his,20);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,6);assert.ok(r.state==='run'&&r.duel.hold>3&&r.duel.hold<6,'still time: '+r.duel.hold);
   // He gets back in front: the seconds begin anew.
-  for(let i=0;i<300&&r.duel.hold!==null;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
+  for(let i=0;i<400&&r.duel.hold!==null;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,8);assert.equal(r.state,'run');pass(r,me,his,12);assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===1)}
  {const [r,me,his]=mine(60);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}const n=r.duel.points;pass(r,me,his,12);assert.ok(n-r.result.points<=3,'his points stand still');assert.ok(r.result.won&&r.result.why==='passed'&&r.duel.run===2,'the leader of the first run in the second')}
  {const [r,me,his]=begin(5,false,'me');while(r.duel.hold===null&&r.state==='run'&&r.time<60)on(r,me); // he drives past, and the player follows too late
@@ -178,7 +178,7 @@ test('The comeback works here too: far behind he gets engine and grip, at the bu
   const at=(first,gap)=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed:5,first,level}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw},his=r.cars[0].car,from=[power(his),his.spec.tyre.grip];
    while(r.state==='countdown')r.step(.01,me);for(let i=0;i<500&&r.state==='run';i++){put(me,his,gap);on(r,me)}return [power(his)/from[0],his.spec.tyre.grip/from[1],r.push]};
   const {full:chase,wait}=G.levels[level],share=snow?G.HELP.snow:G.HELP.share,near=(a,b)=>a.forEach((v,i)=>assert.ok(Math.abs(v-b[i])<.01,level+' '+a+' / '+b));
-  near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-7),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait,1,-1]);
+  near(at('me',-90),[1+chase.power*share,1+chase.grip*share,1]);near(at('me',-7),[1,1,0]);near(at('he',20),[1,1,0]);near(at('he',130),[1-wait*G.HELP.wait,1,-1]);
  }
 });
 test('He fights for his place: in front he closes the inside of a bend, behind he attacks there, and far apart neither',()=>{
@@ -197,7 +197,8 @@ test('With the player at his bumper he comes to a bend on the inside, and nobody
   while(r.state==='run'&&r.time<70){put(me,his,11);on(r,me);const l=way.at(-1);if(!l||Math.hypot(his.x-l[0],his.z-l[1])>=2)way.push([his.x,his.z,his.dir])}
   const turn=k=>G.wrap(way[k+4][2]-way[k-4][2]);
   for(let i=25;i<way.length-12;i++)if(Math.abs(turn(i))>.6&&[-5,-4,-3,-2,-1,1,2,3,4,5].every(k=>Math.abs(turn(i+k))<=Math.abs(turn(i)))){const [x,z,d]=way[i-9],q=G.closest(x,z,true);open.push(q.s.r.w/2-((x-q.x)*Math.cos(d)+(z-q.z)*Math.sin(d))*Math.sign(turn(i)));i+=8}}
- const shut=open.filter(m=>m<2.9).length;assert.ok(open.length>=5&&shut/open.length>=.7,open.map(m=>m.toFixed(1))+'');
+ const shut=open.filter(m=>m<3.05).length; // half of his car and a whole one beside it, he may come in the wide Passat B6
+ assert.ok(open.length>=5&&shut/open.length>=.7,open.map(m=>m.toFixed(1))+'');
 });
 test('In front he does not brake where the street hardly bends',()=>{
  const {start}=G.arenas.lideris1,was={...start};

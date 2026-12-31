@@ -33,18 +33,20 @@ const SLOW=5; // m/s, below this nothing counts in a contest
  * away from its way in every tight turn, so without snow only what the rear wheels really slide counts.
  */
 export const cruise=(s,dt,car,snow=winter)=>snow?slip(s,dt,car):slip(s,dt,car,rear(car),SLOW);
-const KNOCK=3; // m/s into a wall: gentler ones only stop the points, a harder one costs the drift
+const KNOCK=1.5; // m/s into a wall: gentler ones only stop the points, a harder one costs most of the drift
+const KEPT=.2; // of the points still going on that a crash leaves
+const AGAIN=1; // seconds after a crash in which the car bouncing along the wall is still the same crash
 /** What the points are worth this many metres from a wall: 1 from five metres on, 4 right beside it. */
 export const nearness=gap=>1+3*Math.max(0,1-gap/5)**2;
 
 // What each of them scores: [times what a good driver gets out of the player's own car, but never more than
-// this share of what one in a hundred gets]. The figures are in drift-par.js, made by tools/drift_par.mjs.
+// this share of what one in a hundred gets], and all of it times `score` of the difficulty. The figures are in drift-par.js, made by tools/drift_par.mjs.
 // The last figure is the least: the computer hardly slides the front-driven cars on dry
 // asphalt, while short pulls on the handbrake alone give more than this. The street of Justs is short and has no walls, so his is low.
 export const SHARE={eduards:[1.2,.8,250],klavs:[2,1,450],
  // The strangers of the ordinary contests, easy at first.
  janka:[.8,.6,250],madara:[1.1,.75,300],rolands:[1.3,.85,400],justs:[1.5,.9,250],marks:[1.4,.8,500],sintija:[1.6,.9,600],donats:[1.8,1,700]};
-const TRACK={eduards:'likloci',klavs:'abi',
+const TRACK={eduards:'likloci',klavs:'brali',
  janka:'cilpa',madara:'angars',rolands:'likloci',justs:'smilsu',marks:'otradi',sintija:'otradi',donats:'otradi'};
 /** `level` is the difficulty, see difficulty.js. A newcomer scores what the one whose `seat` he has would. */
 export const score=(id,against,snow=winter,track=TRACK[id],level)=>{
@@ -58,7 +60,7 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
  const cars=drawn(id,turn).map(r=>({...r,points:score(r.seat||r.id,against,snow,track.id,level)}));
  // `at` counts points of the way since the start, `most` is the farthest so far. Points are only for new
  // road, so nobody collects them by going round in circles. `fresh` is how long ago there was some.
- let run=chain(),points=0,at=0,most=0,fresh=9,lost=0,back=0,touch=0,around=[],from=[Infinity,Infinity];
+ let run=chain(),points=0,at=0,most=0,fresh=9,lost=0,back=0,touch=0,safe=0,around=[],from=[Infinity,Infinity];
  // Only the walls about him matter; look again every two metres.
  const beside=c=>{if(Math.hypot(c.x-from[0],c.z-from[1])>2){from=[c.x,c.z];around=walls.filter(w=>Math.hypot(w.x-c.x,w.z-c.z)<14)}return around};
  const s={id,drift:true,route:track,grid:first,state:'countdown',count:3,time:0,wrong:false,place:cars.length+1,result:null,cars,left:open?track.length:Infinity,
@@ -70,6 +72,8 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
   get points(){return Math.round(points)},get run(){return run},get at(){return at},
   // The displayed gain must match the change in the rounded total when banked.
   get pending(){return Math.round(points+run.points)-s.points},
+  /** What the last crash took from the drift that was going on: {points,time}, or null. The banked points stay. */
+  crash:null,
   get field(){return [{me:true,name:'Tu',points:s.points},...cars.map(c=>({name:c.name,points:c.points}))].sort((p,q)=>q.points-p.points||!!p.me-!!q.me)},
   /** For the arrows on the road. */
   get course(){if(s.state==='done')return null;const m=marks[wrap(at)];return {path:track.path,from:m-8,to:m+8,far:42,plain:true}},
@@ -81,7 +85,10 @@ export function contest({id,snow=winter,player=null,against=player?.kind||'bmw',
    if(s.state==='done')return hit;
    s.time+=dt;follow(dt,car);
    s.gap=clearance(beside(car),car);s.worth=nearness(s.gap);
-   if(Math.max(hit,struck)>KNOCK)run=chain();
+   safe=Math.max(0,safe-dt);
+   if(Math.max(hit,struck)>KNOCK&&!safe){
+    const was=s.pending;run.points*=KEPT;safe=AGAIN;if(was>s.pending)s.crash={points:was-s.pending,time:s.time};
+   }
    // Along the wall and touching it the drift lives on, but earns nothing.
    else if(slip(run,dt,car,fresh<1.2&&surface(car).type<(track.town?2:1)?rear(car):0,SLOW,touch?0:s.worth))bank();
    s.place=1+s.field.findIndex(o=>o.me);

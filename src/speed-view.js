@@ -2,21 +2,41 @@ import * as T from 'three';
 import {pick,ultra} from './device.js';
 import {outlineShader} from './cabin-mask.js';
 import {sample} from './shader-work.js';
+import {airflow} from './airflow.js';
 
-const {clamp,smoothstep,smootherstep}=T.MathUtils;
+const {clamp,smoothstep}=T.MathUtils;
 
 // Use the same speed as the dial, independent of wheelspin. The short gate on
 // actual speed lets the smoothed response fade all the way out under braking.
+// `push` is how hard the car really pulls forward with the throttle down, 0 to 1: it widens the view a little and
+// strengthens the air behind the car. A weak car gets less of it, and so does any car close to its top speed.
+const PUSH={field:1.5,cabin:2.5}; // degrees from behind and from the driver's seat
+// The car runs away from the camera when it pulls, and the camera catches up once it no longer does. `far` is how much further
+// behind it falls at most, `soft` the acceleration in m/s² that gives two thirds of that, `rate` how fast it follows. Measured
+// from the drag launches in Need for Speed: Most Wanted: 0.8 s after the start the car looks a sixth smaller, after 2 s a fifth.
+const TRAIL={far:.2,soft:3,rate:3.5};
+const WIND={from:80,full:170,calm:.6}; // km/h where the air behind the car starts to show and is all there, and the part of it without throttle
 export function speedEnvelope(){
- let filtered=0;
+ let filtered=0,drift=0;
  return {
-  blur:0,fov:0,
-  reset(speed){filtered=Math.abs(speed)*3.6},
-  update(dt,speed,cockpit){
+  /** `trail` is how much further behind the car the camera is, as a share of its usual distance. */
+  blur:0,fov:0,push:0,trail:0,lines:0,flow:0,
+  reset(speed){filtered=Math.abs(speed)*3.6;this.push=this.trail=this.lines=drift=0},
+  /** `pull` is the acceleration in m/s², `gas` the throttle from 0 to 1. */
+  update(dt,speed,cockpit,pull=0,gas=0){
    const kmh=Math.abs(speed)*3.6;
    filtered+=(kmh-filtered)*(1-Math.exp(-7*dt));
-   this.blur=smoothstep(kmh,70,110)*smootherstep(filtered,70,220);
-   this.fov=cockpit?4.5*smoothstep(filtered,70,220):9*smoothstep(filtered,0,220);
+   this.blur=smoothstep(kmh,70,90)*smoothstep(filtered,70,230);
+   const goal=speed>0?clamp(gas,0,1)*(.3+.7*smoothstep(pull,.5,5.5))*smoothstep(kmh,3,30):0;
+   this.push+=(goal-this.push)*(1-Math.exp(-(goal>this.push?4:2.5)*dt));
+   this.fov=(cockpit?4.5*smoothstep(filtered,70,220):9*smoothstep(filtered,0,220))+(cockpit?PUSH.cabin:PUSH.field)*this.push*smoothstep(kmh,0,20);
+   // A critically damped spring, solved exactly, so it is the same at any frame rate. It starts softly and never swings past.
+   const behind=speed>0?TRAIL.far*clamp(gas,0,1)*(1-Math.exp(-Math.max(0,pull)/TRAIL.soft))*smoothstep(kmh,0,12):0;
+   const off=this.trail-behind,run=drift+TRAIL.rate*off,fade=Math.exp(-TRAIL.rate*dt);
+   this.trail=behind+(off+run*dt)*fade;drift=(drift-TRAIL.rate*run*dt)*fade;
+   this.lines=smoothstep(filtered,WIND.from,WIND.full)*smoothstep(kmh,WIND.from-10,WIND.from+20)*(WIND.calm+(1-WIND.calm)*this.push);
+   // The air rushes faster and faster: twice the speed of the car makes it almost three times as fast.
+   this.flow=(this.flow+dt*(.35+1.35*(filtered/100)**1.5))%512;
   }
  };
 }
@@ -36,11 +56,11 @@ const depthBlur=`${outlineShader}
  varying vec2 uvScreen;
  uniform sampler2D frame;uniform highp sampler2D distances;
  uniform vec2 focus;uniform float stretch,travel;
- float gone(float z){return min(stretch,travel/max(z,.5));}
+ float gone(float z){return min(stretch,max(travel/max(z,.5),stretch*.55));} // far houses and trees trail at least half as much as near ones
  float metres(vec2 at){return texelFetch(distances,ivec2(clamp(at,0.,.99999)*vec2(textureSize(distances,0))),0).r;}
  void main(){
   vec2 ray=uvScreen-focus;
-  float rim=smoothstep(.13,.50,length(uvScreen-.5))*smoothstep(.05,.26,length(ray));
+  float rim=smoothstep(.09,.40,length(uvScreen-.5))*smoothstep(.05,.26,length(ray));
   vec2 span=ray*rim;float wide=length(span*vec2(textureSize(frame,0)));
   if(wide*stretch<.6)discard;
   vec4 still=texture2D(frame,uvScreen);if(outline(still.rgb))discard; // the cabin will cover this
@@ -76,7 +96,7 @@ export function speedView(scene,post){
  triangle.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
  const pass=new T.Mesh(triangle,new T.ShaderMaterial({
   depthTest:false,depthWrite:false,blending:T.NoBlending,
-  uniforms:{frame,focus,stretch},defines:{TAPS:pick(8,12,16)},
+  uniforms:{frame,focus,stretch},defines:{TAPS:pick(8,14,20)},
   vertexShader:`
    varying vec2 uvScreen;
    void main(){
@@ -90,7 +110,7 @@ export function speedView(scene,post){
    uniform float stretch;
    void main(){
      vec2 ray=uvScreen-focus;
-     float rim=smoothstep(.15,.55,length(uvScreen-.5))*smoothstep(.07,.30,length(ray));
+     float rim=smoothstep(.09,.42,length(uvScreen-.5))*smoothstep(.07,.30,length(ray));
      vec2 span=ray*(rim*stretch);
      float pixels=length(span*vec2(textureSize(frame,0)));
      if(pixels<.25) discard;
@@ -112,7 +132,7 @@ export function speedView(scene,post){
    }`
  }));
  const plain=pass.material,distances={value:null},travel={value:0};
- const deep=ultra?new T.ShaderMaterial({depthTest:false,depthWrite:false,blending:T.NoBlending,defines:{TAPS:24},
+ const deep=ultra?new T.ShaderMaterial({depthTest:false,depthWrite:false,blending:T.NoBlending,defines:{TAPS:30},
   uniforms:{frame,focus,stretch,distances,travel},vertexShader:plain.vertexShader,fragmentShader:depthBlur}):null;
  if(deep){
   pass.material=deep;
@@ -138,6 +158,7 @@ export function speedView(scene,post){
   frame.value=own;
   renderer.copyFramebufferToTexture(own);
  };
+ const wind=airflow(scene);
  let intensity=1;
  /**
   * With nothing to put between the town and the car, the car goes first: from the driver's seat it covers more than half
@@ -157,18 +178,19 @@ export function speedView(scene,post){
   protect(body){
    body.traverse(o=>{if(o.isMesh&&!o.material.transparent)o.renderOrder=3});body.userData.first=false;
   },
-  /** `body` is the player's car and `cabin` what is inside it. */
-  render(renderer,camera,amount,heading,pitch,body=null,cabin=null){
-   stretch.value=.13*amount*intensity;
+  /** `body` is the player's car and `cabin` what is inside it, `air` what airflow.js shows behind it. */
+  render(renderer,camera,amount,heading,pitch,body=null,cabin=null,air=null){
+   stretch.value=.2*amount*intensity;
    pass.material=deep&&post.deep?deep:plain;
-   if(pass.material===deep){travel.value=1.15*amount*intensity;stretch.value=.15*Math.min(1,amount*2.2)*intensity}
+   if(pass.material===deep){travel.value=4*amount*intensity;stretch.value=.23*amount*intensity}
    // Skip the copy and the draw for subpixel streaks and leave the mesh
    // hidden for both the rear-view mirrors and the comparison camera.
    pass.visible=stretch.value*Math.max(renderer.domElement.width,renderer.domElement.height)>.25;
    if(body)early(body,cabin,!pass.visible&&!post.active);
    if(pass.visible)direction.set(Math.sin(heading),Math.tan(pitch),-Math.cos(heading),0);
+   wind.show(body,air,intensity);
    post.render(camera);
-   pass.visible=false;
+   pass.visible=false;wind.hide();
   }
  };
 }

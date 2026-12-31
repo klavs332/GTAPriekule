@@ -5,7 +5,7 @@ import {Sound,CHIRP} from '../src/audio.js';
 import {EngineVoice,workletSource,straight,voiced} from '../src/engine-sound.js';
 import {LayerPlayer} from '../src/engine-layers.js';
 import {bmw} from '../src/spec-bmw.js';
-import {golf} from '../src/spec-golf.js';
+import {r32 as golf} from '../src/spec-r32.js';
 import {specs} from '../src/specs.js';
 import {schedule} from '../src/film/mix.js';
 let live=[];
@@ -159,6 +159,7 @@ test('The whistle grows with the tune in both engine players and not for a stock
  const plain=render();assert.deepEqual(render(1),plain,'stock is untouched');assert.notDeepEqual(render(1.6),plain);assert.ok(render(1.6).every(Number.isFinite));
  // A voice made later still learns the level.
  const ctx=new Ctx(),v=new EngineVoice(ctx,new Node(ctx,'Gain'),bmw),sent=[];v.node={port:{postMessage:m=>sent.push(m)}};v.loud(1.3);v.loud(1.3);assert.deepEqual(sent,[{loud:1.3}]);
+ v.loud(1.3,.6);v.loud(1.3,.6);assert.deepEqual(sent[1],{loud:1.3,calm:.6});assert.equal(sent.length,2);
  v.node=null;v.mode='done';assert.equal(bmw.sound.turbo.level,.085,'the spec is not changed');
 });
 test('The straight pipe is a second voice of each car, heard only while it is fitted',()=>{
@@ -176,9 +177,11 @@ test('The straight pipe is a second voice of each car, heard only while it is fi
 test('The supercharger joins the V8 in both engine players and follows revs and throttle',()=>{
  const s=fresh(),car=kind=>({kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}}),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,car(kind),0,false,false),v8=specs.cls500;
  s.tune(null);step('cls500');assert.deepEqual(on(),['cls500']);
+ s.tune({sadale:true},.06);step('m5e60');assert.deepEqual(on(),['m5e60c']);assert.ok(s.voices.m5e60c.spec.sound.idleFuel<specs.m5e60.sound.idleFuel,'the bigger cam chops at idle');
+ s.tune({sadale:true,izputejs:true},.06);step('m5e60');assert.deepEqual(on(),['m5e60c+']);assert.equal(s.voices['m5e60c+'].spec.sound.idleFuel,specs.m5e60.sound.sadale.idleFuel,'through the open pipe as well');
  s.tune({kompresors:true},.38);step('cls500');assert.deepEqual(on(),['cls500k']);assert.ok(s.voices.cls500k.spec.sound.whine&&!v8.sound.whine);
  s.tune({kompresors:true,izputejs:true},.38);step('cls500');assert.deepEqual(on(),['cls500+k']);
- step('golf');assert.deepEqual(on(),['golf+'],'no compressor on a diesel');
+ step('golf');assert.deepEqual(on(),['golf+'],'no compressor on any other car');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);
  // Loops: its tones geared to the crank.
  const ctx=new Ctx(),buffer=ctx.createBuffer(1,800,8000),layers=[0,1].flatMap(load=>[800,6000].map(rpm=>({buffer,rpm,load,gain:1,start:0,end:.1}))),spec=voiced(v8,'kompresors'),W=spec.sound.whine;
@@ -187,10 +190,19 @@ test('The supercharger joins the V8 in both engine players and follows revs and 
  assert.ok(Math.abs(high[0][0]-5000/60*W.ratio)<1e-6&&Math.abs(high[1][0]/high[0][0]-2)<1e-9&&high[0][1]>low[0][1]*2&&high[0][1]>lift[0][1]*8);
  assert.equal(new LayerPlayer(ctx,new Node(ctx,'Gain'),v8,{layers}).whine.length,0);
 });
+test('A turbo fitted to the E36, which has none from the factory, whistles and blows off',()=>{
+ const s=fresh(),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,{kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}},0,false,false),e36=specs.e36;
+ s.tune({});step('e36');assert.deepEqual(on(),['e36']);
+ for(const part of ['turbo','hibrids']){s.tune({[part]:true});step('e36');assert.deepEqual(on(),['e36b'])}
+ s.tune({hibrids:true,izputejs:true,konuss:true});step('e36');assert.deepEqual(on(),['e36+bi']);step('bmw');assert.deepEqual(on(),['bmw+'],'a car with a turbo of its own keeps its voice');
+ for(const v of Object.values(s.voices))clearTimeout(v.timer);
+ const stock=e36.sound,fan=voiced(e36,'turbina').sound,open=voiced(e36,'straight','turbina').sound;
+ assert.ok(!stock.turbo.level&&!stock.valve.level&&fan.turbo.level&&fan.valve.level&&open.turbo.level>fan.turbo.level&&open.valve.level>fan.valve.level);
+});
 test('The open air filter is heard on petrol cars only, together with the other parts',()=>{
  const s=fresh(),on=()=>Object.keys(s.voices).filter(k=>s.voices[k].on),step=kind=>s.update(.016,{kind,speed:0,gas:0,engine:{events:[],time:1,rpm:900,gear:0,load:0,boost:0}},0,false,false);
- s.tune({konuss:true});for(const id of ['twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
- for(const id of ['golf','bora','b6','a4','golf3','golf3t','bmw','e91','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
+ s.tune({konuss:true});for(const id of ['golf','twingo','s4','audi80','passat','tt','superb','e36','e39','cls500','m4','m5e60','g63']){step(id);assert.deepEqual(on(),[id+'i']);assert.ok(s.voices[id+'i'].spec.sound.cone&&!specs[id].sound.cone,id)}
+ for(const id of ['bora','b6','a4','golf3','golf3t','bmw','e91','e91d','e46t','xc60','t5','e90']){step(id);assert.deepEqual(on(),[id])}
  s.tune({konuss:true,kompresors:true,izputejs:true});step('cls500');assert.deepEqual(on(),['cls500+ki']);
  assert.ok(voiced(specs.tt,'konuss').sound.turbo.level>specs.tt.sound.turbo.level&&voiced(specs.tt,'straight','konuss').sound.turbo.level>straight(specs.tt).sound.turbo.level,'the turbo whistles louder');
  for(const v of Object.values(s.voices))clearTimeout(v.timer);

@@ -110,7 +110,7 @@ export function cartography(go,host){
  base.width=base.height=spare.width=spare.height=832;
  let mx=Infinity,mz=Infinity,lastX=Infinity,lastZ=Infinity,angle=-12,marked=-1;
  let goal=null,course=null,pins=[];
- const signs={turbo:'#8fd3ff',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6'};
+ const signs={turbo:'#8fd3ff',gatis:'#ff9d7a',degviela:'#a5e08a',placis:'#d9a8ff',krasotava:'#ff9fcb',garazas:'#8fe3c4',riepas:'#f4f1e6',dome:'#ffd27a'};
  // The same pictures as in the menus: one filled path in the symbols of index.html, 24 units wide.
  const pictures={},picture=kind=>pictures[kind]??=new Path2D($(kind+'-icon').querySelector('path').getAttribute('d'));
  /** A workshop or a pump: a square, so it is not taken for a goal or a place. One that is still `shut` is grey, with a padlock. */
@@ -140,10 +140,10 @@ export function cartography(go,host){
    return at;
  }
 /** What there is to pick, by the lines of the legend. */
- const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops'},titles={races:'Sacīkste',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
+ const groups={turbo:'shops',gatis:'shops',riepas:'shops',krasotava:'shops',dome:'shops'},titles={races:'Sacīkste',shops:'Darbnīca',placis:'Auto placis',garazas:'Garāža',degviela:'Degviela',places:'Vieta'};
  const items=kind=>kind==='places'?places.map(p=>({kind,name:p.name,x:p.x,z:p.z,run:()=>go(p)}))
    :kind==='races'?races.map(p=>({kind,name:p.event.name,x:p.x,z:p.z,shut:p.shut,spot:p}))
-   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,short:p.short,x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>p.shut?go(near(p)):host.visit(p)}));
+   :pins.filter(p=>(groups[p.type]||p.type)===kind).map(p=>({kind,name:p.name,short:p.short,...p.type==='dome'&&{what:'Personalizētas numurzīmes'},x:p.x,z:p.z,shut:p.shut,type:p.type,r:p.r,run:()=>p.shut?go(near(p)):host.visit(p)}));
  const far2=p=>Math.hypot(p.x-car.x,p.z-car.z),byWay=list=>[...list].sort((a,b)=>far2(a)-far2(b)),metres=d=>d<950?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
  const long=p=>p.slice(1).reduce((n,q,i)=>n+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
  /** Opens the card of one place, or closes it with null. `come`: the map flies there. */
@@ -241,6 +241,8 @@ export function cartography(go,host){
    c.save();c.translate(212,212);c.rotate(-dir);
    c.drawImage(base,(mx-x)*scale-416,(mz-z)*scale-416);
    if(!next)lead();
+   // For the navigation screen in a car, see e90-screen.js.
+   mini.way=next?{gate:next.at||points[next]}:goal&&trace?.length>1?{route:trace,name:goal.address||''}:null;
    if(trace?.length>1&&!next){
     // Only the part of the way that the small map can show.
     c.lineJoin=c.lineCap='round';c.beginPath();

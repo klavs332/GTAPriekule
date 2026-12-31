@@ -15,15 +15,15 @@ import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','g63']);
+const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e91d','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','m5e60','g63']);
 // The Fabia is a public free-roam loan. KINDS also admits cars to races and leaderboards.
-const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.();
+const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.()||kind==='vespa70'&&c.racer?.();
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
-const AWD=new Set(['gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e46t','cls500','e36','e39','e90','m4']);
+const AWD=new Set(['golf','gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e91d','e46t','cls500','e36','e39','e90','m4','m5e60']);
 export function raceCar(kind,drive){
  if(!KINDS.has(kind)||kind==='t5')return false;
- if(drive==='AWD'&&(kind==='golf'||kind==='bora'))return true;
+ if(drive==='AWD'&&kind==='bora')return true;
  return drive===(AWD.has(kind)?'AWD':RWD.has(kind)?'RWD':'FWD');
 }
 const LIMIT={room:16,rooms:200,listed:50,grid:8,sockets:800,address:48,message:1024,late:4096,rate:40,flood:1000,quiet:30000,empty:600000,mission:3000};
@@ -61,7 +61,7 @@ export function cleanPose(p){
   if(!Array.isArray(p)||p.length!==7||!p.every(Number.isFinite))return null;
   const [x,z,dir,speed,steer,slip,flags]=p;
   if(!validPosition(x,z)||Math.abs(speed)>130||Math.abs(dir)>100||Math.abs(steer)>2||Math.abs(slip)>4)return null;
-  return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&0x1ffffff];
+  return [round(x,100),round(z,100),round(dir,1000),round(speed,100),round(steer,100),round(slip,1000),flags&0x3ffffff];
 }
 const plain=(s,length)=>(typeof s==='string'?s:'').normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu,'').replace(/\s+/g,' ').trim().slice(0,length).trim();
 export const cleanName=s=>plain(s,16)||'Viesis';
@@ -69,10 +69,10 @@ export const cleanName=s=>plain(s,16)||'Viesis';
 export const cleanTitle=s=>plain(s,24);
 /** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
-/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit. What is as from the factory or unknown is left out. */
+/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit, last the number plate. What is as from the factory or unknown is left out. */
 const level=(n,most)=>Number.isInteger(n)&&Math.abs(n)<=most?n||0:0;
-const cleanTail=(neon,height,rims,kit,style,color,offset,rear)=>rear!==null&&rear!==offset?[neon,height,rims,kit,style,color,offset,rear]:offset?[neon,height,rims,kit,style,color,offset]:color?[neon,height,rims,kit,style,color]:style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]),cleanId(l[7]),level(l[8],4),Number.isInteger(l[9])&&Math.abs(l[9])<=4?l[9]:null)]:[null,0];
+const cleanTail=(neon,height,rims,kit,style,color,offset,rear,plate)=>plate?[neon,height,rims,kit,style,color,offset,rear===offset?null:rear,plate]:rear!==null&&rear!==offset?[neon,height,rims,kit,style,color,offset,rear]:offset?[neon,height,rims,kit,style,color,offset]:color?[neon,height,rims,kit,style,color]:style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]),cleanId(l[7]),level(l[8],4),Number.isInteger(l[9])&&Math.abs(l[9])<=4?l[9]:null,typeof l[10]==='string'&&/^(?=.{2,10}$)[A-Z0-9]+(?:[ -][A-Z0-9]+)*$/.test(l[10])?l[10]:null)]:[null,0];
 /** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
 export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
@@ -155,7 +155,7 @@ export function leaderboards(folder){
  * `columns`: of the frame times, as in EDGES there; `posts`: reports a minute from one address; `days` and `rows`: how much is kept;
  * `names`, `places`, `cards`: how many of them one row holds, the rest go together. Anybody can read and send them, so every word is checked. */
 export const HITCH={columns:14,body:6144,posts:6,days:21,rows:1200,names:160,places:60,cards:40,seconds:1200};
-const COVER='ielādes ekrāns'; // the same as in src/hitch-count.js: a loading screen is no long frame
+const isCover=name=>/^ielādes ekrāns(,|$)/.test(name); // the same as in src/hitch-count.js: a loading screen is no long frame
 /** The graphics card without the driver around it. Only what is known by its name gets into the file. */
 export function cardFamily(name){
   if(typeof name!=='string')return 'nav zināma';
@@ -193,12 +193,14 @@ export function hitchSums(folder,{clock=()=>Date.now()}={}){
       // The game's own milliseconds, and the picture when it was sent, in per cent: how sharp, how far one sees, whether every second frame is left out,
       // and in newer versions whether the device itself shows only 30, whether the player has chosen that and whether he has chosen 140.
       const {j=0,b=[]}=m,told=Array.isArray(b)&&[3,5,6].includes(b.length);if(!whole(j,ms*2)||!Array.isArray(b)||b.length&&!told||!b.every(v=>whole(v,100)))return false;
+      // How many frames of a computer's graphics card were timed, their milliseconds together and, in newer versions, how many of them took it nearly the whole frame or more.
+      const {g=[0,0]}=m;if(!Array.isArray(g)||![2,3].includes(g.length)||!whole(g[0],n)||!whole(g[1],g[0]*1000)||g.length>2&&!whole(g[2],g[0]))return false;
       const row={diena:day(),versija:m.versija,grafika:m.grafika,...m.dalas===true&&{dalas:true},telefons:!!m.telefons,ziema:!!m.ziema,parluks:browserOf(agent),lapas:0,s:0,n:0,h:Array(HITCH.columns).fill(0),c:new Map(),p:new Map(),k:new Map()},key=keyOf(row);
       const old=rows.get(key)||row;
       old.lapas++;old.s=Math.round((old.s+s)*10)/10;old.n+=n;h.forEach((v,i)=>{old.h[i]+=v});
       for(const [name,...sums] of c)add(old.c,name,HITCH.names,sums,true);
       for(const [x,z,...sums] of p)add(old.p,x+','+z,HITCH.places,sums);
-      add(old.k,cardFamily(m.karte),HITCH.cards,[s,...[1,2].map(i=>c.reduce((a,r)=>r[0]===COVER?a:a+r[i],0)),...told?[s,j,...[0,1,2,3,4,5].map(i=>(b[i]||0)*s)]:Array(8).fill(0)]);
+      add(old.k,cardFamily(m.karte),HITCH.cards,[s,...[1,2].map(i=>c.reduce((a,r)=>isCover(r[0])?a:a+r[i],0)),...told?[s,j,...[0,1,2,3,4,5].map(i=>(b[i]||0)*s)]:Array(8).fill(0),g[0],g[1],...g.length>2?[g[2],g[0]]:[0,0]]);
       rows.delete(key);rows.set(key,old); // the oldest are the first to go
       const past=new Date(clock()-HITCH.days*864e5).toISOString().slice(0,10);
       for(const [k,r] of rows)if(r.diena<past||rows.size>HITCH.rows)rows.delete(k);
@@ -229,14 +231,16 @@ const scooterRiders=new Set([
 ]);
 // Who may change the physics while he drives, see src/fizika.js. Only his own car in free driving, so nothing here depends on it.
 const tuners=new Set([developers[0]]);
-export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuners){
+// Only developers ride the 70 cc Vespa. The usual scooter has its own list.
+const racers=new Set(developers);
+export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuners,fast=racers){
   const tickets=new Map();
   function takeRights(ticket){
     const t=tickets.get(ticket);if(!t)return {};
     tickets.delete(ticket);
     const valid=()=>{try{return !!load(t.key)?.tokens.includes(t.own)}catch{return false}};
     if(t.until<=Date.now()||!valid())return {};
-    return {badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null};
+    return {badge:badges.get(t.key)||false,scooter:riders.has(t.key)?valid:null,racer:fast.has(t.key)?valid:null};
   }
   const takeBadge=ticket=>takeRights(ticket).badge||false;
   const dir=folder&&path.join(folder,'konti');let count=0,line=Promise.resolve(),waiting=0;
@@ -291,9 +295,10 @@ export function accounts(folder,badges=badged,riders=scooterRiders,physics=tuner
       const a=key&&load(key),own=a&&digest(secret);
       if(!a||!a.tokens.some(t=>same(t,own)))return [401,{}];
       if(m.do==='vespa')return [200,{allowed:riders.has(key)}];
+      if(m.do==='vespa70')return [200,{allowed:fast.has(key)}];
       if(m.do==='fizika')return [200,{allowed:physics.has(key)}];
       if(m.do==='zime'){
-        if(!badges.has(key)&&!riders.has(key))return [200,{}];
+        if(!badges.has(key)&&!riders.has(key)&&!fast.has(key))return [200,{}];
         const ticket=randomBytes(24).toString('hex');
         tickets.set(ticket,{key,own,until:Date.now()+30000});
         return [200,{ticket}];
@@ -651,9 +656,9 @@ limit(still?2200:9000);
 if(!still)(${playPlates})(go,limit,'/${PLATES}');
 })()</script></html>`;
 
-export function createServer({game,data='',badges,riders=scooterRiders,physics,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
+export function createServer({game,data='',badges,riders=scooterRiders,physics,fast,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
-  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,riders,physics),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
+  const leaders=leaderboards(data),live=presence(),konti=accounts(data,badges,riders,physics,fast),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
   const rooms=new Map(),clients=new Set(),addresses=new Map(),started=performance.now();
   let nextId=1,said=[],spoken=new Map();
   // `races` there: gathering or on the way. A release waits for them, see quiet() in tools/serveris.mjs.
@@ -738,12 +743,19 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       });
       return;
     }
+    // The same list for the start page, which is not playing yet and so does not count itself.
+    if(url==='/api/brauc'){
+      if(req.method!=='GET'){res.writeHead(405).end();return}
+      res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({n:live.count(),who:live.who('')}));return;
+    }
     // Only rooms whose maker opened them to everyone, and only while somebody is there. The code of any other room stays a secret.
     if(url==='/api/istabas'){
       if(req.method!=='GET'){res.writeHead(405).end();return}
       const open=[...rooms.values()].filter(r=>r.open&&r.players.size).sort((a,b)=>b.players.size-a.players.size).slice(0,LIMIT.listed);
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
-      res.end(JSON.stringify({rooms:open.map(r=>({code:r.code,title:r.title,snow:r.snow,players:r.players.size,most:LIMIT.room,host:r.players.get(hostOf(r)).name}))}));return;
+      // What drives in the town now, [car, its look, 1 in winter] and nobody's name or number plate: the start page gets these cars ready, see around() in src/world.js.
+      const cars=new Map();for(const r of rooms.values())if(r.town)for(const p of r.players.values()){const row=[p.kind,cleanLook(p.look.slice(0,10)),+r.snow];cars.set(JSON.stringify(row),row)}
+      res.end(JSON.stringify({cars:[...cars.values()].slice(0,LIMIT.listed),rooms:open.map(r=>({code:r.code,title:r.title,snow:r.snow,players:r.players.size,most:LIMIT.room,host:r.players.get(hostOf(r)).name}))}));return;
     }
     if(url==='/api/muzika'){
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-cache');
@@ -874,6 +886,10 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
     if(!g.in.has(g.wheel.id)||g.in.get(g.wheel.id).time===null||g.wheel.room!==g.room)retire(g);
   }
   function retire(g){for(const [id,time] of g.bots||[])if(time===undefined)g.bots.set(id,null)}
+  /** The best lap of one who is still driving, `p` a player or a car of the computer. He tells it himself, it only has to fit into the time that has passed. */
+  function lapped(g,p,s){
+    if(Number.isFinite(s)&&s>=1&&s<=(performance.now()-g.start)/1000+1)p.lap=Math.min(p.lap??Infinity,round(s,100));
+  }
   function steer(g,m){
     const {bots}=g,now=performance.now();g.fed=Math.max(g.fed,now);
     if(Array.isArray(m.cars)&&!g.cars&&m.cars.length===bots.size&&m.cars.every(o=>Array.isArray(o)&&KINDS.has(o[1])&&(!g.drive||raceCar(o[1],g.drive))&&/^#[0-9a-f]{6}$/.test(o[2]))){
@@ -889,6 +905,9 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       const n=now-started,at=Number.isFinite(m.at)?m.at+(g.wheel.clock??=quickest())(n-m.at,n):n,data=frame(JSON.stringify({t:'rb',no:g.no,n:Math.round(at),p}));
       for(const q of g.in.values())if(q.c!==g.wheel&&q.c.room===g.room&&q.c.socket.writableLength<LIMIT.late)write(q.c,data);
     }
+    if(Array.isArray(m.l)&&bots.has(m.l[0])&&bots.get(m.l[0])===undefined){
+      const laps=g.laps??=new Map(),p=laps.get(m.l[0])||{};lapped(g,p,m.l[1]);laps.set(m.l[0],p);
+    }
     if(Array.isArray(m.f)&&bots.has(m.f[0])&&bots.get(m.f[0])===undefined&&Number.isFinite(m.f[1])){
       const since=(now-g.start)/1000;if(since<1||m.f[1]<=0)return;
       bots.set(m.f[0],round(Math.min(since,Math.max(since-2,m.f[1])),100));standings(g);
@@ -903,7 +922,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
     // They do not drive on for nobody.
     if(g.bots&&[...g.in.values()].every(p=>p.time===null))retire(g);
     const end=[...g.in.values()].every(p=>p.time!==undefined)&&[...g.bots?.values()||[]].every(t=>t!==undefined);
-    those(g,{t:'rr',no:g.no,end,...(g.to&&end?{w:winner(g)}:{}),in:[...[...g.in].map(([id,p])=>[id,p.name,p.time]),...[...g.bots||[]].map(([id,time],i)=>[id,g.cars?.[i][0]||'Dators',time])].map(([id,name,time])=>[id,name,time===undefined?'on':time])});
+    those(g,{t:'rr',no:g.no,end,...(g.to&&end?{w:winner(g)}:{}),in:[...[...g.in].map(([id,p])=>[id,p.name,p.time,p.lap]),...[...g.bots||[]].map(([id,time],i)=>[id,g.cars?.[i][0]||'Dators',time,g.laps?.get(id)?.lap])].map(([id,name,time,lap])=>[id,name,time===undefined?'on':time,...lap?[lap]:[]])});
     if(end)g.room.runs.delete(g);
   }
   // One player challenges another to a drag: such a race has `to`, waits in `room.asks` for an answer and concerns nobody else.
@@ -999,11 +1018,12 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       send(c,{t:'rv',no:g.no,kind:m.kind});
     }
     else if(m.t==='rq')drop(c);
-    else if(m.t==='rm'){if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m,...m.j===1&&{j:1}},c)}
+    else if(m.t==='rm'){if(g.start)lapped(g,g.in.get(c.id),m.l);if(g.start&&Number.isInteger(m.m)&&m.m>=0&&m.m<=20000)those(g,{t:'rm',no:g.no,id:c.id,m:m.m,...m.j===1&&{j:1}},c)}
     else if(m.t==='rf'&&g.start&&Number.isFinite(m.s)){
       // His own clock decides, as long as it agrees with the one here.
       const since=(now-g.start)/1000;if(since<1||m.s<=0)return;
-      g.end=Math.min(g.end,now+(g.to?meet.close:meet.late));drop(c,round(Math.min(since,Math.max(since-2,m.s)),100));
+      lapped(g,g.in.get(c.id),m.l);g.end=Math.min(g.end,now+(g.to?meet.close:meet.late));// The seconds for a Joker he has not taken come on top.
+      drop(c,round(Math.min(since,Math.max(since-2,m.s))+(Number.isInteger(m.e)&&m.e>0&&m.e<=100?m.e:0),100));
     }
   }
   function leave(c){
@@ -1038,7 +1058,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
       c.name=cleanName(m.name);c.look=cleanLook(m.look);
       if((m.snow===true)!==room.snow){send(c,{t:'hi',id:0,room:code,snow:room.snow,host:0,players:[]});return}
       const rights=konti.takeRights(m.ticket);
-      c.badge=rights.badge;c.scooter=rights.scooter;
+      c.badge=rights.badge;c.scooter=rights.scooter;c.racer=rights.racer;
       c.kind=canDrive(m.kind,c)?m.kind:'bmw';
       c.room=room;room.players.set(c.id,c);
       send(c,{t:'hi',id:c.id,room:code,title:room.title,open:room.open,...town&&{town:true},snow:room.snow,host:hostOf(room),players:[...room.players.values()].map(p=>[p.id,p.name,p.kind,p.look,...p.badge?[p.doing,p.badge]:p.doing?[p.doing]:[]])});
@@ -1169,7 +1189,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,t
     if(beat%5===0){spoken.clear();for(const c of clients)c.said=0}
     for(const c of clients){
       c.count=0;
-      if(now-c.heard>LIMIT.quiet||c.kind==='vespa'&&!c.scooter?.())c.socket.destroy();
+      if(now-c.heard>LIMIT.quiet||c.kind?.startsWith('vespa')&&!canDrive(c.kind,c))c.socket.destroy();
       else if(beat%5===0)write(c,frame(Buffer.alloc(0),9));
     }
     for(const [code,room] of rooms)if(!room.players.size&&now-room.empty>LIMIT.empty)rooms.delete(code);

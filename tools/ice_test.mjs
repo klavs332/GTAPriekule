@@ -105,7 +105,8 @@ test('On one kind of ground a list changes nothing, on two the car is drawn to t
    const a=go(type,keys),b=go([type,type,type,type],keys);assert.deepEqual([a.way,a.speed,a.slip],[b.way,b.speed,b.slip],kind+' '+type);
   }
   const left=go([2,0,2,0],{}),right=go([0,2,0,2],{});
-  assert.ok(left.way<-.003&&right.way>.003&&Math.abs(left.way+right.way)<.004,kind+' '+left.way+' '+right.way);
+  // The drag of the big VR6 tugs at the steered wheels of the Golf, half a degree a second at most.
+  assert.ok(left.way<-.003&&right.way>.003&&Math.abs(left.way+right.way)<(kind==='golf'?.008:.004),kind+' '+left.way+' '+right.way);
   assert.ok(right.way<.05,'gently');assert.ok(go(0,{}).speed>right.speed&&right.speed>go(2,{}).speed);
   t.diagnostic(kind+(snow?' snow':' dry')+', a second with two wheels off at 60 km/h turns it by '+(right.way*57.3).toFixed(1)+' degrees');
  }

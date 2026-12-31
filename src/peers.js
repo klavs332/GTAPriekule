@@ -23,6 +23,7 @@ const HIGH=25,BOX=18,FINE=3; // the plate and the arrow under it, drawn with thr
 export const plateAt=away=>({size:1-(1-PLATE.least)*clamp((away-30)/80,0,1),seen:clamp((PLATE.end-away)/(PLATE.end-PLATE.fade),0,1)});
 /** Opponents of the career come from somewhere, "Ilze no Pāvilostas". The first name is enough over the car. */
 const shortName=o=>/^rival-/.test(o.id)?o.name.replace(/ no .*/,''):o.name;
+const ON_ONE_WHEEL=.46; // radians: the others only learn that his front wheel is up
 /**
  * The name over a car: a dark plate like the panels of the HUD with an arrow under it. The arrow of another player is blue as on the map
  * or in the colour of what he is busy with, `doing` ({text,color}), all others have a white one. `form`: 'words' writes that down as well, 'arrow' is the arrow alone.
@@ -49,27 +50,57 @@ export function label(name,{doing=null,badge=null,player=false,form='name'}={}){
  sprite.center.set(.5,0); // it stands on the roof and grows upwards
  sprite.renderOrder=6;sprite.userData.aspect=w/HIGH;return sprite;
 }
+/** Plain see-through materials for others, one for each: veil(material). `share` of the opacity stays. */
+function veiler(share){
+ const veils=new Map();
+ return m=>{
+  if(veils.has(m))return veils.get(m);
+  const flat=m.isMeshBasicMaterial,ghost=new (flat?T.MeshBasicMaterial:T.MeshPhongMaterial)({name:m.name,map:m.map||null,side:m.side,opacity:m.opacity*share,transparent:true,forceSinglePass:true,blending:m.blending,depthWrite:m.depthWrite});
+  // The same objects, so that the brake lamps still light up.
+  ghost.color=m.color;if(!flat){ghost.defines={NO_SNOW:1};if(m.emissive)ghost.emissive=m.emissive}
+  veils.set(m,ghost);return ghost;
+ };
+}
+// Windows that work out their own opacity would stay dark.
+const pane=m=>m.transparent&&m.userData.finish;
 /**
  * Makes a finished car see-through: the player's own best run. Every part gets a plain material of its colour. Paint, tyres and lamps have shaders of their own,
  * and a see-through thing needs another one of each: up to 29 for this one car, just when the race begins. These few do for the ghost of any car.
  */
 export function haunt(group){
- const veils=new Map();
- function veil(m){
-  if(veils.has(m))return veils.get(m);
-  const flat=m.isMeshBasicMaterial,ghost=new (flat?T.MeshBasicMaterial:T.MeshPhongMaterial)({name:m.name,map:m.map||null,side:m.side,opacity:m.opacity*.35,transparent:true,forceSinglePass:true,blending:m.blending,depthWrite:m.depthWrite});
-  // The same objects, so that the brake lamps still light up.
-  ghost.color=m.color;if(!flat){ghost.defines={NO_SNOW:1};if(m.emissive)ghost.emissive=m.emissive}
-  veils.set(m,ghost);return ghost;
- }
+ const veil=veiler(.35);
  group.traverse(o=>{
   if(!o.isMesh)return;
   o.castShadow=o.receiveShadow=false;
   const list=[].concat(o.material);
-  // Windows that work out their own opacity would stay dark.
-  if(list.some(m=>m.transparent&&m.userData.finish))o.visible=false;
+  if(list.some(pane))o.visible=false;
   o.material=Array.isArray(o.material)?list.map(veil):veil(o.material);
  });
+}
+/**
+ * A car that has just been put back on the course is see-through for as long as nobody hits it, see spare() in contact.js. Call it in every frame:
+ * `on` is whether it should be now. The plain materials are those of the ghost, so their shaders are mostly there already; until they are the car
+ * stays as it was, and afterwards every part gets its own material back. Returns whether it is see-through.
+ */
+export function fade(auto,on,prepare){
+ let v=auto.faded;
+ if(!on){
+  if(v){auto.faded=null;if(v.on)for(const p of v.parts){p.o.material=p.own;p.o.castShadow=p.cast}}
+  return false;
+ }
+ if(!v){
+  const veil=veiler(.35),none=new T.MeshBasicMaterial({visible:false}),parts=[],shapes=[];
+  auto.group.traverse(o=>{
+   // The soft shadow and the light on the road below it stay, the one from the sun goes: behind him everything would be dark.
+   if(!o.isMesh||o.userData.contactShadow||o.userData.underglow)return;
+   const own=o.material,list=[].concat(own).map(m=>pane(m)?none:veil(m)),thin=Array.isArray(own)?list:list[0];
+   parts.push({o,own,thin});
+   if(list.some(m=>m!==none))shapes.push(Object.create(o,{material:{value:thin},children:{value:[]}}));
+  });
+  v=auto.faded={parts,on:false,ready:prepare({visible:true,children:[],traverse:f=>shapes.forEach(f),traverseVisible(){}},false)};
+ }
+ if(!v.on&&v.ready()){v.on=true;for(const p of v.parts){p.own=p.o.material;p.o.material=p.thin;p.cast=p.o.castShadow;p.o.castShadow=false}}
+ return v.on;
 }
 // The far shape knows only the rims it was made with: with others it is made again.
 const worn=p=>[p.rims,p.rimStyle,p.rimColor,p.offset,p.rearOffset].join('|');
@@ -92,7 +123,7 @@ export function peers(scene,prepare=()=>()=>true){
   const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police&&!o.unmarked,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset,rearOffset:o.rearOffset});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
-  return {auto,ready:prepare(auto.group)};
+  auto.group.userData.whose='citi';return {auto,ready:prepare(auto.group)};
  }
  /** Goes on for `ms` with the car at hand, or else starts on `o`. A finished one waits among the spare ones. Tells whether it is done. */
  function build(o,ms){
@@ -109,7 +140,7 @@ export function peers(scene,prepare=()=>()=>true){
   const wanted=new Set(expected.map(looks)).add(fresh);let n=0;for(const list of spare.values())n+=list.length;
   for(const key of [...spare.keys()])while(n>KEEP&&spare.has(key)&&!wanted.has(key)){const old=take(key);old.far?.dispose();old.auto.dispose();n--}
  }
- /** Cars that will soon be on the road, {kind,color,plate,livery,rust,ghost}: built one after the other while a menu is open. */
+ /** Cars that will soon be on the road, {kind,color,plate,livery,kit,rust,ghost}: built one after the other while a menu is open. */
  function expect(list){
   expected=list;clearTimeout(timer);trim();
   const missing=[],count=new Map();
@@ -126,7 +157,7 @@ export function peers(scene,prepare=()=>()=>true){
     for(const models of spare.values())for(const m of models)if(m.ready){if(m.ready())m.ready=null;else waiting=true}
     if(!waiting)return;
    }
-   timer=setTimeout(next,making||missing.length?12:40);
+   timer=setTimeout(next,12);
   };
   // Prepare one at a time after the bytes arrive. A different card
   // cancels the work, and the Start button can retry a broken request.
@@ -134,9 +165,19 @@ export function peers(scene,prepare=()=>()=>true){
    if(expected===list)timer=setTimeout(next,60);
   }).catch(()=>{});
  }
+ /** Is one of the expected cars still being built, or would the card stop the picture for it when it comes into sight? */
+ function awaits(){
+  const count=new Map();
+  for(const o of expected){
+   const key=looks(o),n=(count.get(key)||0)+1;count.set(key,n);
+   let done=0;for(const m of spare.get(key)||[])if(!m.ready)done++;for(const p of shown.values())if(p.key===key&&!p.ready)done++;
+   if(done<n)return true;
+  }
+  return false;
+ }
  function untag(p){if(!p.tag)return;scene.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose();p.tag=null}
  function drop(id){
-  const p=shown.get(id);shown.delete(id);
+  const p=shown.get(id);shown.delete(id);fade(p.auto,false);
   scene.remove(p.auto.group);untag(p);
   p.far?.show(false);put(p.key,{auto:p.auto,ready:p.ready,far:p.far,farReady:p.farReady});trim();
  }
@@ -154,9 +195,9 @@ export function peers(scene,prepare=()=>()=>true){
   }
   for(const o of list){
    let p=shown.get(o.id);
-   if(!p||p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit){
+   if(!p||p.kind!==o.kind||p.name!==o.name||p.color!==o.color||p.plate!==o.plate||p.rust!==o.rust||p.neon!==o.neon||p.kit!==o.kit){
     const key=looks(o);
-    if(p?.key===key){Object.assign(p,{name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit});untag(p)} // only the name is new
+    if(p?.key===key){Object.assign(p,{name:o.name,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit});untag(p)} // only the name is new
     else{
      let model=take(key);
      if(!model&&available(o.kind,true)){
@@ -169,7 +210,7 @@ export function peers(scene,prepare=()=>()=>true){
      if(p&&model?.ready){if(model.ready())model.ready=null;else{put(fresh=key,model);model=null}}
      if(model){
       if(p)drop(o.id);
-      p={key,kind:o.kind,name:o.name,color:o.color,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
+      p={key,kind:o.kind,name:o.name,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,v:o.speed,dir:o.dir,fly:{},roll:0,pitch:0,...model,doing:0,tag:null};
       p.height=o.height||0;p.auto.raise(p.height,true);p.auto.rims(p.rims=o.rims||0,p.rimStyle=o.rimStyle,p.rimColor=o.rimColor,p.offset=o.offset||0,p.rearOffset=o.rearOffset);refit(p);
       scene.add(p.auto.group);shown.set(o.id,p);
      }
@@ -196,8 +237,10 @@ export function peers(scene,prepare=()=>()=>true){
    if(p.ready?.())p.ready=null;
    body.visible=away<300&&!p.ready;if(p.tag)p.tag.visible=away<PLATE.end&&away>5;
    if(away>=300)continue;
+   const thin=!p.ready&&fade(p.auto,!!o.spared&&!o.ghost,prepare);
    // Its far shape is made when it is first needed, a millisecond in a frame. A ghost is see-through, there every part would show.
-   if(!o.ghost&&!p.ready){
+   if(thin)p.far?.show(false);
+   else if(!o.ghost&&!p.ready){
     const was=!!p.far?.shown,far=isFar(away,camera.fov,was)||whole.far(away,was);
     if(far&&!p.far?.mesh&&!built){built=true;p.far??=Object.assign(farCar(p.auto),{worn:worn(p)});if(p.far.work())p.farReady=prepare(p.far.mesh)}
     if(p.farReady?.())p.farReady=null;
@@ -210,9 +253,9 @@ export function peers(scene,prepare=()=>()=>true){
     // Only poses come over the network, so the lean follows from how they change.
     const k=1-Math.exp(-dt*6),side=o.speed*wrap(dir-p.dir)/dt,push=(o.speed-p.v)/dt;
     p.roll+=(clamp(-side*.008,-.08,.08)-p.roll)*k;p.pitch+=(clamp(push*.0045,-.045,.03)-p.pitch)*k;
-    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0);
+    p.v=o.speed;p.dir=dir;p.auto.lean(p.roll,p.pitch+(p.fly.air?.lean||0),p.fly.air?.sag||0,p.nose=(p.nose||0)+((o.kind==='vespa70'&&o.tune?.konuss?ON_ONE_WHEEL:0)-(p.nose||0))*k);
    }
-   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.hand?-o.speed:0,lampGlass());
+   p.auto.update(dt,o.speed,o.steer,o.braking,false,o.burns?o.spin:o.hand?-o.speed:0,lampGlass());
    if(p.tag?.visible){
     const top=y+up+(dimensions[o.kind]?.height??1.7),depth=-((x-camera.position.x)*view[8]+(top-camera.position.y)*view[9]+(z-camera.position.z)*view[10]);
     const {size,seen}=plateAt(away),high=HIGH*PLATE.dot*size*dot*Math.max(depth,3);
@@ -224,7 +267,7 @@ export function peers(scene,prepare=()=>()=>true){
   // The coarse shapes come last: until then a car far away is seen in its second level.
   else if(rough&&!built)rough.far.shrink(still?4:1);
  }
- return {update,expect,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
+ return {update,expect,awaits,/** The model of a car, once it is built. */shape:id=>shown.get(id)?.auto,/** A film camera beside the road: no names, and nobody drives through the lens. */
   film(eye){for(const p of shown.values()){if(p.tag)p.tag.visible=false;const at=p.auto.group.position;if(Math.hypot(at.x-eye.x,at.z-eye.z)<8)p.auto.group.visible=false}},
   hide(value){for(const p of shown.values()){p.auto.group.visible=!value;if(p.tag)p.tag.visible=!value}}};
 }

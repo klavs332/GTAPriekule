@@ -62,7 +62,7 @@ test('Adds up the long frames that pages report',async()=>{
   const sums={versija:'0.276',grafika:'full',telefons:false,ziema:false,karte:'Apple M2',s:100,n:6000,h,c:[['satiksme',2,60,48]],p:[[60,-120,2,60]]};
   const post=(m,origin=at)=>fetch(url,{method:'POST',headers:{origin},body:typeof m==='string'?m:JSON.stringify(m)}).then(r=>r.status);
   assert.deepEqual([await post(sums),await post(sums,'http://cits.lv'),await post('{'),await post('x'.repeat(HITCH.body+1))],[200,403,400,413]);
-  const {rows}=await (await fetch(url)).json();assert.equal(rows.length,1);assert.deepEqual([rows[0].s,rows[0].c,rows[0].k],[100,[['satiksme',[2,60,48]]],[['Apple M2',[100,2,60,0,0,0,0,0,0,0,0]]]]);
+  const {rows}=await (await fetch(url)).json();assert.equal(rows.length,1);assert.deepEqual([rows[0].s,rows[0].c,rows[0].k],[100,[['satiksme',[2,60,48]]],[['Apple M2',[100,2,60,0,0,0,0,0,0,0,0,0,0,0,0]]]]);
   await post(sums);await post(sums);assert.equal(await post(sums),429,'more than one page can ever send')});
 test('Counts everyone who has the game open',async()=>{
   const at='http://'+host,here=(q,headers={origin:at},method='POST')=>fetch(at+'/api/klat?'+q,{method,headers}),n=async q=>(await (await here(q)).json()).n;
@@ -79,6 +79,7 @@ test('Counts everyone who has the game open',async()=>{
   assert.deepEqual(await tell('aaaaaaaaaaaa',{name:' Jānis<b> ',kind:'golf',dev:true}),[['Jānisb','golf',1]]);
   assert.deepEqual(await tell('bbbbbbbbbbbb',{name:'',kind:'tanks'}),[['Viesis',null,1],['Jānisb','golf']],'whoever asks comes first, nobody sees an id');
   assert.deepEqual(await tell('bbbbbbbbbbbb','{'),[['Viesis',null,1],['Jānisb','golf']]);
+  for(let i=0;i<2;i++)assert.deepEqual(await (await fetch(at+'/api/brauc')).json(),{n:2,who:[['Jānisb','golf'],['Viesis',null]]},'the start page sees them and is not counted');
   assert.equal((await fetch(at+'/api/klat?id=cccccccccccc',{method:'POST',headers:{origin:at},body:'x'.repeat(5000)})).status,413);
   assert.equal(await n('id=aaaaaaaaaaaa&prom'),1);assert.equal(await n('id=bbbbbbbbbbbb&prom'),0);
   let now=0;const p=presence({clock:()=>now,perAddress:2});
@@ -346,7 +347,9 @@ test('Everyone without a room meets in the common town',async()=>{
   assert.equal(more[13].hi.players.length,16);
   const next=await come('Septiņpadsmitais');assert.equal(next.hi.players.length,1,'a full town is followed by another');assert.notEqual(next.hi.room,a.hi.room);
   assert.equal(b.log.filter(is('season')).length,0);
-  assert.ok(!(await (await fetch('http://'+host+'/api/istabas')).text()).includes('pilseta'));
+  // The start page learns what they drive, but neither who they are nor where.
+  const told=await (await fetch('http://'+host+'/api/istabas')).text();
+  assert.ok(!told.includes('pilseta')&&!told.includes('Anna'));assert.deepEqual(JSON.parse(told).cars,[['bmw',[null,0],0],['bmw',[null,0],1]]);
   const typed=player({room:a.hi.room,name:'X',kind:'bmw',snow:false});assert.ok((await typed.get(is('no'))).why);
   for(const p of [a,b,w,next,...more])p.ws.close();await Promise.all(more.map(p=>p.closed));
 });
@@ -373,7 +376,7 @@ test('A race with each other: one calls, others join, all start at once and the 
     await new Promise(r=>setTimeout(r,1250));
     a.send({t:'rf',no:call.no,s:1.1});let r=await c.get(is('rr'));
     assert.equal(r.end,false);const time=(r,p)=>r.in.find(q=>q[0]===p.id)[2];assert.equal(time(r,a),1.1);assert.equal(time(r,b),'on');
-    b.send({t:'rf',no:call.no,s:9999});r=await c.get(is('rr'));assert.ok(time(r,b)<2,'no time that has not passed yet');
+    b.send({t:'rf',no:call.no,s:9999,e:10});r=await c.get(is('rr'));assert.ok(time(r,b)>11&&time(r,b)<12,'no time that has not passed yet, and the seconds for the Joker on top');
     r=await c.get(is('rr'));assert.equal(r.end,true,'the last one is not waited for for ever');assert.equal(await going(),0);assert.equal(time(r,c),null);
     assert.equal(late.log.filter(m=>m.t==='rm'||m.t==='rr').length,0);
     // Alone there is no race, and a call goes on without the one who made it.
@@ -396,8 +399,9 @@ test('The computer takes the empty places, one page drives them, and another one
     a.send(poses(1));const p=await b.get(m=>m.t==='rb'&&m.p);assert.deepEqual(p.p[0],[x,5,6,1,10,0,0,1,40,0]);assert.equal(a.log.some(m=>m.p&&m.t==='rb'),false);
     // Silent for a while: the next one, and the first is no longer heard.
     const next=await b.get(m=>m.t==='rb'&&m.wheel);assert.equal(next.wheel,b.id);
-    a.send({t:'rb',no,f:[x,1.1]});await sleep(600);b.send(poses(1));await c.get(m=>m.p?.[0][0]===x);
-    b.send({t:'rb',no,f:[x,1.2]});const r=await c.get(is('rr'));assert.equal(r.end,false);assert.equal(typeof r.in.find(o=>o[0]===x)[2],'number');assert.equal(r.in.find(o=>o[0]===x)[1],'Ilze');
+    a.send({t:'rb',no,l:[x,1]});a.send({t:'rb',no,f:[x,1.1]});await sleep(600);b.send(poses(1));await c.get(m=>m.p?.[0][0]===x);
+    b.send({t:'rb',no,l:[x,1.31]});b.send({t:'rb',no,l:[x,1.52]});b.send({t:'rb',no,l:[x,999]});b.send({t:'rm',no,m:900,l:1.41});b.send({t:'rb',no,f:[x,1.2]});const r=await c.get(is('rr'));assert.equal(r.end,false);assert.equal(typeof r.in.find(o=>o[0]===x)[2],'number');assert.equal(r.in.find(o=>o[0]===x)[1],'Ilze');
+    assert.deepEqual([x,b.id,c.id].map(id=>r.in.find(o=>o[0]===id)[3]),[1.31,1.41,undefined],'the best laps');
     // The one who drives them closes his page.
     b.ws.close();const w=await c.get(m=>m.t==='rb'&&m.wheel&&m.wheel!==b.id);assert.ok([a.id,c.id].includes(w.wheel));
     // Nobody is left on the road, so they do not drive on either.
@@ -448,7 +452,7 @@ test('A race in the winter: everyone in the game is asked, whoever comes along m
 });
 test('Track races lock the class and give everyone the same garage deadline before the countdown',async()=>{
   assert.equal(MEET.pick,15000);
-  assert.ok(raceCar('golf','AWD')&&raceCar('golf','FWD')&&raceCar('bmw','RWD')&&!raceCar('m4','AWD'));
+  assert.ok(raceCar('golf','AWD')&&!raceCar('golf','FWD')&&raceCar('bora','AWD')&&raceCar('bora','FWD')&&raceCar('bmw','RWD')&&!raceCar('m4','AWD'));
   const s=createServer({game,meet:{...MEET,gather:60000,pick:650}});await new Promise(r=>s.listen(0,'127.0.0.1',r));
   const come=async name=>{const at='127.0.0.1:'+s.address().port,p=player({town:true,name,kind:'bmw',snow:false},'http://'+at,at);p.id=(await p.get(is('hi'))).id;return p};
   try{
@@ -548,7 +552,7 @@ test('Bad input is dropped and never reaches others',async()=>{
   for(const [x,z] of [[-4810,-7501],[0,-6001],[-6001,-6400]])assert.equal(cleanPose([x,z,0,0,0,0,0]),null);
   assert.deepEqual(cleanPose([1380,4336,1.824,22,0,0,0]),[1380,4336,1.824,22,0,0,0]);
   assert.equal(cleanPose([1380,6001,1.824,22,0,0,0]),null);
-  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);assert.equal(cleanPose([0,0,0,0,0,0,2**25+15])?.[6],15,'25 bits: brakes, handbrake, flames, the engine and whether he is air');assert.equal(cleanPose([0,0,0,0,0,0,2**24+15])?.[6],2**24+15);
+  assert.equal(cleanRoom('ab'),null);assert.equal(cleanPose([0,0,0,0,0,0,NaN]),null);assert.equal(cleanPose([0,0,0,0,0,0,2**26+15])?.[6],15,'26 bits: brakes, handbrake, flames, the engine, whether he is air and whether he burns rubber');assert.equal(cleanPose([0,0,0,0,0,0,2**25+2**24+15])?.[6],2**25+2**24+15);
 });
 test('Mission results reach the others, bad ones nobody',async()=>{
   const alone=player();await new Promise(r=>alone.ws.addEventListener('open',r));alone.send({t:'m',i:0,s:50});
@@ -671,7 +675,7 @@ test('Private Vespa follows the authenticated account on join and vehicle change
  const email='ride@example.org',second='also@example.org',third='other@example.org';
  const key=mail=>createHash('sha256').update(mail).digest('hex');
  const riders=new Set([key(email),key(second)]),badges=new Map([[key(second),true],[key(third),true]]);
- const instance=createServer({game,data:path.join(dir,'scooter'),riders,badges});
+ const instance=createServer({game,data:path.join(dir,'scooter'),riders,badges,fast:new Set([key(third)])});
  await new Promise(ok=>instance.listen(0,'127.0.0.1',ok));
  t.after(()=>instance.stop());
  const at='127.0.0.1:'+instance.address().port,origin='http://'+at;
@@ -683,6 +687,7 @@ test('Private Vespa follows the authenticated account on join and vehicle change
  const {token}=await sign(email.toUpperCase()),extra=await sign(second),other=await sign(third);
  for(const a of [token,extra.token])assert.equal((await ask({do:'vespa',token:a})).allowed,true);
  assert.equal((await ask({do:'vespa',token:other.token})).allowed,false);
+ for(const [a,may] of [[token,false],[extra.token,false],[other.token,true]])assert.equal((await ask({do:'vespa70',token:a})).allowed,may);
  const {ticket}=await ask({do:'zime',token});
  const join=async (ticket,badge=false)=>{
   const p=player({name:'Tests',room:'RIDE',kind:'vespa',ticket},origin,at);
@@ -695,6 +700,9 @@ test('Private Vespa follows the authenticated account on join and vehicle change
  assert.equal(also.kind,'vespa');
  const otherPlayer=await join((await ask({do:'zime',token:other.token})).ticket,true);
  assert.equal(otherPlayer.kind,'bmw');
+ // The 70 cc one is only for its own account, also against those who may ride the usual one.
+ rider.p.send({t:'car',kind:'vespa70'});otherPlayer.p.send({t:'car',kind:'vespa70'});
+ for(const p of [guest,rider]){const k=await p.p.get(m=>m.t==='k');assert.deepEqual([k.id,k.kind],[otherPlayer.id,'vespa70'])}
  guest.p.send({t:'car',kind:'vespa'});guest.p.send({t:'car',kind:'golf'});
  assert.equal((await rider.p.get(is('k'))).kind,'golf');
  for(const kind of ['bmw','vespa']){

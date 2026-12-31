@@ -8,7 +8,7 @@ function page(){
 }
 test('A jump: the first frame is not drawn, and it ends once the frames come quickly',()=>{
  const {$,c}=page();c.jump('Pārceļamies…','Aizputes 14A');
- assert(!$('load').hidden&&c.still);assert.equal($('loadWhere').textContent,'Aizputes 14A');
+ assert(!$('load').hidden&&c.still);assert.equal(c.what,'pārcelšanās');assert.equal($('loadWhere').textContent,'Aizputes 14A');
  assert(c.first());assert(!c.first());
  let t=1000;c.step(t);c.step(t+=900);assert(c.on,'the slow frame is not the end');
  c.step(t+=16);c.step(t+=16);assert(c.on);c.step(t+=16);assert(!c.on&&$('load').hidden);
@@ -27,8 +27,8 @@ test('Another car in the story: until its shaders are there, longer than any jum
 });
 test('A scene: until it runs, above a panel only when asked',()=>{
  const {$,c}=page();let runs=false;c.wait('Sagatavo ainu…',()=>runs);assert(!c.still&&!c.first());
- c.step(0,true);assert($('load').hidden&&c.on);c.step(1,false);assert(!$('load').hidden);
- runs=true;c.step(2,false);assert(!c.on&&$('load').hidden);
+ assert(c.blind);c.step(0,true);assert($('load').hidden&&c.on&&!c.blind,'the town is there again behind a menu');c.step(1,false);assert(!$('load').hidden&&c.blind);
+ runs=true;c.step(2,false);assert(!c.on&&!c.blind&&$('load').hidden);c.jump('a');assert(!c.blind,'a jump waits for the pictures of the town');c.hide();
  c.wait('b',()=>false,true);c.step(3,true);assert(!$('load').hidden);c.until(()=>true);c.step(4,false);assert(!c.on);
 });
 test('A weak phone gets that screen for another car of the story, whether or not it shows the acted scenes',async()=>{

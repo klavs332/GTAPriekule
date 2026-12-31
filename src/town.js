@@ -154,6 +154,16 @@ town.bounds=extent;
 town.zones.splice(town.zones.findIndex(([k,p])=>k==='water'&&p.some(([x,z])=>x===896.64&&z===-2099.93)),1);
 for(const r of town.roads)if([251816351,256949615,1257222113].includes(r.i)||[251801677,683805938].includes(r.i)&&!r.name)r.dirt=true;
 for(const r of north.roads)if(r.i===251801677)r.name='';
+// The loop past Brāļu kapi, south of the town, and the lane from it to the farm are gravel. Its first metres at both
+// junctions stay asphalt: races pass there, and the gravel of a rounded corner would reach into their line.
+for(const [i,apron] of [[251816334,-8],[251816341,-9],[983132854,0]]){
+ const r=town.roads.find(r=>r.i===i);
+ if(apron){
+  const [[x,z],[u,v]]=r.p,k=13/Math.hypot(u-x,v-z),edge=[x+(u-x)*k,z+(v-z)*k];
+  town.roads.push({...r,i:apron,p:[r.p[0],edge]});r.p=[edge,...r.p.slice(1)];
+ }
+ r.dirt=true;
+}
 // The loop round a small island of grass at the end of this road. Traffic keeps right there, so nobody drives it the wrong way.
 town.roads.find(r=>r.i===251816374&&r.p[0].join()===r.p.at(-1).join()).one=true;
 for(const k of ['roads','buildings','streams'])town[k].push(...north[k]);
@@ -760,7 +770,7 @@ const wheels=[0,0,0,0];
  * there to the eye. The middle of the car is halfway between its axles. The list is filled anew at the next call.
  */
 export function wheelGround(c=car,seen=false,out=wheels){
- const mass=(c.spec||roadSpecs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=c.kind==='vespa'?0:(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
+ const mass=(c.spec||roadSpecs[c.kind])?.mass,l=(mass?.length||2.66)/2,w=c.kind==='vespa'||c.kind==='vespa70'?0:(mass?.track||1.56)/2,f=Math.sin(c.dir),g=Math.cos(c.dir);
  for(let i=0;i<4;i++){
   const d=i<2?l:-l,s=i&1?w:-w,ground=groundCode(c.x+d*f+s*g,c.z-d*g+s*f);
   out[i]=seen?ground>>3:ground&7;

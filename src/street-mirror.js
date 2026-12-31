@@ -70,7 +70,8 @@ export function streetMirror(renderer,scene){
  function weigh(o){
   if(!o.visible)return;
   if(o.isLight){o.layers.enable(LAYER);o.layers.enable(FLOOR)}
-  else if(o.isMesh){
+  // paging.js clears every layer until the shape is back. Even after a jump, never upload its empty buffers.
+  else if(o.isMesh&&o.layers.mask!==0){
    const m=o.material,g=o.geometry;
    if(m.isShaderMaterial){if(m.side===T.BackSide)o.layers.enable(LAYER)}
    else if(m.isMeshLambertMaterial&&!m.transparent&&!g.isInstancedBufferGeometry&&!o.userData.moves){
@@ -88,7 +89,9 @@ export function streetMirror(renderer,scene){
     if(score>.02){const it=found[n]??={};n++;it.o=o;it.score=score}
    }
   }
-  for(let i=0;i<o.children.length;i++)weigh(o.children[i]);
+  // Use the same branches as the renderer, including the reduced shapes of distant cars.
+  const children=o.awake?o.awake():o.children;
+  for(let i=0;i<children.length;i++)weigh(children[i]);
  }
  const order=(a,b)=>b.score-a.score;
  function choose(){
@@ -126,7 +129,7 @@ export function streetMirror(renderer,scene){
    // Just set down here, or at another time of day: all six at once.
    hour=sky.hour;
    start(body);for(let k=0;k<6;k++)shoot(k);
-   pace=0;swap();streetUniforms.streetOn.value=1;streetUniforms.streetOlder.value=older=0;start(body);return;
+   pace=0;swap();streetUniforms.streetOn.value=1;streetUniforms.streetOlder.value=older=0;return;
   }
   // A parked car sees hardly anything change.
   interval=Math.max(interval,Math.min(SLOW,STRIDE/pace));

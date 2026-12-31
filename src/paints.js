@@ -21,7 +21,18 @@ const tones=['#dc202b','#1453bd','#ffca0a','#00a264'];
 export const harlequins=['raibsa','raibsb','raibsc','raibsd'].map((id,i)=>({
  id,name:'Arlekīns '+(i+1),color:tones[i],livery:id,tones:tones.slice(i).concat(tones.slice(0,i))
 }));
-export const paintOf=id=>paints.find(p=>p.id===id)||harlequins.find(p=>p.id===id);
+/**
+ * A colour mixed on the wheel. Its id is `rgb` and six letters, a to p for the hexadecimal digits: the server lets
+ * only short words of small letters through, see cleanId in server.mjs.
+ */
+const digits='0123456789abcdef',letters='abcdefghijklmnop';
+export const mixedId=color=>'rgb'+[...color.slice(1).toLowerCase()].map(c=>letters[digits.indexOf(c)]).join('');
+function mixed(id){
+ if(typeof id!=='string'||!/^rgb[a-p]{6}$/.test(id))return;
+ const color='#'+[...id.slice(3)].map(c=>digits[letters.indexOf(c)]).join('');
+ return {id,color,name:'Savs tonis '+color.toUpperCase(),mixed:true};
+}
+export const paintOf=id=>paints.find(p=>p.id===id)||harlequins.find(p=>p.id===id)||mixed(id);
 /** Tubes of light under the car. The same ids go into a save and over the network. */
 export const neons=[
  {id:'sarkans',color:'#ff1a1a',name:'sarkans'},

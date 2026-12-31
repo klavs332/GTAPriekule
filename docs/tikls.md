@@ -10,6 +10,8 @@ Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Pri
 
 Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs uzreiz pēc sava kadra, serveris to pārsūta 15 reizes sekundē un pieliek, cik milisekundes tā ir veca, tāpēc tīkla raustīšanās auto neraustīs. Auto rāda ar nelielu aizturi, kas katram spēlētājam pielāgojas tīklam (100-450 ms): labā tīklā ap 120 ms, sliktā vairāk. Starp pozīcijām auto iet pa līkni, nevis taisni. Visus auto rāda tajā brīdī, kuram pieder bilde (`net.picture(now)` kadra sākumā, laiks no `requestAnimationFrame`), tāpat kā paša auto. `performance.now()` kadra vidū katrreiz ir dažas milisekundes citā vietā, un tad cits auto blakus trīc. Kam savienojums iestrēdzis, tam vecās pozīcijas nekrāj, bet izlaiž.
 
+Brīvajā braukšanā gan pilsētā, gan istabās spēlētāji var viens otru pagrūst bez bojājumiem (`streetHits` failā `src/game.js`). Abiem jābrauc brīvajā režīmā. Kā kopīgajās sacīkstēs, pēc trim sekundēm stāvēšanas auto var izbraukt cauri. Ja pēc grūdiena ietriecies sienā, tā joprojām bojā auto.
+
 ## Spēlētāji un istabas
 
 Vārds virs auto ir maza tumša plāksnīte HUD stilā ar bultiņu (`label()` failā `src/peers.js`). Tās augstums ir ekrāna pikseļos (`PLATE`): datorā 25, telefonā 19. Tālāk par 55 m no kameras (telefonā 40 m) paliek tikai bultiņa, un no 125 m (telefonā 85 m) tā izgaist. Citam spēlētājam bultiņa ir zila, pretiniekam balta, un karjeras pretinieka vārds ir bez “no Pāvilostas”.
@@ -18,9 +20,13 @@ Bultiņas un kartes punkta krāsā, bet datorā tuvāk par 30 m arī vārdos red
 
 Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
-Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas vai pauzes izvēlnē. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
+Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
+
+Sākuma lapā un pauzē ir logs ar trim vārdiem un pogu **Spēlēt kopā** (`src/who-drives.js`). Sākuma lapa vārdus lasa no `/api/brauc` un pati netiek ieskaitīta. Pauzē sevi neskaita. Kad neviena cita nav vai serveris neatbild, logs aicina izveidot istabu. Telefonā, kur vēl nav izvēlēta stūrēšana, sākuma lapā loga nav, lai pietiek vietas.
 
 Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik pēc 100 ms (`live` failā `src/map.js`). Tur rāda visus, no kuriem pienāk pozīcijas, arī ārpus 3D skata. Ielas pārzīmē tikai tad, kad mainās kartes skats.
+
+Citu auto numurzīmi sūta kā izskata pēdējo vērtību (`shownLook` failā `src/game.js`, `cleanLook` failā `server/server.mjs`, `seen()` failā `src/net.js`). Serveris laiž cauri tikai to, ko atļauj arī `src/number-plate.js`: 2 līdz 10 burtus un ciparus ar domuzīmi vai atstarpi starp tiem. Sākuma lapas sarakstā `/api/istabas` numuru nav.
 
 ## Čats un lomas
 
@@ -42,6 +48,8 @@ Sarakstā ir spēles konta atslēga: mazajiem burtiem rakstīta e-pasta SHA-256 
 ## Vespa kopīgajā spēlē
 
 Serveris pārbauda konta sesiju un to, vai konta atslēga ir sarakstā `scooterRiders`. Pirms braukšanas izvēles to pārbauda arī viena spēlētāja režīmā. Istabā tiesības piesaista savienojumam ar vienreizēju biļeti, pārbauda, mainot transportlīdzekli, un brauciena laikā. Pārējie redz braucēju un motorolleri. Piekļuve nav atkarīga no vārda, zīmes vai saglabātā progresa. Konta e-pasta piederību spēle nepārbauda.
+
+Vespa 70cc pārbauda tāpat, tikai ar sarakstu `racers`. Paceltu priekšējo riteni pārējiem nodod pozas karoga bits 64, kas citiem auto nozīmē atvērto gaisa filtru.
 
 ## Škoda Fabia kopīgajā spēlē
 

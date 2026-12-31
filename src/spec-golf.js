@@ -1,4 +1,5 @@
-// VW Golf 4 1.9 TDI, Stage 1. Everything that makes this car drive and sound the
+// The 1.9 TDI, Stage 1, that sat in the Golf 4 until it got the VR6 of the R32, see spec-r32.js. The Bora, both Golf 3 and others
+// are still made from it, and the Golf 4 has its body, steering and 4Motion from here. Everything that makes the car drive and sound the
 // way it does is here: src/dynamics.js and src/engine-sound.js only read it.
 // Units are SI unless the name says otherwise.
 export const golf={

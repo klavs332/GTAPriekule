@@ -14,7 +14,7 @@ Atver tikai vajadzīgo aprakstu. Labojumus raksti tajā pašā aprakstā.
 | <a id="pārcelšanās-uz-nfspriekulelv"></a>Konti, servera faili, pārcelšanās uz nfspriekule.lv | [Serveris](serveris.md) |
 
 **Faili**
-- Istabas `src/net.js` un `src/peers.js`, tāls auto `src/far-car.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js`, serveris `server/server.mjs`
+- Istabas `src/net.js` un `src/peers.js`, tāls auto `src/far-car.js`, atvērto istabu saraksts `src/room-list.js`, čats `src/world-chat.js`, kas spēlē `src/live.js` un logs sākumā un pauzē `src/who-drives.js`, serveris `server/server.mjs`
 - Grafikas līmeņi `src/device.js`, atsevišķas lietas `src/graphics-parts.js`, izšķirtspēja `src/quality.js`, Ultra `src/fine.js` un `src/post-fine.js`, kadri sekundē `src/fps.js`, ielādes laiks pa posmiem iestatījumos pie FPS slēdža (`src/load-time.js`), veiktspējas žurnāls `src/perf-log.js` un `src/perf-panel.js`, visu spēlētāju rāvienu skaitītājs `src/hitch-count.js`
 - Atmiņa `src/memory.js`, šeideri braucot `src/shader-work.js`, ielādes josla `src/loading.js`, failu ielāde `src/loader.js` un `src/stream.js`, sākuma lapa `src/start-page.js`, `src/start.css` un `src/ahead.js`
 - Telefona stūrēšana ir [vadiba.md](vadiba.md)

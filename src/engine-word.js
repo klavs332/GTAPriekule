@@ -6,6 +6,8 @@ import {piped} from './engine-sound.js';
 const STEP=50,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 /** One more flag of a pose, above the word: he was just put back on the course and nobody hits him, see spare() in contact.js. */
 export const SPARED=1<<24;
+/** And one more: he stands in a burnout, the driven wheels spin. How fast follows from the revs in first gear. */
+export const BURNS=1<<25;
 /** `spec` and `tune` are those of the own car, `shots` how many have gone off so far and `force` the strength of the last. */
 export function engineWord(e,spec,tune,{shots=0,force=0,paused=false}={}){
  const parts=(piped(tune)?16:0)|(tune?.kompresors?32:0)|(tune?.konuss?64:0)|(shots&3)<<7|Math.round(clamp(force,0,1)*7)<<9;
@@ -18,7 +20,7 @@ export function engineWord(e,spec,tune,{shots=0,force=0,paused=false}={}){
 }
 /** The word read again: {popping,spared,shots,force,tune,revs}. Without `revs` ({rpm,load,cutting}) the page of the other is an older one. */
 export function readWord(word,kind){
- const n=word>>>12&255,E=specs[kind]?.engine;
- return {popping:!!(word&4),...word&SPARED&&{spared:true},...n&&E?{shots:word>>>7&3,force:(word>>>9&7)/7,tune:{izputejs:!!(word&16),kompresors:!!(word&32),konuss:!!(word&64)},
+ const n=word>>>12&255,S=specs[kind],E=S?.engine;
+ return {popping:!!(word&4),...word&SPARED&&{spared:true},...word&BURNS&&n&&S?{burns:true,gas:1,spin:n*STEP*Math.PI/30/(S.gearbox.ratios[0]*S.gearbox.final)*S.wheel.radius}:{},...n&&E?{shots:word>>>7&3,force:(word>>>9&7)/7,tune:{izputejs:!!(word&16),kompresors:!!(word&32),konuss:!!(word&64)},
   revs:{rpm:clamp(n*STEP,E.idle*.6,(E.limiter?.cut||4750)+350),load:(word>>>20&15)/15,cutting:!!(word&8)}}:{}};
 }

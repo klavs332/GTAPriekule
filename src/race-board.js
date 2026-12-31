@@ -36,7 +36,7 @@ export function passages(){
 /** The views of one race of rivals.js, drift.js, leader.js or together.js. `metres(n)` writes a distance, `stake` are the euros of each in a drag of two. */
 export function follow(race,{metres=n=>Math.round(n)+' m',stake=0}={}){
  const seen=passages(),group=!!race.group,name=o=>o.me?'Tu':group?o.name:o.name.replace(/ (no|ar) .*/,''),key=o=>o.me?'me':o.id??o.name;
- let rows=null,due=0,tick=0,dial=null,lap=1,began=0,best=null;
+ let rows=null,due=0,tick=0,dial=null,lap=1,began=0;
  const own=()=>race.route.length-race.left;
  /** Everyone on the road, the leader first: {me,name,far,home}, `home` the time of the finish, `out` when he has given up. */
  const cars=()=>race.field.map(o=>{const t='at' in o?Number.isFinite(o.at)?o.at:undefined:o.time;return {...o,far:o.far??o.metres,home:typeof t==='number'?t:null,out:t===null}});
@@ -65,8 +65,9 @@ export function follow(race,{metres=n=>Math.round(n)+' m',stake=0}={}){
  function foot(time){
   const {table,knock,duel,joker,state}=race;
   if(race.wrong)return ['','Griezies apkārt!','bad'];
-  if(race.missed)return ['',joker?.now?'Atpakaļ uz Džokeru!':away,'bad'];
-  if(race.drift)return [points(race.points),...race.pending>0?['+'+race.pending.toLocaleString('lv')+' ×'+comma(race.run.factor),'good']:['Sasper auto sānis!','']];
+  if(race.missed)return ['',joker?.now&&!race.route.joker.penalty?'Atpakaļ uz Džokeru!':away,'bad'];
+  if(joker?.penalty)return ['+'+joker.penalty+' s','Sods par Džokeru','bad'];
+  if(race.drift)return [points(race.points),...race.crash&&time-race.crash.time<1.5?['Siena! −'+race.crash.points.toLocaleString('lv'),'bad']:race.pending>0?['+'+race.pending.toLocaleString('lv')+' ×'+comma(race.run.factor),'good']:['Sasper auto sānis!','']];
   if(table){
    const next=race.radar,of=race.route.radars.length,late=table.find(o=>o.me).late;
    return ['Radars '+(next?next.no-1:of)+'/'+of,...late?['−'+late+' sods','bad']:[state==='home'?'Gaidi pārējos':'','']];
@@ -80,7 +81,7 @@ export function follow(race,{metres=n=>Math.round(n)+' m',stake=0}={}){
    return [minutes(left),...say];
   }
   if(race.drag)return stake?[stake.toLocaleString('lv')+' €','Likme no katra','']:null;
-  if(race.route.laps)return [lapClock(time-began),...joker?joker.done?['Džokers izbraukts','good']:joker.now?['Tagad Džokers!','bad']:['Jābrauc Džokers','']:[best===null?'Šis aplis':'Labākais '+lapClock(best),'']];
+  if(race.route.laps)return [lapClock(time-began),...joker?joker.done?['Džokers izbraukts','good']:joker.now?['Tagad Džokers!','bad']:['Jābrauc Džokers','']:[race.bestLap===null?'Šis aplis':'Labākais '+lapClock(race.bestLap),'']];
   return null;
  }
  return {
@@ -90,7 +91,7 @@ export function follow(race,{metres=n=>Math.round(n)+' m',stake=0}={}){
    // Four times a second, and at once when his place no longer agrees with the rows.
    const look=(due-=dt)<=0||!rows||on&&1+rows.findIndex(o=>o.me)!==place;
    if(!solo&&look)for(const o of cars())if(!o.out)seen.mark(key(o),o.home??time,o.home===null?o.far:route.length,o.home!==null);
-   if(route.laps){const n=route.lapAt(race.left);if(n>lap){best=Math.min(best??Infinity,time-began);began=time;lap=n}}
+   if(route.laps){lap=Math.min(route.laps,race.laps.length+1);began=race.laps.slice(0,lap-1).reduce((a,b)=>a+b,0)}
    if(look){due=EVERY;rows=list(time)}
    const done=drift?Math.min(1,time/route.time):duel?0:Math.max(0,Math.min(1,own()/route.length)),end=foot(time);
    // Hundredths and metres change in every frame, and with each new text the browser lays out the page again. Twenty times a second look the same.

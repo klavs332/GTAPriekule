@@ -95,7 +95,7 @@ Pašam bosam ir divas gonkas pēc kārtas. Ja pa vidu aizbrauc, atver melno sara
 
 1. Uzlabo auto: riepas servisā “Ašās riepas”, motoru pie Svilpes darbnīcā “H.G.”, čipu pie Gata.
 2. Salabo to. Bojāts motors velk vājāk.
-3. Izvēlies vieglākus pretiniekus: **Esc → Opcijas → Spēle → Pretinieku grūtība → Viegli**. Progress no tā nepazūd.
+3. Izvēlies vieglākus pretiniekus: **Esc → Opcijas → Spēle → Pretinieku grūtība → Viegli**. Progress no tā nepazūd. Jauna spēle jau sākas ar Viegli.
 
 ![Pretinieku grūtība iestatījumos](../bildes/buj/grutiba.webp)
 
@@ -123,6 +123,13 @@ Spied **R**. Telefonā: **Pauze → Vēl → Uz ceļa**. Tas neko nemaksā. Sac�
 
 Ja vasarā iebrauc dīķī, auto nogrimst un pats atgriežas uz ceļa, bet izvilkšana maksā 100 €.
 
+### Kā uztaisīt burnout?
+
+1. Apstājies uz asfalta.
+2. Priekšpiedziņai un pilnpiedziņai turi rokasbremzi (**Atstarpe**) un gāzi (**W**).
+3. Aizmugures piedziņai turi bremzi (**S**) un gāzi (**W**).
+4. Pagriez stūri, un auto griezīsies pa apli. Atlaid bremzi, lai aizbrauktu.
+
 ### Kā ātri tikt uz citu vietu?
 
 Atver karti ar **M**, uzklikšķini uz vietas un izvēlies **Teleportēties**. Dubultklikšķis aizved uzreiz. Ja gribi braukt pats, spied **Atzīmēt kā mērķi**, un kartē būs oranža līnija.
@@ -149,13 +156,13 @@ Lai aizmuktu, pazūdi no redzesloka uz dažām sekundēm. Ja noķer, jāmaksā s
 
 ### Kā ieslēgt ziemu, lietu vai vasaru?
 
-Sākuma lapā izvēlies laiku virs apakšējās joslas. Spēlē spied **K** un tad **G**. Ziemā ceļš ir slidens, tāpēc noder radžotās riepas no servisa “Ašās riepas” (900 €).
+Sākuma lapā izvēlies laiku virs apakšējās joslas. Spēlē spied **K** un tad **G**. Ziemā ceļš ir slidens, tāpēc noder radžotās riepas no servisa “Ašās riepas” (no 900 €, stiprākam auto dārgāk).
 
 ## Spēlēt kopā
 
 ### Kā spēlēt ar draugiem?
 
-Spied **L** un izveido istabu. Tad spied **Uzaicināt draugus** un nosūti viņiem saiti vai kodu. Istabā ir vieta 16 spēlētājiem. Ja negribi svešus, noņem ķeksi pie “Redzama visiem sarakstā”.
+Sākuma lapā vai pauzē spied **Spēlēt kopā** (spēlē arī **L**) un izveido istabu. Tad spied **Uzaicināt draugus** un nosūti viņiem saiti vai kodu. Istabā ir vieta 16 spēlētājiem. Ja negribi svešus, noņem ķeksi pie “Redzama visiem sarakstā”.
 
 Kopīgās sacīkstes sāk turpat ar pogu **Kopīgās sacīkstes: aicini visus**. Tajās brauc līdz 8 auto, un tukšās vietas var aizpildīt dators.
 

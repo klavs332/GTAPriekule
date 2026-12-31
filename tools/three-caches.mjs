@@ -47,6 +47,34 @@ function setValueV3f( gl, v ) {
 }
 
 $1`],
+ // A town block often repeats one material hundreds of times. In a single compile()
+ // the lights, fog and camera are fixed. Remember only consecutive uses of the same
+ // plain variant per material. A different shape may change its current program.
+ [/(\/\/ Only initialize materials in the new scene, not the targetScene\.\s*const materials = new Set\(\);)/,`$1
+   const plain = new Set();
+   function prepareOnce( material, object ) {
+    const { attributes, morphAttributes } = object.geometry;
+    if ( object.isMesh && ! object.isInstancedMesh && ! object.isBatchedMesh && ! object.isSkinnedMesh &&
+         ! attributes.tangent && attributes.color?.itemSize !== 4 &&
+         ! morphAttributes.position && ! morphAttributes.normal && ! morphAttributes.color &&
+         ! ( material.transparent && material.side === DoubleSide && ! material.forceSinglePass ) ) {
+     if ( plain.has( material ) ) return;
+     plain.add( material );
+    } else {
+     plain.delete( material );
+    }
+    prepareMaterial( material, targetScene, object );
+   }`],
+ [/prepareMaterial\( material2, targetScene, object \);/,'prepareOnce( material2, object );'],
+ [/prepareMaterial\( material, targetScene, object \);\s*materials.add\( material \);/,'prepareOnce( material, object );\n\t\t\t\t\t\tmaterials.add( material );'],
+ // Built-in materials keep their uniform wrappers until the program changes. Pair them once
+ // with the setters, still reading needsUpdate and value on every draw. ShaderMaterial can
+ // replace a wrapper at any time and keeps the original lookup by name.
+ [/(materialProperties\.uniforms = parameters\.uniforms;)/,'$1\n\t\t\t\tmaterialProperties.lookupUniforms = material.isShaderMaterial || material.isRawShaderMaterial;'],
+ [/WebGLUniforms\.seqWithValue\( progUniforms\.seq, materialProperties\.uniforms \)/,'WebGLUniforms.seqWithValue( progUniforms.seq, materialProperties.uniforms, materialProperties.lookupUniforms )'],
+ [/static seqWithValue\( seq, values \)/,'static seqWithValue( seq, values, lookup )'],
+ [/if \( u\.id in values \) r\.push\( u \);/,'if ( u.id in values ) r.push( u, lookup ? null : values[ u.id ] );'],
+ [/(static upload\( gl, seq, values, textures \) \{\s*for \( let i = 0, n = seq.length; i !== n; )\+\+ i( \) \{\s*const u = seq\[ i \],\s*v = )values\[ u\.id \];/,'$1i += 2$2seq[ i + 1 ] ?? values[ u.id ];'],
  // Whether a list of points has changed since it was sent was looked up in a WeakMap, for every list of every shape in every picture and again
  // for its shadow. Now the list itself knows its last version, and which card has it: after a lost context there is another one.
  [/(function update\( attribute, bufferType \) \{\s*if \( attribute\.isInterleavedBufferAttribute \) attribute = attribute\.data;)/,'$1\n\n\t\tif ( attribute.sentTo === buffers && attribute.sent === attribute.version ) return;'],
@@ -58,6 +86,42 @@ $1`],
  // for the shape alone, so each of them set all of it anew, in every picture. Now each has its own, as in later versions of three.js.
  [/getBindingState\( geometry, program, material \);/,'getBindingState( geometry, program, material, object );'],
  [/function getBindingState\( geometry, program, material \) \{\s*const wireframe = \( material\.wireframe === true \);/,'function getBindingState( geometry, program, material, object ) {\n\n\t\tconst wireframe = object.isInstancedMesh === true ? object.id : ( material.wireframe === true );'],
+ // A binding state belongs to one linked program, whose active attribute names never change.
+ // Walk those names directly, keeping the previous attribute and interleaved buffer beside each.
+ // Check every binding even after the first change. Replacing a geometry, program or context
+ // discards this list along with the vertex array, as before.
+ [/(object: vao,\s*attributes: )\{\}/,'$1null'],
+ [/updateBuffers = needsUpdate\( object, geometry, program, index \);\s*if \( updateBuffers \) saveCache\( object, geometry, program, index \);/,'updateBuffers = needsUpdate( object, geometry, program, index );'],
+ [/function needsUpdate\( object, geometry, program, index \) \{[\s\S]*?currentState\.index = index;\s*\}/,`function needsUpdate( object, geometry, program, index ) {
+
+  let list = currentState.attributes;
+  let changed = currentState.index !== index;
+  if ( list === null ) {
+   list = currentState.attributes = [];
+   const active = program.getAttributes();
+   for ( const name in active ) if ( active[ name ].location >= 0 ) list.push( name, undefined, undefined );
+   changed = true;
+  }
+
+  const attributes = geometry.attributes;
+  for ( let i = 0; i < list.length; i += 3 ) {
+   const name = list[ i ];
+   let attribute = attributes[ name ];
+   if ( attribute === undefined ) {
+    if ( name === 'instanceMatrix' && object.instanceMatrix ) attribute = object.instanceMatrix;
+    if ( name === 'instanceColor' && object.instanceColor ) attribute = object.instanceColor;
+   }
+   const data = attribute?.data;
+   if ( list[ i + 1 ] !== attribute || list[ i + 2 ] !== data ) {
+    list[ i + 1 ] = attribute;
+    list[ i + 2 ] = data;
+    changed = true;
+   }
+  }
+  currentState.index = index;
+  return changed;
+
+ }`],
  // The part of the town that is away or hidden, see `awake` in src/world.js.
  [/(function projectObject\([\s\S]*?)const children = object\.children;/,'$1const children = object.awake === undefined ? object.children : object.awake();'],
  [/(function renderObject\( object, camera, shadowCamera, light, type \)[\s\S]*?)const children = object\.children;/,'$1const children = object.awake === undefined ? object.children : object.awake();']

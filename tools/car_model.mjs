@@ -10,8 +10,10 @@
 //   node tools/car_model.mjs .work/e90/e90.glb e90 && node tools/car_ao.mjs e90
 //   node tools/car_model.mjs .work/golf3/golf3.glb golf3 && node tools/car_ao.mjs golf3
 //   node tools/car_model.mjs .work/m4/m4.glb m4 && node tools/car_ao.mjs m4
+//   node tools/car_model.mjs .work/m5e60/src/m5e60.glb m5e60 && node tools/car_ao.mjs m5e60
 //   node tools/car_model.mjs .work/g63/g63.glb g63 && node tools/car_ao.mjs g63
 //   node tools/car_model.mjs .work/e36/danik.glb e36 && node tools/car_ao.mjs e36
+//   node tools/car_model.mjs .work/e46/e46.glb e46t && node tools/car_ao.mjs e46t
 // A new car: a recipe with `sort`, as in m4.mjs. It gets [{name,material,g}] of the source and gives back pieces that
 // already know their place, {part:{group,role},g}, nose towards -Z, and four named 'hub' that only show where the wheels are.
 // Metres, nose towards -Z, wheels on the ground. One mesh per role and group, in two levels of detail.
@@ -27,8 +29,10 @@ import {golf3,golf3Role} from './golf3.mjs';
 import {e90,e90Pieces,e90Role} from './e90.mjs';
 import {m4} from './m4.mjs';
 import {vespa} from './vespa.mjs';
+import {m5e60} from './m5e60.mjs';
 import {g63} from './g63.mjs';
 import {e36} from './e36.mjs';
+import {e46t} from './e46t.mjs';
 import {zigulis} from './zigulis.mjs';
 import {twingo} from './twingo.mjs';
 import {seenOnly} from './car_seen.mjs';
@@ -38,7 +42,7 @@ import {MeshoptSimplifier} from 'meshoptimizer';
 const [file,kind]=process.argv.slice(2),b=fs.readFileSync(file),L=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+L)),bin=b.subarray(28+L);
 // What each source material is in the game. `null` drops it.
 const recipe={
- golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,m4,g63,e36,vespa,zigulis,twingo,
+ golf,bora,tt,e39,e91,b6,passat:b55,e90,golf3,m4,m5e60,g63,e36,e46t,vespa,zigulis,twingo,
  bmw:{
   base:2.725,wheel:/^(tire|type-68 rim)/,still:/^brake/,
   role:{Carpaint_Flakes_Ruby:'paint',Acrylic_Opaque_Black_Dirty:'black',car_0:'black',car_1:'black',Material_185:'black',Material_620:'black',

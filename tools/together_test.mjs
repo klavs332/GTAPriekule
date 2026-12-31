@@ -23,6 +23,18 @@ test('The radars and the knock-out of the career do not end or decide a race of 
   assert.ok(!s.table&&!s.knock&&s.result.time>r.length/25-3&&s.result.time<r.length/25+3,id+' '+s.result.time);
  }
 });
+test('The laps add up to the time of the finish, and the best one goes to the others',()=>{
+ for(const r of G.courses.filter(r=>r.laps)){
+  const {s,told}=drive(r,20,[{id:2,name:'A',metres:0,time:undefined}]),{time,penalty}=s.result;
+  assert.equal(s.laps.length,r.laps,r.id);assert.ok(Math.abs(s.laps.reduce((a,b)=>a+b,0)+penalty-time)<.02,r.id);
+  assert.equal(told.at(-1).lap,Math.round(Math.min(...s.laps)*100)/100);assert.equal(told[0].lap,undefined);
+ }
+ const t=table([]),{m,$}=t,rr=(end,...list)=>m.hear({t:'rr',no:5,end,in:list});
+ m.hear({t:'rs',r:'ligo5',no:5,left:5000,n:performance.now()+5000,in:[[1,'Es','golf'],[2,'Jānis','golf'],[3,'Bo','golf']]});
+ t.race.race.state='done';t.race.race.result={time:300};rr(false,[1,'Es',300,58.2],[2,'Jānis','on',57.5],[3,'Bo',null]);t.race.over();
+ assert.match($('resultsOrder').all,/Labākais aplis Kopā.*Jānis 57.5 vēl trasē.*Bo – nefinišēja/);
+ m.lost();
+});
 test('An invitation to a course that this page does not have yet says so once',()=>{
  const t=table([]),m={t:'rn',r:'jauna9',no:4,by:2,name:'Anna',in:[2],left:20000};
  t.m.hear(m);t.m.hear(m);assert.equal(t.said.length,1);assert.match(t.said[0],/Pārlādē/);
@@ -39,7 +51,7 @@ function drive(route,v,drivers,pause=0){
  return {s,told,t};
 }
 test('Earth banks on both sides leave the full track and the starting lane clear',()=>{
- assert.deepEqual(G.lanes.map(t=>t.w),[13,15]);
+ assert.deepEqual(G.lanes.map(t=>t.w),[13,15,13]);
  const trees=G.vecpilsTrees();
  assert.ok(trees.length>0);
  for(const {p,w} of G.lanes){
@@ -55,11 +67,12 @@ test('Earth banks on both sides leave the full track and the starting lane clear
  }
 });
 test('Vecpils banks continue along both verges through the start merge',()=>{
- const [circuit,launch]=G.lanes;
+ const [circuit,launch,joker]=G.lanes,leaves=circuit.p.indexOf(joker.p[0]),returns=circuit.p.indexOf(joker.p.at(-1));
  // The other lane can widen the verge. Look for its slope up to 3 m
  // beyond the nominal edge, not on the road itself.
- for(const [{p,w},side] of [[launch,-1],[circuit,1]]){
-  for(let i=1;i<p.length;i++){
+ // Along the island between the two loops there is none where they part and meet.
+ for(const [{p,w},side,from=1,to=p.length] of [[launch,-1],[circuit,1,1,leaves],[circuit,1,returns+1],[joker,1],[joker,-1,22,joker.p.length-22],[circuit,1,leaves+22,returns-22]]){
+  for(let i=from;i<to;i++){
    const bank=[1,1.5,2,2.5,3].some(d=>G.berm(...G.beside(p,i,side*(w/2+d)))>.35);
    assert.ok(bank,'missing bank on side '+side+' at '+i);
   }
@@ -67,18 +80,18 @@ test('Vecpils banks continue along both verges through the start merge',()=>{
 });
 test('Vecpils is a clockwise clay circuit with a separate start for both the career and a group, with no free-drive destination',()=>{
  const r=G.courses.find(r=>r.id==='vecpils'),solo=G.race({id:r.id,seed:1,against:'golf3'});
- assert.ok(r.away&&r.solid&&r.loose&&!r.joker&&G.career().open(r.id));
+ assert.ok(r.away&&r.solid&&r.loose&&r.joker&&G.career().open(r.id));
  assert.equal(solo.route,r);assert.equal(solo.cars.length,3);
- assert.deepEqual([r.laps,r.gates.length],[3,36]);
- const finish=r.gates.filter((g,i)=>i%12===11);
+ assert.deepEqual([r.laps,r.gates.length],[3,30]);
+ const finish=r.gates.filter((g,i)=>i%10===9);
  assert.notDeepEqual(r.p[0],r.p.at(-1));
  assert.equal(r.track[r.first][2]*2,15);
- assert.deepEqual(finish.map(g=>2*(g.i-r.first)),[906,1886,2866]);
+ assert.deepEqual(finish.map(g=>2*(g.i-r.first)),[1022,2002,2862]);
  for(const g of finish)assert.deepEqual([g.x,g.z],r.p.at(-1));
- assert.deepEqual([1961,1960,981,980,0].map(r.lapAt),[1,2,2,3,3]);
+ assert.deepEqual([1841,1840,861,860,0].map(r.lapAt),[1,2,2,3,3]);
  const lap=r.track.slice(finish[0].i,finish[1].i+1);
  assert.ok(lap.slice(1).reduce((area,[x,z],i)=>area+lap[i][0]*z-lap[i][1]*x,0)>0,'clockwise with z south');
- for(const [x,z] of r.track.slice(0,finish[1].i)){
+ for(const [x,z] of [...r.track,...r.joker.none.track]){
   assert.equal(G.surface({x,z}).type,G.CLAY);assert.ok(!G.blocked(x,z,1.6));
  }
  for(const spot of G.gridOf(r))assert.deepEqual(G.wheelGround(spot),Array(4).fill(G.CLAY));
@@ -89,8 +102,8 @@ test('Vecpils is a clockwise clay circuit with a separate start for both the car
  const {s,told}=drive(r,25,[{id:2,name:'Jānis',metres:0,time:undefined}]);
  assert.ok(s.result.time>r.length/25-1&&s.result.time<r.length/25+1);
  assert.equal(told.filter(o=>'time' in o).length,1);
- const t=table([]);t.m.open(r.id);assert.doesNotMatch(t.$('meetSay').textContent,/Džokers/);
- t.$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:r.id,drive:'FWD',kind:'golf'});
+ const t=table([]);t.m.open(r.id);assert.match(t.$('meetSay').textContent,/Džokers, citādi laikam pieskaita 10 s/);
+ t.$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:r.id,drive:'FWD',kind:'golf3'});
 });
 test('At Līgo everybody takes the Joker once, in whichever of the five laps he likes, and cannot finish without it',()=>{
  const base=G.courses.find(r=>r.id==='ligo5'),all=base.joker.routes;
@@ -112,6 +125,26 @@ test('At Līgo everybody takes the Joker once, in whichever of the five laps he 
  const two=go([2,4]);assert.ok(two.s.state==='done'&&!two.wrong&&!two.missed,'a second time it only takes longer');assert.ok(two.s.result.time>181);
  const none=go([]);assert.ok(none.s.state==='run'&&!none.s.result&&none.missed>0&&none.s.joker.now,'nobody is home without the Joker');
  const [x,z]=none.s.back(none.car);assert.ok(all[4].joker.on(x,z)||Math.hypot(x-2174,z+1224)<60,'back to the fork: '+x+' '+z);
+});
+test('At Vecpils the Joker is the shorter loop: once in any lap, and ten seconds for whoever leaves it out or takes it again',()=>{
+ const base=G.courses.find(r=>r.id==='vecpils'),{routes,none}=base.joker;
+ assert.ok(routes.every(r=>r.length===base.length&&r.gates.length===none.gates.length)&&none.length>base.length+100);
+ const go=loops=>{
+  let t=0;const out=[],s=G.groupRace({route:base,slot:0,drivers:[],startAt:0,tell:o=>out.push(o),now:()=>t}),car={x:s.grid.x,z:s.grid.z,dir:0,speed:25,slip:0},line=[];
+  for(let k=1;k<=3;k++){const r=loops.includes(k)?routes[k-1]:none;line.push(...r.track.slice(k>1?r.gates[10*k-11].i:r.first,r.gates[10*k-1].i))}
+  line.push(...none.track.slice(none.last,none.last+12));let bad=0;
+  for(let way=0;s.state!=='done'&&way/2<line.length-1;way+=.25){
+   t+=10;const i=Math.floor(way/2),f=way/2%1,[p,q]=[line[i],line[i+1]];Object.assign(car,{x:p[0]+(q[0]-p[0])*f,z:p[1]+(q[1]-p[1])*f,dir:Math.atan2(q[0]-p[0],p[1]-q[1])});
+   s.step(.01,car,0,false);if(s.wrong||s.missed)bad++;
+  }
+  assert.equal(s.state,'done',loops.join());assert.equal(bad,0,loops.join());assert.equal(s.joker.done,loops.length>0);
+  const end=out.at(-1);assert.equal(end.penalty,s.result.penalty);assert.ok(Math.abs(end.time+end.penalty-s.result.time)<1e-9);return s.result;
+ };
+ for(const k of [1,2,3])assert.equal(go([k]).penalty,0);
+ assert.equal(go([]).penalty,10);assert.equal(go([1,2]).penalty,10);assert.equal(go([1,2,3]).penalty,20);
+ assert.ok(go([]).time>go([2]).time+14);
+ const laps=new Set();for(let seed=1;seed<9;seed++)for(const c of G.race({id:'vecpils',seed,against:'golf'}).cars)laps.add(c.road.joker.lap);
+ assert.deepEqual([...laps].sort(),[1,2,3],'the opponents take it in different laps');
 });
 test('Nobody starts before the common moment, and a pause does not stop the clock',()=>{
  const r=G.courses[0],plain=drive(r,25,[]),held=drive(r,25,[],7000);
@@ -158,7 +191,7 @@ test('The purse gives a stake and takes one, and the buttons beside it go in rou
 function table(others){
  const node=()=>({textContent:'',text:'',get value(){return this.text},set value(v){this.text=String(v)},hidden:true,disabled:false,kids:[],onclick:null,innerHTML:'',classList:{toggle(){}},setAttribute(){},blur(){},append(...k){this.kids.push(...k)},replaceChildren(...k){this.kids=k},get children(){return this.kids},
   get all(){return this.textContent+this.kids.map(k=>k.all??k).join(' ')}});
- const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{kind:'golf',x:0,z:0,speed:0},owned:[{kind:'golf',spec:G.specs.golf},{kind:'bmw',spec:G.specs.bmw},{kind:'s4',spec:G.specs.s4},{kind:'bora',spec:{...G.specs.bora,coupling:{}}}]};
+ const nodes={},$=id=>nodes[id]??=node(),t={$,sent:[],said:[],euros:1000,panel:'',race:null,car:{kind:'golf3',x:0,z:0,speed:0},owned:[{kind:'golf3',spec:G.specs.golf3},{kind:'bmw',spec:G.specs.bmw},{kind:'s4',spec:G.specs.s4},{kind:'bora',spec:{...G.specs.bora,coupling:{}}}]};
  globalThis.document={createElement:node};
  t.m=G.meeting({$,notify:s=>t.said.push(s),panel:p=>{t.panel=p},paused:()=>t.panel,map:{sketch(){}},metres:n=>n+' m',clock:String,sound:{win(){},detector(){}},free:()=>true,busy:()=>false,car:t.car,carName:k=>k.toUpperCase(),
   net:{id:1,race:o=>t.sent.push(o),when:n=>n,player:id=>others.find(o=>o.id===id),mates:others,others:()=>others,predict:ids=>t.ahead=ids&&[...ids]},
@@ -178,7 +211,7 @@ test('Only track races use the garage, including the fitted 4Motion. The server 
   assert.equal(t.panel,'racePick');assert.equal($('pickCars').kids.length,2);
   assert.match($('pickCars').all,/S4.*BORA/);assert.doesNotMatch($('pickCars').all,/BMW|GOLF/);
   await $('pickCars').kids[1].onclick();assert.deepEqual(t.sent.at(-1),{t:'rv',no:8,kind:'bora'});
-  m.hear(t.sent.at(-1));assert.equal(t.loaded,'bora');assert.equal(t.car.kind,'golf');
+  m.hear(t.sent.at(-1));assert.equal(t.loaded,'bora');assert.equal(t.car.kind,'golf3');
   $('pickFill').onclick();assert.equal(t.filled,'bora');assert.match($('pickHint').all,/83 €/);
   $('pickDone').onclick();assert.equal(t.panel,'');
   m.hear({t:'rs',r,no:8,drive:'AWD',left:5000,n:performance.now()+5000,in:[[1,'Anna','bora'],[2,'Jānis','tt']]});
@@ -195,11 +228,13 @@ test('Only track races use the garage, including the fitted 4Motion. The server 
 });
 test('Drivers of the computer all come home, also from the middle of the way, and at Līgo each takes the Joker',()=>{
  for(const [id,metres] of [['velta',0],['velta',900],['vecpils',1200],['ligo5',0]]){
-  const r=G.courses.find(r=>r.id===id),grid=G.gridOf(r),home=[];let t=0,poses=null;
+  const r=G.courses.find(r=>r.id===id),grid=G.gridOf(r),home=[],best=new Map();let t=0,poses=null;
   const list=G.pickBots(4,G.specs.golf,{alike:!!r.solid}).map(([name,kind,color],k)=>{const i=metres?r.first+(metres-k*12)/2:0,[x,z]=r.track[i];return {id:k+10,name,kind,color,metres:metres&&metres-k*12,speed:metres?8:0,place:metres?{x,z,dir:r.heading(i)}:grid[k+1]}});
-  const c=G.crew({route:r,list,spec:G.specs.golf,startAt:0,now:()=>t,send:o=>{if(o.f)home.push(o.f);else poses=o.p}});
+  const c=G.crew({route:r,list,spec:G.specs.golf,startAt:0,now:()=>t,send:o=>{if(o.f)home.push(o.f);else if(o.l)best.set(...o.l);else poses=o.p}});
   while(home.length<4&&t<6e5){t+=10;c.step(null)}
   c.stop();assert.equal(home.length,4,id);for(const [,s] of home)assert.ok((r.length-metres)/s<45&&(r.length-metres)/s>8,id+' '+s);
+  // The best lap is never slower than the average one. Of those taken over on the way only whole laps count.
+  for(const [n,s] of home){const lap=best.get(n);if(!r.laps)assert.equal(lap,undefined);else if(!metres)assert.ok(lap>5&&lap<=s/r.laps+.01,id+' '+lap+' of '+s);else assert.ok(lap>5&&lap<s,id+' '+lap)}
   assert.equal(poses.length,4);if(r.joker)assert.ok(poses.every(p=>p[9]===1));
  }
 });
@@ -258,7 +293,7 @@ test('The race at Līgo: its card, the cars that are in the way, and the time fo
  const real=performance.now,at={t:1000};performance.now=()=>at.t;
  try{
   const he={id:2,name:'Jānis',kind:'m4',x:0,z:0,dir:0,speed:0,slip:0,doing:0},t=table([he]),{m,$}=t;
-  m.open('ligo5');assert.match($('meetSay').textContent,/saduras.*Džokers/);$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'ligo5',drive:'FWD',kind:'golf'});
+  m.open('ligo5');assert.match($('meetSay').textContent,/saduras.*Džokers/);$('meetInvite').onclick();assert.deepEqual(t.sent.at(-1),{t:'rn',r:'ligo5',drive:'FWD',kind:'golf3'});
   m.hear({t:'rs',no:3,r:'ligo5',left:5000,n:6000,in:[[1,'Es','golf'],[2,'Jānis','m4']]});m.paint();assert.deepEqual(t.ahead,[2]);
   const s=t.race.race,g=s.grid,me={kind:'golf',x:g.x,z:g.z,dir:g.dir,speed:0,slip:0,turn:0};
   // He stands three metres and a half beside me, sets off with me and then comes over.

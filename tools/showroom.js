@@ -5,6 +5,7 @@ import {makeCar} from '../src/cars.js';
 import {texturesReady} from '../src/imported.js';
 import {directionUV,probe,probeReady} from '../src/car-finish.js';
 import {light} from '../src/device.js';
+import {rivals} from '../src/rivals.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 
 // Show the same lightweight cars, colours and plates as the two career rivals.
@@ -62,7 +63,7 @@ async function surroundings(scene){
   new T.ShadowMaterial({opacity:.39,color:0x101a24,depthWrite:false}));
  shadow.receiveShadow=true;scene.add(shadow);
 }
-export async function makeStage(id='bmw',kit){
+export async function makeStage(id='bmw',kit,plate,boss){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.04,144);
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
@@ -73,11 +74,11 @@ export async function makeStage(id='bmw',kit){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(1024);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;sun.shadow.radius=6;
  scene.add(new T.HemisphereLight(0xd8e8ff,0xd4c4ae,2.16),sun,sun.target);
- const car=makeCar(id,{phone:light,...!kit&&opponents[id],kit});
+ const car=makeCar(id,{phone:light,...!kit&&!boss&&opponents[id],kit,...plate&&{plate},...boss&&{color:boss.color,plate:boss.plate,livery:boss.livery}});
  scene.add(car.group);
  const paint=car.paint;
- await Promise.all([surroundings(scene),texturesReady(id==='e46t'?'bmw':id),probeReady]);
- return {id,kit,car,canvas:renderer.domElement,dispose(){
+ await Promise.all([surroundings(scene),texturesReady(id),probeReady]);
+ return {id,kit,plate,boss,car,canvas:renderer.domElement,dispose(){
   car.dispose();renderer.dispose();renderer.forceContextLoss();
  },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target}){
   if(w!==renderer.domElement.width||h!==renderer.domElement.height)renderer.setSize(w,h,false);
@@ -97,12 +98,15 @@ export async function makeStage(id='bmw',kit){
 
 let stage;
 // node tools/shot.mjs tools/showroom.js .work/photos "name=front&angle=38&w=1920&h=1080" "car=golf&kit=gti"
+// "boss=velta": the car the boss of that race drives, as it is on the cards after him. See tools/bosu_auto.py.
 export async function render(q){
- const id=q.get('car')||'bmw';
- const kit=q.get('kit')||undefined;
- if(stage?.id!==id||stage.kit!==kit){
+ const boss=q.has('boss')?rivals(q.get('boss')).at(-1):undefined;
+ const id=boss?.kind||q.get('car')||'bmw';
+ const kit=boss?.kit||q.get('kit')||undefined;
+ const plate=q.get('plate')||undefined;
+ if(stage?.id!==id||stage.kit!==kit||stage.plate!==plate||stage.boss?.id!==boss?.id){
   stage?.dispose();
-  stage=await makeStage(id,kit);
+  stage=await makeStage(id,kit,plate,boss);
  }
  const n=(k,v)=>q.has(k)?Number(q.get(k)):v;
  stage.draw({w:n('w',1440),h:n('h',810),angle:n('angle',43),height:n('height',1.08),

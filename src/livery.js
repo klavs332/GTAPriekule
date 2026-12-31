@@ -1,4 +1,4 @@
-// Quiet liveries of the bosses, a different one for each. A livery is one small picture in metres, laid over the
+// Quiet liveries of the bosses, a different one for each. Eduards and Ēriks drive in plain paint. A livery is one small picture in metres, laid over the
 // paint from the side and from above, so it fits any body and keeps its gloss, seams and scratches. Both flanks are alike,
 // mirrored, so there is no lettering. The boss of the Līgo track has a car of his own, painted in audi80.js.
 import * as T from 'three';
@@ -62,7 +62,7 @@ function contours(g,f,[u0,u1],[v0,v1],step,draw){
 }
 
 // Each livery: side(g) in [z, height], nose at the left, and top(g) in [z, x].
-const twins=(bar,thread)=>({
+const slanting=(bar,thread)=>({
  side(g){
   // Slanting bars that thin out towards the nose, on a thread along the foot of the doors.
   const lean=.36,slab=(z,w)=>fill(g,[[z,.1],[z+w,.1],[z+w+lean,1.6],[z+lean,1.6]],bar);
@@ -72,7 +72,7 @@ const twins=(bar,thread)=>({
  top(g){fill(g,[[-1.95,.14],[-1.95,.40],[1.7,.40],[1.7,.14]],bar);fill(g,[[-1.95,.07],[-1.95,.10],[1.7,.10],[1.7,.07]],thread)}
 });
 const tally=(marks,colour)=>g=>{for(let i=0;i<marks;i++)fill(g,[[-.58+i*.12,.50],[-.52+i*.12,.50],[-.46+i*.12,.75],[-.52+i*.12,.75]],colour)};
-const grey=twins('#17191c','#c98a3a'),black=twins('#828b91','#c98a3a');
+const black=slanting('#828b91','#c98a3a');
 
 export const liveries={
  // Mārtiņš: the stripes of his youth, straight from a brochure of the seventies.
@@ -103,24 +103,6 @@ export const liveries={
    put(g,-1.72,-.61,0,.085,g=>rose(g,['#d9b0a6','#c98f88','#b06f6c','#7d4646']));put(g,-1.34,-.43,1,.06,g=>rose(g,['#d9b0a6','#c98f88','#b06f6c','#7d4646']));
   }
  },
- // Eduards: his potato fields in the morning mist, spruces behind them.
- eduards:{
-  side(g){
-   const hill=(base,a,b,c,colour)=>{const p=[[-2.6,0]];for(let z=-2.6;z<=2.6;z+=.04)p.push([z,ridge(z,base,a,b,c)]);p.push([2.6,0]);fill(g,p,colour)};
-   const ridge=(z,base,a,b,c)=>base+.075*ease(z,-1.2,1.6)+a*Math.sin(z*b+c)+a*.4*Math.sin(z*b*2.3+c*2);
-   disc(g,-.42,.70,.075,'#d9d4c2');
-   hill(.63,.045,1.9,.6,'#536a70');
-   const roll=dice(5);
-   for(let z=-2.3;z<2.5;z+=.045+.05*roll()){
-    if(Math.abs(z+.42)<.15)continue;
-    const y=ridge(z,.52,.04,1.5,2.4),h=.07+.10*roll()*(.5+.5*Math.sin(z*3.1)**2);
-    for(let k=0;k<3;k++)fill(g,[[z-h*(.24-.06*k),y-.03+h*.28*k],[z+h*(.24-.06*k),y-.03+h*.28*k],[z,y+h*(.55+.24*k)]],'#33494b');
-   }
-   hill(.52,.04,1.5,2.4,'#33494b');hill(.385,.03,1.2,.2,'#22312f');
-   for(let i=0;i<34;i++){const z=-2.5+i*.15;stroke(g,[[z,.14],[z+.06,.25],[z*.965+.05,ridge(z,.375,.03,1.2,.2)]],'#5d6c5490',.008)}
-  },
-  top(){}
- },
  // Anda: her cherry in bloom.
  anda:{
   side(g){
@@ -139,8 +121,7 @@ export const liveries={
    for(let i=0;i<9;i++)put(g,-1.95+.8*roll(),-.45+.8*roll(),6*roll(),.03,g=>leaf(g,'#efd3d6'));
   }
  },
- // Ēriks and Tomass: one drawing in swapped colours, a single tally mark and two.
- eriks:{side(g){grey.side(g);tally(1,'#17191c')(g)},top:grey.top},
+ // Tomass: slanting bars and two tally marks.
  tomass:{side(g){black.side(g);tally(2,'#828b91')(g)},top:black.top},
  // Gatis: the copper tracks of a control unit, with the chip itself on the bonnet.
  gatis:{

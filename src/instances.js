@@ -4,7 +4,8 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {H} from './height.js';
 import {addObstacle} from './impacts.js';
-import {fit} from './in-view.js';
+import {fit,tighten} from './in-view.js';
+import {plus} from './device.js';
 import {BOARD,LOG,grained,grainOf,surfaceOf,weathered} from './street-surface.js';
 
 const CELL=48,MOVED=8; // metres between two refills, at most
@@ -56,7 +57,8 @@ const axis=new T.Vector3(),fall=new T.Quaternion(),turn=new T.Quaternion(),euler
  * Returns {put,update,count}. Call update(x,z) every frame.
  */
 export function instances(scene,{name,near,far=null,material=null,depthMaterial,lod=45,least=null,last=0,reach=150,shadow=0}){
- const cells=new Map(),items=[],bent=new Set(),layers=[];
+ const columns=new Map(),items=[],layers=[];
+ let first=Infinity,lastColumn=-Infinity;
  // Every kind has a distance of its own, or all of them would be filled again in the same frame.
  const again=(MOVED-2.6*(++made*.618%1))**2;
  let X=Infinity,Z=Infinity,dirty=false,built=false;
@@ -64,8 +66,13 @@ export function instances(scene,{name,near,far=null,material=null,depthMaterial,
   * {kind:'sign',radius:.2,height:1}; or with x,z,x2,z2 for a long one. It then falls over when hit. */
  function put({x,z,y=H(x,z),yaw=0,pitch=0,roll=0,scale=1,sy=scale,color=null,solid=null}){
   const o={x,z,y,pose:null,rest:null,color:color===null?null:new T.Color(color),q:new T.Quaternion().setFromEuler(euler.set(pitch,yaw,roll,'YXZ')),scale,sy};
-  const id=Math.floor(x/CELL)*4096+Math.floor(z/CELL);
-  if(!cells.has(id))cells.set(id,[]);cells.get(id).push(o);items.push(o);dirty=true;
+  // Keep only occupied cells in the same x then z order as a walk over the full grid.
+  const i=Math.floor(x/CELL),j=Math.floor(z/CELL);
+  let column=columns.get(i);
+  if(!column){columns.set(i,column=[]);first=Math.min(first,i);lastColumn=Math.max(lastColumn,i)}
+  let at=column.length;while(at&&column[at-1].j>=j)at--;
+  if(column[at]?.j!==j)column.splice(at,0,{j,cell:[]});
+  column[at].cell.push(o);items.push(o);dirty=true;
   if(solid)o.obstacle=addObstacle({x,z,...solid,pose(angle,dx,dz,shift,lift){
    o.pose=angle||shift||lift?[angle,dx,dz,shift,lift]:null;dirty=true;
   }});
@@ -75,8 +82,17 @@ export function instances(scene,{name,near,far=null,material=null,depthMaterial,
   built=true;if(!items.length)return;
   // The most that can be in reach at once, from the fullest neighbourhood.
   const most=r=>{let n=1;const k=Math.ceil(r/CELL)+1;
-   for(const id of cells.keys()){let sum=0;const i=Math.floor(id/4096),j=id-i*4096;
-    for(let a=-k;a<=k;a++)for(let b=-k;b<=k;b++)sum+=cells.get((i+a)*4096+j+b)?.length||0;n=Math.max(n,sum)}
+   for(const [x,column] of columns)for(const {j} of column){
+    let sum=0;
+    for(let i=x-k;i<=x+k;i++){
+     const row=columns.get(i);if(!row)continue;
+     for(const other of row){
+      if(other.j>j+k)break;
+      if(other.j>=j-k)sum+=other.cell.length;
+     }
+    }
+    n=Math.max(n,sum);
+   }
    return Math.min(items.length,n)};
   const tinted=items.some(o=>o.color),stuff=material||plainMaterial(tinted?'tinted':'many');
   const layer=(g,from,to,cast,suffix)=>{
@@ -98,30 +114,49 @@ export function instances(scene,{name,near,far=null,material=null,depthMaterial,
   }
   return matrix.compose(at,turn,size.set(o.scale,o.sy,o.scale));
  }
+ let pending=0;
  function update(x,z){
   if(!built)build();
-  if(!layers.length||!dirty&&(X-x)**2+(Z-z)**2<again)return;
+  if(!layers.length)return;
+  if(!dirty&&(X-x)**2+(Z-z)**2<again){
+   // Refills already have the full cost of copying the instances. On the
+   // following frames tighten one distance band at a time, farthest first.
+   if(pending){
+    const {mesh,padding}=layers[--pending];
+    if(mesh.count>2)tighten(mesh,padding);
+   }
+   return;
+  }
   X=x;Z=z;dirty=false;
   for(const l of layers)l.n=0;
-  const k=reach+MOVED;
-  for(let i=Math.floor((x-k)/CELL);i<=Math.floor((x+k)/CELL);i++)for(let j=Math.floor((z-k)/CELL);j<=Math.floor((z+k)/CELL);j++)
-   {
-   const cell=cells.get(i*4096+j);if(!cell)continue;
-   for(let c=0;c<cell.length;c++){
-    const o=cell[c],dx=o.x-x,dz=o.z-z,d=dx*dx+dz*dz;let l=null;
-    for(let q=0;q<layers.length;q++)if(d<layers[q].to*layers[q].to){l=layers[q];break}
-    if(!l||l.n>=l.mesh.instanceMatrix.count)continue;
-    // What stands as it was put has the same matrix every time.
-    const to=l.mesh.instanceMatrix.array,at=l.n*16;
-    if(o.pose)place(o).toArray(to,at);
-    else{const from=o.rest??=new Float32Array(place(o).elements);for(let q=0;q<16;q++)to[at+q]=from[q]}
-    if(l.mesh.instanceColor){const {r,g,b}=o.color||white,to=l.mesh.instanceColor.array;to[l.n*3]=r;to[l.n*3+1]=g;to[l.n*3+2]=b}
-    l.n++;
+  const k=reach+MOVED,low=Math.floor((z-k)/CELL),high=Math.floor((z+k)/CELL),end=Math.min(lastColumn,Math.floor((x+k)/CELL));
+  for(let i=Math.max(first,Math.floor((x-k)/CELL));i<=end;i++){
+   const column=columns.get(i);if(!column)continue;
+   for(let p=0;p<column.length;p++){
+    const {j,cell}=column[p];if(j<low)continue;if(j>high)break;
+    // Corners of the search square can miss every distance band.
+    if(plus){
+     const dx=Math.max(0,i*CELL-x,x-(i+1)*CELL),dz=Math.max(0,j*CELL-z,z-(j+1)*CELL);
+     if(dx*dx+dz*dz>=reach*reach)continue;
+    }
+    for(let c=0;c<cell.length;c++){
+     const o=cell[c],dx=o.x-x,dz=o.z-z,d=dx*dx+dz*dz;let l=null;
+     for(let q=0;q<layers.length;q++)if(d<layers[q].to*layers[q].to){l=layers[q];break}
+     if(!l||l.n>=l.mesh.instanceMatrix.count)continue;
+     // What stands as it was put has the same matrix every time.
+     const to=l.mesh.instanceMatrix.array,at=l.n*16;
+     if(o.pose)place(o).toArray(to,at);
+     else{const from=o.rest??=new Float32Array(place(o).elements);for(let q=0;q<16;q++)to[at+q]=from[q]}
+     if(l.mesh.instanceColor){const {r,g,b}=o.color||white,to=l.mesh.instanceColor.array;to[l.n*3]=r;to[l.n*3+1]=g;to[l.n*3+2]=b}
+     l.n++;
+    }
    }
-   }
-  for(const {mesh,n} of layers){
+  }
+  pending=plus?layers.length:0;
+  for(const layer of layers){
+   const {mesh,n}=layer;
    mesh.count=n;mesh.visible=n>0;if(!n)continue;
-   fit(mesh);
+   layer.padding=fit(mesh);
    for(const a of [mesh.instanceMatrix,mesh.instanceColor])if(a){a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}
   }
  }

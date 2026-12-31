@@ -6,7 +6,8 @@ import {sight} from './haze.js';
 import {Casters,boundless} from './shadow-parts.js';
 import {colourGrade,weatherTones} from './colour-grade.js';
 import {inMotion,damageCount} from './impacts.js';
-import {winter,december,showers} from './season.js';
+import {winter,december,showers,changeable} from './season.js';
+import {dampAhead} from './mist.js';
 import {basic,light,frugal,calm,part} from './device.js';
 import {SUN,air,gloom,veer,nightDeclare,nightUniforms,sky as time} from './night.js';
 import {makeStars} from './stars.js';
@@ -329,11 +330,11 @@ export function lights(scene,renderer){
  sun.shadow.autoUpdate=false;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  const sky=new T.Mesh(new T.SphereGeometry(575,24,16),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:rich?{cover:{value:grey?null:clouds()},...nightUniforms,...airUniforms}:{clouds:{value:radiance},...nightUniforms},
+ side:T.BackSide,depthWrite:false,uniforms:rich?{cover:{value:grey?null:clouds()},...nightUniforms,...airUniforms}:{clouds:{value:radiance},...nightUniforms,...changeable&&{skyHaze:{value:new T.Vector4()}}},
  vertexShader:`varying vec3 dir; void main(){dir=${rich?'(modelMatrix*vec4(position,1.)).xyz-cameraPosition':'position'};gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:(rich?heaven(sunlight):skyShader)+`varying vec3 dir;
+ fragmentShader:(rich?heaven(sunlight):skyShader)+`varying vec3 dir;${changeable&&!rich?'uniform vec4 skyHaze;':''}
  void main(){
-   ${rich?'vec3 v=normalize(dir);vec4 all=heaven(v);vec3 col=all.rgb;float open=1.-all.a;':'vec3 v=normalize(dir),col=outdoors(v);const float open=1.;'}
+   ${rich?'vec3 v=normalize(dir);vec4 all=heaven(v);vec3 col=all.rgb;float open=1.-all.a;':'vec3 v=normalize(dir),col=outdoors(v);const float open=1.;'+(changeable?'col=mix(col,skyHaze.rgb,min(1.,skyHaze.w*1.6)*exp(-max(v.y-.05,0.)*mix(9.,1.7,min(1.,skyHaze.w))));':'')}
    if(nightState[2].z>0.&&v.y>${rich?'.045':'.02'}){
     float moon=distance(v,normalize(vec3(-.62,.36,-.70)));
     vec2 face=(v-normalize(vec3(-.62,.36,-.70))).xy*46.;
@@ -347,6 +348,7 @@ export function lights(scene,renderer){
  }`
  }));sky.renderOrder=1; // after the solid things, only where they leave it visible
  scene.add(sky);
+ const haze_=sky.material.uniforms.skyHaze?.value;
  const stars=winter||december?null:makeStars(scene,sky,sunlight);
  // Move the large map in whole texels so that its edges do not crawl.
  const way=sunlight.clone(),side=new T.Vector3(),up=new T.Vector3(),aim=new T.Vector3();
@@ -358,13 +360,16 @@ export function lights(scene,renderer){
  const day=[[sun,sun.color.clone(),sun.intensity],[dome,dome.color.clone(),dome.intensity]],earth=dome.groundColor.clone();
  const rainLight=new Map([[sun,[new T.Color(0xe3e9ee),.42]],[dome,[new T.Color(0xdde5ec),1.92]]]),rainEarth=new T.Color(0xa3a5a4),{lerp}=T.MathUtils;
  const moon=new T.Color(0x9db9ff),low=new T.Color(0xff9a52),gold=new T.Color(0xffc583),soil=new T.Color(0x56607a);
+ const FLASH=new T.Color(0xdfe6ff),MIST=view.basic?80:view.pick(90,95,105,110),smoothMist=m=>1-(1-Math.min(1,m))**2;let misty=0;
  function daylight(){
    seen=time.version;const {night,warm}=time;
    stars?.(time.hour,nightUniforms.nightState.value[10]);
    if(rich)tintAir(scene.fog.color,T.MathUtils.radToDeg(height));else air(scene.fog.color);
    scene.background.copy(scene.fog.color);
-   const {rain}=time;
-   scene.fog.near=lerp(NEAR,24,rain)*sight.share;scene.fog.far=lerp(END,rainEnd,rain)*sight.share;
+   const {rain,veil,flash,storm}=time,mist=time.mist*(.62+.38*misty);
+   if(flash&&!rich)scene.fog.color.lerp(FLASH,flash*.4);
+   scene.fog.near=lerp(lerp(NEAR,24,veil),0,Math.min(1,mist*1.3))*sight.share;scene.fog.far=lerp(lerp(END,rainEnd,veil),MIST,smoothMist(mist))*sight.share;
+   haze_?.set(scene.fog.color.r,scene.fog.color.g,scene.fog.color.b,Math.max(mist,flash*.5));
    const {sunset,moonrise}=time,set=Math.min(1,sunset),h=height*(1-sunset);
    // The disc in the sky moves smoothly, the shadows by a degree at a time.
    sunAt(aim,h).toArray(sunState);sunState[3]=warm;
@@ -387,6 +392,8 @@ export function lights(scene,renderer){
    // the sky, until the moonlight comes up.
    if(moonrise)sun.intensity*=moonrise;
    else sun.intensity=noon*T.MathUtils.clamp((1.08-sunset)/.3,0,1);
+   // Fog takes the shadows away, a storm the last of the day, and lightning is white from all over the sky.
+   if(changeable){sun.intensity*=(1-.72*mist)*(1-.4*storm);dome.intensity*=1-.34*storm;if(flash){dome.intensity+=flash*lerp(1.5,1.1,night);dome.color.lerp(FLASH,flash*.8)}}
    dome.groundColor.copy(earth).lerp(rainEarth,rain).lerp(soil,night);
  }
 
@@ -487,7 +494,7 @@ export function lights(scene,renderer){
   draw(lamps,world,camera,ultra&&needsUpdate);
   if(!job||needsUpdate&&!job.whole)return;
   const {shadow}=job.light,all=ultra||job===distant;
-  if(!job.part&&!job.whole){shadow.updateMatrices(job.light);shadow._frustum.divide(all?casters.concat(extra):casters,job.parts)}
+  if(!job.part&&!job.whole){shadow.updateMatrices(job.light);shadow._frustum.divide(casters,job.parts,all?extra:null)}
   shadow._frustum.parts=job.whole?1:job.parts;shadow._frustum.part=job.part;
   if(job.part>0)renderer.clear=()=>{};
   draw([job.light],world,camera,all);
@@ -503,7 +510,8 @@ export function lights(scene,renderer){
    if(sight.share!==sight.goal){ // slowly, so that nobody sees the haze move
     const d=sight.goal-sight.share;sight.share=Math.abs(d)<.001?sight.goal:sight.share+Math.sign(d)*.0006;seen=-1;
    }
-   if(seen!==time.version)daylight();
+   if(time.mist)misty=dampAhead(x,z);
+   if(seen!==time.version||time.flash)daylight();
    const now=skyTime.now();drift(now);
    if(!calm)nightUniforms.nightState.value[11]=now*5; // metres the clouds have drifted
    sky.position.set(x,H(x,z),z);

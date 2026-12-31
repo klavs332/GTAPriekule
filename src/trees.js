@@ -6,12 +6,12 @@ import * as THREE from 'three';
 import {H} from './height.js';
 import {winter,festive} from './season.js';
 import {crowds,countAhead} from './crowds.js';
-import {part,light as coarse} from './device.js';
+import {part,light as coarse,touch} from './device.js';
 const {basic,pick,light,medium,poor,thrifty,plus}=part('koki'),full=!light&&!medium,view=part('talums'),real=part('kokutalums'),shady=!part('kokuenas').own;
 import {levelOf,lookAt} from './picture-level.js';
 import {RAIN} from './gloom.js';
 import {sight} from './haze.js';
-import {gusts,windTime,blow} from './wind.js';
+import {gusts,windUniforms,blow} from './wind.js';
 import {kinds,AIRY,LEANING,ROUND,POLLARD,seeded,treeShapes} from './tree-shapes.js';
 import {barkPictures,leafAtlas} from './tree-pictures.js';
 // Where the detailed tree, the simpler one and the picture of it end, in metres. The last lies
@@ -25,7 +25,11 @@ const WEDGES=[16,24,32,40,48,56,64,72,80].map(a=>[Math.sin(a/360*TAU),Math.cos(a
 const ALL=WEDGES.length,RANKS=ALL+1,BACK=5,BANDS=4; // in a wedge the near ones come first, in so many steps: they hide what is behind
 /** The first wedge that something `aside` of its middle and `ahead` of its point touches, or lies in with a `size` of 0. */
 function wedge(ahead,aside,size){
- let k=0;while(k<ALL&&aside*COSINE[k]-ahead*SINE[k]>size)k++;
+ // Outside both edges means outside all the wedges in between. With aside >= 0
+ // the expression either decreases or has a single maximum in this quadrant.
+ if(aside*COSINE[0]-ahead*SINE[0]<=size)return 0;
+ if(aside*COSINE[ALL-1]-ahead*SINE[ALL-1]>size)return ALL;
+ let k=1;while(k<ALL-1&&aside*COSINE[k]-ahead*SINE[k]>size)k++;
  return k;
 }
 const VIEWS=4,TILE=pick(96,128,192,256),GRID=8; // pictures of each tree from so many sides
@@ -138,7 +142,10 @@ const grain=`
   if(grain>=shown.x||grain<shown.y)discard;`;
 const fading=`
   float away=distance(instanceMatrix[3].xz,eye);
-  shown=vec2(smoothstep(span.x,span.y,away),smoothstep(span.z,span.w,away));`;
+  shown=vec2(smoothstep(span.x,span.y,away),smoothstep(span.z,span.w,away));
+  ${plus?`// The list overlaps the next level. If fully faded, clip the entire
+  // instance before evaluating the wind, twigs and bark. Shadows have their own shader.
+  if(shown.x<=0.||shown.y>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}`:''}`;
 // Individual trees of a species share their mesh. Vary the reach and
 // droop of whole limbs continuously, including their leaves and shadows.
 const growth=light?'':`
@@ -164,7 +171,7 @@ function material(map,soft,more){
  }
  return m;
 }
-const uniforms={time:windTime,eye:{value:new THREE.Vector2()}};
+const uniforms={...windUniforms,eye:{value:new THREE.Vector2()}};
 /** Shadows need the same outline. */
 function shadowOf(name,vertex,cut){
  const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
@@ -389,15 +396,18 @@ function plateMaterial(target){
     vec2 to=other<turn.z?sides.zw:sides.xy,gx=dFdx(sides.xy),gy=dFdy(sides.xy);
     // These pictures have no anisotropy, so this is the very same as textureGrad, only cheaper.
     float level=${levelOf('map','gx*.8','gy*.8')};
-    vec4 t=textureLod(map,to,level),d=textureLod(second,to,level);
+    vec4 t=textureLod(map,to,level);
     // Samples beyond the edge would see the neighbouring picture as a thin line above the tree.
     float a=t.a*(1.-smoothstep(.945,.975,vMapUv.y))*step(abs(vMapUv.x-.5),.499);vec2 at=sides.xy*${TILE*GRID}.;
+    ${plus?alphaRule(soft):''}
+    // Sample the lighting atlas only for fragments that survived the silhouette.
+    vec4 d=textureLod(second,to,level);
     t.rgb/=max(t.a,.02);d/=max(t.a,.02);
     leafy=1.;reach.w=t.b;vec3 way=(d.xyz-.5)*2.5;
     way=vec3(way.x*turn.x-way.z*turn.y,way.y,way.x*turn.y+way.z*turn.x);
     reach.xyz=(viewMatrix*vec4(way,0.)).xyz;
     diffuseColor.rgb=foliage(vec3(t.r*1.25,t.g,0.),vColor,d.a);
-    ${alphaRule(soft)}
+    ${plus?'':alphaRule(soft)}
    `)
    .replace('#include <normal_fragment_begin>','vec3 normal=normalize(reach.xyz+viewMatrix[1].xyz*(t.r-.45)*.9+vec3(1e-4)),nonPerturbedNormal=normal;');
   lit(shader);
@@ -496,7 +506,8 @@ function grove(trees,trunks){
     else if(winter)tint.setRGB(red*.8,green*.8,blue*.9);
     else tint.setRGB(red*deep*(1+warm),green*deep*(1+warm*.10),blue*deep*(1+.35*silver-.55*warm));
     const at=index*19;
-    const tree={x,z,type,at,packed};
+    // Give the hot fields a fixed place. On phones keep the smaller records for trees never approached.
+    const tree=touch?{x,z,type,at,packed}:{x,z,type,at,packed,generation:0,count:0,drawn:undefined};
     matrix.toArray(packed,at);tint.toArray(packed,at+16);
     const {cells}=groupOf(type);
     if(!cells.has(id))cells.set(id,[]);
@@ -517,7 +528,7 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
   // The last level is gone at its reach.
   const limits=simple?[135]:ends;
   // The largest view with trees since the last update is what the player sees, not a reflection or a mirror.
-  let main=null,seen=null,widest=0;
+  let main=null,seen=null,widest=0,pass=-1;
   /** The first wedge of the group that holds everything the camera can see, ALL when none does. */
   function wedgeOf(group,camera){
     const p=camera.projectionMatrix.elements,m=camera.matrixWorld.elements,{dx,dz}=group;
@@ -532,12 +543,16 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     return most;
   }
   function before(renderer,scene,camera){
-    if(camera!==seen){
+    if(camera!==seen||plus&&(!renderer.info||pass!==renderer.info.render.frame)){
       seen=camera;
+      if(plus){
+        pass=renderer.info?.render.frame;
+        for(const group of groups)group.wedge=wedgeOf(group,camera);
+      }
       const {width,height}=renderer.getRenderTarget()||renderer.domElement;
       if(camera.isPerspectiveCamera&&width*height>widest){widest=width*height;main=camera}
     }
-    this.count=this.upTo[wedgeOf(this.group,camera)];
+    this.count=this.upTo[plus?this.group.wedge:wedgeOf(this.group,camera)];
   }
   function after(){this.count=this.upTo[ALL]} // the shadow maps take all of them
   const fresh={x:0,z:0,dx:0,dz:-1,loose:false};
@@ -624,17 +639,23 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
     crown.applyMatrix4(matrix);
     mesh.boundingSphere.union(crown);
   }
-  // First how many go into each part of each list, then everyone to a place of their own. These lists stay.
-  const near=[];let ranks=new Uint8Array(1024);
+  // Count each placement once, recording the tree and its bin for the second pass. In a blend
+  // a tree occurs more than once, in level order, so its falling trunk still moves all copies.
+  const near=[];let bins=new Uint16Array(1024);
   const tally=new Int32Array(variants*limits.length*RANKS*BANDS);
   const band=(away,lod)=>Math.min(BANDS-1,Math.floor(away/limits[lod]*BANDS));
   function refill(group,x,z){
     const {cells,meshes}=group,generation=++group.generation,room=BLEND/2+SPARE;
     aim(group);group.loose=false;
+    // Most trees need only the last level, well beyond both detailed shapes.
+    const last=limits.length-1,farOnly=last?limits[last-1]+room:0;
     for(const mesh of meshes)tally.fill(0,mesh.at*RANKS*BANDS,(mesh.at+1)*RANKS*BANDS);
     const far=simple?limits[0]+BLEND/2+SPARE:REACH[2]*sight.share, around=Math.ceil(far/cellSize), i = Math.floor(x/cellSize), j = Math.floor(z/cellSize);
     let n=0;
     for (let a = i-around; a <= i+around; ++a) for (let b = j-around; b <= j+around; ++b) {
+      // Even at the nearest corner or edge, this cell cannot reach the view.
+      const gapX=Math.max(0,a*cellSize-x,x-(a+1)*cellSize),gapZ=Math.max(0,b*cellSize-z,z-(b+1)*cellSize);
+      if(gapX*gapX+gapZ*gapZ>far*far)continue;
       const cell = cells.get(key(a,b));
       if (!cell) continue;
       for (let c=0;c<cell.length;c++) {
@@ -649,10 +670,14 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
           if(tree.home)size=2*(size+tree.home.elements[5]);
           rank=wedge(u*group.dx+v*group.dz,Math.abs(u*group.dz-v*group.dx),size);
         }
-        if(n===ranks.length){const more=new Uint8Array(n*2);more.set(ranks);ranks=more}
-        ranks[n]=rank;near[n++]=tree;
-        for(let lod=0;lod<limits.length;lod++)
-          if(!(lod&&away<limits[lod-1]-room||away>limits[lod]+room))tally[(slots[tree.type+variants*lod]*RANKS+rank)*BANDS+band(away,lod)]++;
+        tree.generation=generation;tree.count=0;
+        for(let lod=away>farOnly?last:0;lod<limits.length;lod++){
+          if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
+          if(n===bins.length){const more=new Uint16Array(n*2);more.set(bins);bins=more}
+          const bin=(slots[tree.type+variants*lod]*RANKS+rank)*BANDS+band(away,lod);
+          tally[bin]++;
+          bins[n]=bin;near[n++]=tree;
+        }
       }
     }
     for(const mesh of meshes){
@@ -664,20 +689,16 @@ export function vegetation(scene, trees, trunks, renderer=null, simple=null, pla
       mesh.count=mesh.upTo[ALL];
     }
     for(let i=0;i<n;i++){
-      const tree=near[i],dx=tree.x-x,dz=tree.z-z,away=Math.sqrt(dx*dx+dz*dz);
-      tree.generation=generation;tree.count=0;const drawn=tree.drawn??=[];
-      for(let lod=0;lod<limits.length;lod++) {
-        if(lod&&away<limits[lod-1]-room||away>limits[lod]+room)continue;
-        const mesh=batches[slots[tree.type+variants*lod]],index=tally[(mesh.at*RANKS+ranks[i])*BANDS+band(away,lod)]++;
-        if(index>=mesh.count)continue;
-        drawn[tree.count++]=mesh;drawn[tree.count++]=index; // in pairs
-        // Some thousand trees every three metres, so the numbers are copied right here.
-        const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=index*16,rgb=index*3;
-        if(tree.matrix)tree.matrix.toArray(to,at);
-        else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
-        for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
-        if(mesh.plate){const show=mesh.plate.array;show[index*2]=tree.type;show[index*2+1]=sizes[tree.type]}
-      }
+      const tree=near[i],drawn=tree.drawn??=[];
+      const bin=bins[i],mesh=batches[Math.floor(bin/(RANKS*BANDS))],index=tally[bin]++;
+      if(index>=mesh.count)continue;
+      drawn[tree.count++]=mesh;drawn[tree.count++]=index; // in pairs
+      // Some thousand trees every three metres, so the numbers are copied right here.
+      const to=mesh.instanceMatrix.array,tint=mesh.instanceColor.array,at=index*16,rgb=index*3;
+      if(tree.matrix)tree.matrix.toArray(to,at);
+      else for(let k=0;k<16;k++)to[at+k]=packed[tree.at+k];
+      for(let k=0;k<3;k++)tint[rgb+k]=packed[tree.at+16+k];
+      if(mesh.plate){const show=mesh.plate.array;show[index*2]=tree.type;show[index*2+1]=sizes[tree.type]}
     }
     for (const mesh of meshes) {
       mesh.visible = mesh.count > 0;

@@ -28,8 +28,8 @@ test('A wheel sees the ground that surface() tells, on every road and on both ra
  for(const type of [0,1,1.5,2])assert.ok(seen.has(type),'saw '+type);
 });
 test('Every tyre wall and bank of both tracks stands where it is drawn',()=>{
- for(const {line,bank} of [...G.edges,...G.walls])for(let i=1;i<line.length;i++){
-  const [x,z]=line[i-1].map((v,k)=>(v+line[i][k])/2);assert.ok(G.cushioned(x,z,.3),[x,z]);if(bank)assert.ok(G.berm(x,z)>.4,[x,z]);
+ for(const {line,bank,give} of [...G.edges,...G.walls])for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1].map((v,k)=>(v+line[i][k])/2);assert.ok(G.cushioned(x,z,.3),[x,z]);if(bank)assert.ok(G.berm(x,z)>(give?.2:.4),[x,z]);
  }
 });
 test('Mud from the lawn wears off the tyres within some tens of metres of asphalt',()=>{
@@ -42,7 +42,7 @@ test('Each axle rubs by itself: spinning, locked and sliding wheels',()=>{
  const axles=[-1.36,1.36],still={speed:10,slip:0,turn:0,steer:0,gas:1,spin:0};
  assert.deepEqual(rubbing(still,axles,specs.bmw).map(v=>Math.abs(v)<.01),[true,true,true,true]);
  assert.deepEqual(rubbing({...still,spin:5},axles,specs.bmw).map(Math.round),[0,0,5,0]);
- assert.deepEqual(rubbing({...still,spin:5},axles,specs.golf).map(Math.round),[5,0,0,0]);
+ assert.deepEqual(rubbing({...still,spin:5},axles,specs.golf3).map(Math.round),[5,0,0,0]);
  assert.equal(rubbing({...still,hand:true},axles,specs.bmw)[2],-10,'the handbrake holds the rear wheels');
  const drift=rubbing({...still,slip:-.5},axles,specs.bmw);assert.ok(Math.abs(drift[3])>4.5);
 });

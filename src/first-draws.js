@@ -3,6 +3,30 @@ import {PART} from './strips.js';
 // A graphics driver finishes a shader only when something is drawn with it, on any computer, and that stops the game when such a thing
 // first comes into sight. The same moment three.js sends the shape of the thing. So both are done where nobody sees it, onto a picture of 64 points.
 const nothing=()=>{};
+let count=0,last={},whose=''; // first drawings in the middle of the game so far, in the town and in the hangar, and the shader of the last one
+/** How many times meet() has drawn something with a shader that was new to the card. */
+export const firstCount=()=>count;
+export const firstLast=()=>last;
+/** Whose car it was, `userData.whose` of the group that meet() got: savs, citi, placis or fonā, '' for anything else. The counter of long frames tells it. */
+export const firstWhose=()=>whose;
+const LONG=250,GONE=5000; // milliseconds: a standing player is shown a picture at least every 120, and after so long he was in another window
+/**
+ * Most cards need a few milliseconds for a first drawing, some drivers a whole second, and all that time the picture stands still.
+ * Call frame() in every frame: `slow` once two pictures soon after a first drawing have taken long. Then nobody should make them ahead in his sight.
+ */
+export function firstWatch(drawn=firstCount){
+ let last=null,had=0,left=0,times=0;
+ return {
+  get slow(){return times>1},
+  frame(now){
+   const gap=last===null?0:now-last;
+   if(last===null)had=drawn();
+   last=now;
+   if(drawn()!==had){had=drawn();left=4} // the card is up to a few frames behind the game
+   if(left){left--;if(gap>LONG&&gap<GONE){times++;left=0}}
+  }
+ };
+}
 /** `samples` as many as the picture on the screen has. */
 export function firstDraws({renderer,scene,camera,samples}){
  const drawn=new WeakSet(),sent=new WeakSet();let target=null;
@@ -74,7 +98,7 @@ export function firstDraws({renderer,scene,camera,samples}){
   const plain=[];
   for(const o of [...seen,...hid]){
    const {index}=o.geometry,news=fresh(o);
-   if(news.length){for(const p of news)drawn.add(p);if(index)sent.add(index);draw([o]);yield PART}
+   if(news.length){count++;last=news.at(-1);whose=group.userData?.whose||'';for(const p of news)drawn.add(p);if(index)sent.add(index);draw([o]);yield PART}
    else if(index&&seen.has(o)&&!sent.has(index)){sent.add(index);plain.push(o)}
   }
   while(plain.length){draw(plain.splice(0,PART>>15));yield PART}

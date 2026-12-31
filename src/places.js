@@ -28,12 +28,14 @@ export const shops=[
  {id:'riepas',name:'Riepu serviss “Ašās riepas”',short:'Ašās riepas',x:89.7,z:-345.25,r:6.5,dir:3.04603,icon:'riepas',
   instead:-64150060006002,drives:[1424860139,1424860148]}
 ];
+// Where the council registers number plates: a circle on its car park beside Saules iela. Nothing is built there, so it is not one of the lots above.
+export const desk={id:'dome',name:'Numurzīmes · Priekules dome',short:'Numurzīmes',x:91,z:-918.5,r:4.7,dir:.464,icon:'dome'};
 export const isFuel=s=>s.id.startsWith('degviela'),isLot=s=>s.id.startsWith('placis'),isRow=s=>s.id==='garazas';
 const sort=s=>isFuel(s)?'fuel':isLot(s)?'placis':isRow(s)?'row':['turbo','gatis','riepas'].includes(s.id)?s.id:'garage';
-// Where the cars for sale stand on a lot, nose to the road: right, ahead. Six in a row and two at the side.
-export const bays=[...Array.from({length:6},(_,i)=>[-9.85+i*2.8,8.4]),[-9.85,.9],[-7.05,.9]];
+// Where the cars for sale stand on a lot, nose to the road: right, ahead. Six in a row and three at the side.
+export const bays=[...Array.from({length:6},(_,i)=>[-9.85+i*2.8,8.4]),[-9.85,.9],[-7.05,.9],[-9.6,-6.6]];
 /** The bays of this lot that have a car in them. */
-export const baysOf=s=>bays.slice(0,plans.find(l=>l.id===s.id).cars.length);
+export const baysOf=s=>bays.slice(0,plans.find(l=>l.id===s.id).cars.filter(c=>!c.after).length);
 export const LOT=12;
 // The fence of a lot that is still shut, in lot axes: half its width, the side to the road, the far side, half the gate. See lot-shut.js.
 export const FENCE={side:11.6,front:-11,back:11.75,gate:2.4};
@@ -108,4 +110,4 @@ export const lotAt=(x,z,pad=0)=>shops.find(s=>{
  return inside;
 });
 /** The shop whose service zone contains the point, or undefined. */
-export const nearShop=(x,z)=>shops.find(s=>(x-s.x)**2+(z-s.z)**2<s.r*s.r);
+export const nearShop=(x,z)=>[...shops,desk].find(s=>(x-s.x)**2+(z-s.z)**2<s.r*s.r);

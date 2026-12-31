@@ -140,3 +140,56 @@ test('The page on disk unpacks what lies packed in it. Online the server has don
  const online=library([make()],async()=>new Response(raw));await online.start();
  assert.deepEqual(online.data('data/map.json'),map);assert.deepEqual([...online.data('data/b.bin')],[7,8]);
 });
+
+test('An expanding garage cannot exhaust the background budget. Skipped cars still load',async()=>{
+ for(const keep of [false,true]){
+  const requests=[],mb=1024*1024;
+  const parts=Array.from({length:40},(_,i)=>part(String(i),'data/cars/'+i+'.bin '+(i===0?9*mb:mb)));
+  const files=library(parts,async url=>{
+   requests.push(url);
+   return new Response(new Uint8Array(url==='/d/0'?9*mb:mb));
+  });
+  await files.start();await files.background(keep);
+  assert.equal(requests.length,keep?8:2);
+  assert(!requests.includes('/d/0'));
+  assert.equal((await asset(files.data('data/cars/0.bin'))).length,9*mb);
+ }
+});
+
+test('Phone selection joins a background request and retries a failed guess',async()=>{
+ for(const fail of [false,true]){
+  let release,begin;
+  const started=new Promise(ok=>{begin=ok}),requests=[];
+  const files=library([car()],async(url,{priority})=>{
+   requests.push(priority);
+   if(priority==='low'){
+    begin();await new Promise(ok=>{release=ok});
+    if(fail)return new Response(null,{status:503});
+   }
+   return reply(1,2,3);
+  });
+  await files.start();
+  const queue=files.background(false);
+  await started;
+  const wanted=asset(files.data('data/cars/a.bin'));
+  release();await queue;
+  assert.deepEqual([...await wanted],[1,2]);
+  assert.deepEqual(requests,fail?['low','high']:['low']);
+ }
+});
+
+test('The release catalog verifies every byte before replacing the local page',async t=>{
+ const {writePage}=await import('./page-package.mjs');
+ const {tmpdir}=await import('node:os'),{join}=await import('node:path');
+ const folder=fs.mkdtempSync(join(tmpdir(),'priekule-page-'));
+ t.after(()=>fs.rmSync(folder,{recursive:true,force:true}));
+ const file=join(folder,'test.html'),template='Ēka<!--DATI-->beigas';
+ const part={open:'<script class="dati" data-id="a">',text:'AQID'};
+ writePage(file,template,[part],{release:true});
+ const catalog=fs.readFileSync(file,'utf8');
+ assert(!catalog.includes(part.text));assert(catalog.includes(part.open));
+ assert.throws(()=>writePage(file,template,[{...part,text:'AQIE'}],{verify:true}),/kontrolsummai/);
+ assert.equal(fs.readFileSync(file,'utf8'),catalog);
+ writePage(file,template,[part],{verify:true});
+ assert.equal(fs.readFileSync(file,'utf8'),'Ēka'+part.open+'AQID</script>\nbeigas');
+});
