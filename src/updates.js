@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.705',date:'31.12.2026.',title:'Numuri un emblēmas pieguļ virsbūvei visiem auto',changes:[
+  ['Numuri un emblēmas pieguļ virsbūvei',
+   'BMW E90, E91 330d, M4, E39, E36 un E46 Touring emblēmas vairs nestāv slīpi gaisā',
+   'Subaru Impreza, Mitsubishi Eclipse, Chevrolet Corvette, Honda Civic, Audi A4, VW Passat B6 un Mercedes G63 numurzīmes ir piestiprinātas pie bufera un bagāžnieka, nevis karājas tiem priekšā',
+   'VW Passat B6 emblēma ir savā hromētajā gredzenā, un “TDI” un “540i” uzraksti pieguļ krāsai']
+ ],tip:'garāžā apskati savu auto no sāniem.'},
  {version:'0.704',date:'31.12.2026.',title:'Spēle neapstājas, kad ceļā parādās Straujupītes cisterna',changes:[
   ['Straujupītes cisterna',
    'Kad ceļā parādās Straujupītes cisterna, spēle vairs neapstājas']
