@@ -12,7 +12,7 @@ const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Mat
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),still=c=>Math.abs(c.speed)<CRAWL;
 
 /** `quiet`: no splinters and no sound, for a car that is not the player's. `now` tells the milliseconds of the picture being made, for which net.others() poses the cars (the time of requestAnimationFrame). */
-export function contacts({now=()=>performance.now(),quiet=false,damage=true}={}){
+export function contacts({now=()=>performance.now(),quiet=false,street=false,damage=!street}={}){
  const cars=new Map(),box={x:0,z:0,dir:0,speed:0,slip:0,turn:0,kind:''};
  let T=0,seen=null,lag=null,round=0,mine=null,rest=0;
  function reset(){cars.clear();T=0;seen=lag=mine=null;rest=0}
@@ -65,11 +65,23 @@ export function contacts({now=()=>performance.now(),quiet=false,damage=true}={})
    s.round=round;s.rest=still(o)?s.rest+dt:0;
    // Whoever has just been put back on the course is air on every page, and solid again only once he is clear.
    const air=!!(player.spared||o.spared);
-   if(jumped||air||rest>STILL||s.rest>STILL)s.solid=false;
-   if(Math.abs(o.x-player.x)>NEAR||Math.abs(o.z-player.z)>NEAR){s.blows.length=0;s.solid=!(rest>STILL||s.rest>STILL);continue}
+   const ghost=air||(!street&&(rest>STILL||s.rest>STILL));
+   if(jumped||ghost)s.solid=false;
+   if(Math.abs(o.x-player.x)>NEAR||Math.abs(o.z-player.z)>NEAR){s.blows.length=0;s.solid=!ghost;continue}
+   // A predicted push can carry the box right through a parked car while its driver
+   // holds the brakes. Limit the gap until the other page confirms movement.
+   if(street&&s.solid&&still(o)&&s.blows.length){
+    const touch=overlap(player,o);
+    if(touch&&touch.over>.18){
+     const {nx,nz}=touch,[vx,vz]=world(player),into=(vx-s.vx)*nx+(vz-s.vz)*nz;
+     if(into>0)setWorld(player,vx-into*nx,vz-into*nz);
+     const d=Math.min(touch.over-.18,.35),x=player.x-d*nx,z=player.z-d*nz;
+     if(free(player,x,z)){player.x=x;player.z=z}
+    }
+   }
    place(s,o.kind,dt);
    const c=overlap(player,box);
-   if(!c){if(!air&&rest<=STILL&&s.rest<=STILL)s.solid=true;continue}
+   if(!c){if(!ghost)s.solid=true;continue}
    if(player.spared)player.spared.touch=true;
    if(!s.solid)continue;
    // Only my own part of the way out, and gently: he makes his on his page. Never into a wall.
