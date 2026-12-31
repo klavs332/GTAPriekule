@@ -28,7 +28,7 @@ import {phoneFinish} from './car-finish.js';
 import {atOnce,gradual,left} from './steps.js';
 import {scuffPaint} from './scuffs.js';
 import {cabinWork,later} from './cabin-finish.js';
-import {quietShaders,shaderWork,compileParts} from './shader-work.js';
+import {quietShaders,shaderWork,compileParts,handedCount,handedWhose} from './shader-work.js';
 import {samples} from './plain-car.js';
 import {carDamage} from './car-damage.js';
 import {breakableGlass} from './broken-glass.js';
@@ -118,7 +118,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  if(basicView)canvas=renderer.domElement;
  else{
   quietShaders(renderer.getContext());
-  perf.attach(renderer,{count:firstCount,last:firstLast,whose:firstWhose});
+  perf.attach(renderer,{count:firstCount,last:firstLast,whose:firstWhose,handed:handedCount,owner:handedWhose});
   renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error('WebGLShader: '+gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
  }
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1,.05,705);
@@ -168,7 +168,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let veiled=()=>false,pictures=false;
  /** One piece of work in a frame, except while the loading screen covers the change of his car, see hasten(). */
  const easy=()=>gentle&&!(change&&hidden?.());
- const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4,wait:({userData:{sale}})=>!!sale&&firsts.slow&&!freely&&sale!==atShop}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:easy});
+ /** Cars for sale and those in his garages do not get their shaders now where each of them stops the picture, see rest(). */
+ const postpone=({userData})=>!!userData?.sale&&firsts.slow&&!freely&&userData.sale!==atShop;
+ const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4,wait:postpone}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,wait:postpone,driving:easy});
  prepare.slow=()=>firsts.slow;
  // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
  if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}).meet,driving:()=>gentle});
@@ -921,7 +923,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  // The cars for sale beside the road are not worth that he stands still for each of their shaders. They get them behind a menu or when he stands at them.
  // Known for DAYS after the last long one: most visits have only a few of them.
  let slowly=false;const SLOW='priekule-leni-seideri',DAYS=3*864e5;try{slowly=Date.now()-localStorage.getItem(SLOW)<DAYS}catch{}
- const firsts=firstWatch(firstCount,slowly,()=>{try{localStorage.setItem(SLOW,Date.now())}catch{}});
+ const shadersSoFar=()=>firstCount()+handedCount(),firsts=firstWatch(shadersSoFar,slowly,()=>{try{localStorage.setItem(SLOW,Date.now())}catch{}});
  function*errands(){
   if(poor)return;
   // His own, so that the garages open at once.
@@ -941,17 +943,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /**
   * Call it in every frame: a car takes a part of a second to build, in small steps. `behind` a menu one follows the other,
   * while he only stands (`resting`) it is done seldom, and never while he looks round. Where each new shader stops the picture
-  * for long, he would see it stand still ten times in a row: there it waits for a menu, and then for a while after each.
+  * for long, he would see it stand still ten times in a row: there it waits for a menu, and then for a while after each long one.
+  * `covered`: the loading screen is over this frame.
   */
- function rest(resting,behind=false){
-  const now=performance.now();firsts.frame(now);
-  if(behind&&services.waits&&now>last+3000){const before=firstCount();freely=true;services.finish();freely=false;if(firstCount()>before){last=now;return}}
+ function rest(resting,behind=false,covered=false){
+  const now=performance.now();if(covered)firsts.skip();else firsts.frame(now);
+  if(behind&&firsts.slow&&firsts.busy)return;
+  if(behind&&services.waits){const before=shadersSoFar();freely=true;services.finish();freely=false;if(shadersSoFar()>before){last=now;return}}
   if(!chores||(touch||xbox)&&light&&!behind)return;
   if(!resting||drag||firsts.slow&&!behind){quiet=now+4000;return}
-  if(behind)quiet=Math.min(quiet,last+(firsts.slow?3000:400));
+  if(behind)quiet=Math.min(quiet,last+400);
   if(now<quiet)return;
-  const before=firstCount(),{done,value}=chores.next();
-  if(done)chores=null;else if(!value||firsts.slow&&firstCount()>before){last=performance.now();quiet=last+4000}
+  const {done,value}=chores.next();
+  if(done)chores=null;else if(!value){last=performance.now();quiet=last+4000}
  }
  /** Prepares the streets around the car and every shader, so that the first frame does not freeze the page. */
  /**

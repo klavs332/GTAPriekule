@@ -35,6 +35,12 @@ test('A new shader is told with what he was doing, and whether it was one or a w
   assert.deepEqual(names,{'jauns šeideris, Phong':1,'jauns šeideris, daudz, apskate, paint':1,['jauns šeideris, aina, agri, kit  b  '+'x'.repeat(10)]:1});
   // The server throws the whole report away for one name it does not take.
   for(const k of Object.keys(names))assert.match(k,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u)});
+test('A shader handed over for a car is told with whose it was, any other one without',()=>{
+  const {count,frame,run}=bench();let handed=2;frame(({renderer})=>count.attach(renderer,{count:()=>0,handed:()=>handed,owner:()=>'placis'}));run(200);
+  const add=(own,name)=>{frame(({spent,renderer})=>{count.where(0,0,'sacīkste',true);handed+=own;for(let i=0;i<(own||12);i++)renderer.info.programs.push({name});spent(90)});run(50)};
+  add(1,'paint');add(0,'x'.repeat(40));run(1200);
+  const names=count.take().c.map(([k])=>k);assert.deepEqual(names.sort(),['jauns šeideris, daudz, sacīkste, agri, '+'x'.repeat(18),'jauns šeideris, sacīkste, agri, placis, paint'].sort());
+  for(const k of names)assert.match(k,/^[\p{Ll}\p{Lu}\d .,-]{1,60}$/u)});
 test('The pause at the first drawing with a shader is told apart from the one for handing it over, for two frames more',()=>{
   const {count,frame,run,renderer}=bench();let drawn=4,name='finish-paint',whose='';count.attach(renderer,{count:()=>drawn,last:()=>({name}),whose:()=>whose});run(200);
   const late=task=>frame(()=>count.where(0,0,task,true),96),draw=()=>frame(()=>{drawn++});

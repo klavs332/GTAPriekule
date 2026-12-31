@@ -5,6 +5,10 @@ import {BufferGeometry,Color,Float32BufferAttribute,InstancedMesh,Mesh} from 'th
 import {PART} from './strips.js';
 const SLICE=3,GAP=5;    // milliseconds of this work in one frame, whoever asks for it, and the shortest time between two frames
 const PATIENCE=8000;    // never waits longer: better one slow frame than a car that nobody sees
+let handed=0,whose=''; // shaders handed over one by one so far, in the town and in the hangar, and whose car the last one was for
+export const handedCount=()=>handed;
+/** `userData.whose` of the group, as firstWhose() in first-draws.js. */
+export const handedWhose=()=>whose;
 const BLIND=400;        // where the browser cannot tell what is finished: milliseconds it gets after the last one
 
 /**
@@ -55,11 +59,11 @@ function batches(renderer,scene,camera){
  * prepare(group) returns a function to be called in every frame, which tells whether the shaders and pictures are there.
  * `driving()` is false behind the loading screen, where the browser gets all of them at once. `upload(materials)` sends pictures, one or a part of one
  * at each step, and `meet(group)` shapes and first drawings, see world.js. Both tell how many bytes that was, and a frame gets about PART of them.
- * `slice()` is how many milliseconds of a frame it may take.
+ * `slice()` is how many milliseconds of a frame it may take. `wait(group)`: this one gets nothing now, and `userData.waits` tells that.
  * `shadows(group)` hands over what the group needs for its shadow and returns those materials.
  * prepare.keep() holds on to every shader there is: thrown away with the last car that had it, it would be built again for the next one.
  */
-export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=>[],driving,slice=()=>SLICE,clock=()=>performance.now()}){
+export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=>[],wait=()=>false,driving,slice=()=>SLICE,clock=()=>performance.now()}){
  const budget=budgetFor(renderer),{kept,pending}=budget,tells=renderer.extensions.has('KHR_parallel_shader_compile');
  // The town puts all lights in place before the first batch. The hangar has its own fixed set.
  let batch;
@@ -85,9 +89,10 @@ export function shaderWork({renderer,scene,camera,upload,meet=()=>[],shadows=()=
    return all.length>before;
   };
   if(driving()){
+   while(wait(group)){group.userData.waits=true;yield true}
    for(const list of byMaterial(group)){
     const one=add({traverse:f=>list.forEach(f),traverseVisible(){}});
-    if(one)budget.end=budget.last=clock();
+    if(one){budget.end=budget.last=clock();handed++;whose=group.userData?.whose||''}
     yield one;
    }
   }else{

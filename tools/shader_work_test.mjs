@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {Group,Mesh,Scene,PointLight} from 'three';
-import {shaderWork,compileParts} from '../src/shader-work.js';
+import {shaderWork,compileParts,handedCount,handedWhose} from '../src/shader-work.js';
 import {plainCaches} from './three-caches.mjs';
 /** `queue`: the browser builds one after another, not all side by side. */
 function rig({tells=true,driving=true,build=300,queue=false}={}){
@@ -42,6 +42,11 @@ test('Street and hangar share a single shader budget even across a long frame',(
 test('A second car of the same kind is there in the next frame',()=>{
  const r=rig(),g=group(10),first=r.prepare(g);while(!r.frame(first));
  assert.equal(r.frame(r.prepare(g)),true);assert.equal(r.programs.length,10);assert.ok(r.programs.every(p=>p.usedTimes===2))});
+test('Nothing of a car is handed over while it has to wait, and each one after that is counted',()=>{
+ let wait=true;const r=rig(),g=Object.assign(group(3),{userData:{whose:'placis'}}),ready=r.scene({wait:()=>wait})(g),before=handedCount();
+ for(let i=0;i<9;i++)assert.equal(r.frame(ready),false);
+ assert.equal(r.programs.length,0);assert.equal(g.userData.waits,true);assert.equal(handedCount(),before);
+ wait=false;while(!r.frame(ready))assert.ok(r.now<2000);assert.equal(handedCount(),before+3);assert.equal(handedWhose(),'placis')});
 test('Behind the loading screen the browser gets all at once',()=>{
  const r=rig({driving:false}),ready=r.prepare(group(10));assert.equal(r.programs.length,10);assert.equal(r.frame(ready),false);while(!r.frame(ready));assert.equal(r.early,0)});
 test('A shader that is never finished does not hide a car for good',()=>{

@@ -113,4 +113,8 @@ test('Two long pictures soon after a first drawing tell of a slow driver, other 
  let told=0;const next=firstWatch(()=>n,true,()=>told++),one=(watch,ms)=>{watch.frame(now+=16);n++;watch.frame(now+=16);watch.frame(now+=ms);for(let k=0;k<6;k++)watch.frame(now+=16)};
  for(let i=0;i<99;i++)one(next,16);assert.equal(next.slow,true);assert.equal(told,0);one(next,900);assert.equal(told,1);
  // A single long one is forgotten.
- const other=firstWatch(()=>n);one(other,900);for(let i=0;i<50;i++)one(other,16);one(other,900);assert.equal(other.slow,false);one(other,900);assert.equal(other.slow,true)});
+ const other=firstWatch(()=>n);one(other,900);for(let i=0;i<50;i++)one(other,16);one(other,900);assert.equal(other.slow,false);one(other,900);assert.equal(other.slow,true);
+ // A long picture under the loading screen says nothing. After one that he saw there is peace for some seconds, after a quick one only until the card has shown it.
+ const last=firstWatch(()=>n);for(let i=0;i<9;i++){last.frame(now+=16);n++;last.skip();last.frame(now+=900)}assert.equal(last.slow,false);
+ one(last,16);assert.equal(last.busy,false);n++;last.frame(now+=16);assert.equal(last.busy,true);last.frame(now+=900);for(let i=0;i<9;i++)last.frame(now+=16);
+ assert.equal(last.busy,true);last.frame(now+=4000);assert.equal(last.busy,false)});
