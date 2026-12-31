@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.666',date:'31.12.2026.',title:'Alus skrējiens: taisnāka un ātrāka līnija pāri laukumam',changes:[
+  ['Alus skrējiens ir taisnāks un ātrāks',
+   'Starp 3. un 5. kontrolpunktu trase laukumu šķērso slīpi, bez asiem stūriem',
+   'Gatis tur brauc krietni ātrāk, tāpēc uzvarēt viņu ir grūtāk']
+ ]},
  {version:'0.665',date:'31.12.2026.',title:'Driftā siena atņem pusi no aktīvajiem punktiem',changes:[
   ['Siena driftā maksā punktus',
    'Ja drifta sacensībās ietriecies sienā, zaudē pusi no punktiem, kas tobrīd krājas',
