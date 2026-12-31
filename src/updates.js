@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.701',date:'31.12.2026.',title:'Brauc līdzi cita spēlētāja auto kā pasažieris, arī sacīkstēs',changes:[
+  ['Brauc līdzi kā pasažieris',
+   'Piebrauc pie cita spēlētāja, apstājies un izvēlies “Iekāpt kā pasažierim”. Kad šoferis atļauj, tu sēdi viņa auto',
+   'Līdzi var braukt arī sacīkstēs: karjerā, dragā, driftā, pie radariem un kopā ar citiem',
+   'Tu redzi šofera vietu, laiku un pretiniekus, bet naudu un rekordus saņem tikai šoferis',
+   'Karjeras startā šoferis tevi pagaida līdz 3 sekundēm',
+   'Izkāpt vari jebkurā brīdī, šoferis brauc tālāk']
+ ],tip:'brauciena laikā pārslēdz kameru un paskaties uz ceļu no pasažiera vietas.'},
  {version:'0.700',date:'31.12.2026.',title:'Dragā pārslēgšanas bultiņa kustas vienmērīgi',changes:[
   ['Pārslēgšana dragā',
    'Baltā bultiņa ap spidometru kustas vienmērīgi līdz ar motoru un pie zaļās zonas vairs pēkšņi nepaātrinās',
