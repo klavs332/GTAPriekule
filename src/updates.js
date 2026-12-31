@@ -5,6 +5,14 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.676',date:'31.12.2026.',title:'Uzlīmes Gata krāsotavā: liesmas, līnijas, galvaskausi',changes:[
+  ['Uzlīmes Gata krāsotavā',
+   'Krāsotavā “Pulveris” auto tagad var aplīmēt ar liesmām, līnijām, galvaskausiem, zvaigznēm un cipariem',
+   'Uzlīmi uzreiz redzi uz auto. Ar bultiņām to pabīdi, maini izmēru, pagriezienu un abas krāsas',
+   'Uzlīmes liek uz sāniem, motora pārsega, jumta, bagāžnieka, priekšas un aizmugures, līdz 12 uz viena auto',
+   'Jauna uzlīme maksā 100 €, pārbīdīt, pārkrāsot un noņemt var par velti',
+   'Tavas uzlīmes redz arī draugi']
+ ],tip:'aizbrauc uz Gata krāsotavu un atver cilni “Uzlīmes”.'},
  {version:'0.675',date:'31.12.2026.',title:'Vieglāk apturēt Straujupītes Scania',changes:[
   ['Vieglāk noķert Straujupītes Scania',
    'Uz cisternas maršruta spied E vai pieskaries piedāvājumam jau no 90 m iepriekšējo 32 m vietā. Tagad vari apturēt arī pretimbraucošu cisternu',
