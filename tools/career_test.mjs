@@ -424,6 +424,13 @@ test('Stickers: one word in the save and over the network, only new ones cost, a
  const look=['roza',4,null,0,0,null,null,null,0,null,'AA-1234',full];assert.deepEqual(cleanLook(cleanLook(look)),cleanLook(look));assert.equal(seenLook(cleanLook(look)).stickers,full);
  for(const bad of [full+word,'<b>',7,word.toUpperCase()])assert.equal(cleanLook(['roza',4,null,0,0,null,null,null,0,null,null,bad]).length,2);
 });
+test('Colours of his own: the newest first, no doubles, no more than fit, and rubbish in a save harms nothing',()=>{
+ const c=career({saved:JSON.stringify({version:16,krasas:['#ABCDEF','#abcdef',7,null,'red','#12345','<b>','#010203']})});
+ assert.deepEqual(c.state.krasas,['#abcdef','#010203']);c.colours.keep('#ffffff');c.colours.keep('#ffffff');assert.deepEqual(c.colours.list,['#ffffff','#abcdef','#010203']);
+ for(let i=0;i<30;i++)c.colours.keep('#0000'+String(i+10));assert.equal(c.colours.list.length,12);assert.ok(c.colours.list.includes('#010203'),'a full list keeps what it has');
+ c.colours.drop('#abcdef');assert.equal(career({saved:JSON.stringify(c.state)}).colours.list.length,11);
+ for(const bad of [7,null,{},'#ffffff'])assert.deepEqual(career({saved:JSON.stringify({version:16,krasas:bad})}).state.krasas,[]);
+});
 test('Every boss has a livery of his own on the road, only Eduards and Ēriks come in plain paint and E.Z in the colours his car has already',()=>{
  const who=ladder.flatMap(e=>rivals(e.id)),worn=who.filter(b=>b.livery).map(b=>b.livery);
  assert.deepEqual(who.filter(b=>!b.livery).map(b=>b.id),['eduards','eriks','ligonis']);

@@ -523,6 +523,13 @@ function test(){
      press('KeyE');run(1);check(!el('shop').hidden&&!el('shopAsk').hidden&&el('shopKeep').textContent.includes('200'),'asks before leaving '+el('shopKeep').textContent);
      press('Escape');check(!el('shop').hidden&&el('shopAsk').hidden&&card('1. uzlīme: Līnija')&&!el('shopBuy').hidden,'back at the counter');
      press('Escape');el('shopKeep').click();run(1);check(el('shop').hidden&&saved().money===2800&&saved().cars.golf3t.uzlimes.length===50&&saved().cars.golf3t.uzlimes.startsWith('sab'),'kept and paid '+saved().money);
+     // A colour of his own: mixed for the car, kept, there for the stickers too, and thrown out again.
+     press('KeyE');run(1);tab('Krāsa');const count=()=>el('offers').querySelectorAll('.swatches button').length,keep=()=>el('offers').querySelector('.keepColour'),had=count();
+     const red=card('Sarkans');red.value=18;red.dispatchEvent(new Event('change'));const code=keep().textContent.slice(-7);keep().click();
+     check(saved().krasas.join()===code.toLowerCase()&&card('Mana krāsa '+code)?.getAttribute('aria-pressed')==='true'&&count()===had&&!card('Vecā zelta')&&keep().textContent.includes('Izdzēst'),'a colour kept '+saved().krasas+' '+code);
+     card('Rūpnīcas krāsa').click();check(keep().disabled,'no colour in hand');card('Mana krāsa '+code).click();check(el('shopBill').textContent.includes(code),'and used again');
+     tab('Uzlīmes');card('1. uzlīme: Līnija').click();card('Uzlīmes: Krāsa').click();card('Uzlīmes krāsa: Mana krāsa '+code).click();check(keep().textContent.includes('Izdzēst '+code),'for a sticker as well');
+     keep().click();check(saved().krasas.length===0&&!card('Uzlīmes krāsa: Mana krāsa '+code)&&keep().textContent.includes('Saglabāt'),'thrown out');el('shopUndo').click();press('KeyE');run(1);check(el('shop').hidden&&saved().money===2800,'nothing was bought');
      press('KeyE');run(1);tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');check(!el('shopAsk').hidden,'asks again');el('shopDrop').click();run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===2800,'leaves without paying for what he only tried');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;

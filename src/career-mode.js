@@ -37,6 +37,7 @@ import {fansOf} from './drift-fans.js';
 import {roadSpecs as specs,loanVehicles} from './specs.js';
 import {resultsOrder} from './results-order.js';
 import {styles,styleOf,rimIcon,finishes,finishOf,OFFSET} from './rim-styles.js';
+import {keeper as colourKeeper,row as colourRow} from './own-colours.js';
 import {paints,paintOf,mixedId,neons,neonOf} from './paints.js';
 import {colourWheel} from './colour-wheel.js';
 import {kitsOf,kitOf} from './kits.js';
@@ -671,7 +672,7 @@ export function careerMode(host){
  const bare=()=>{if(tried){tried=false;host.tryOn({})}},untried=()=>{if(leaving)unask();plan=null;decals.forget();bare()};
  const wears=()=>{const t=own();return {krasa:t.krasa,buferi:t.buferi,diski:t.diski,dizains:t.dizains,diskukrasa:t.diskukrasa,iznesums:t.iznesums,aizmugure:t.aizmugure,neons:t.neonkrasa,uzlimes:t.uzlimes}};
  const padSign=n=>{const k=document.createElement('kbd');k.className='onpad';k.dataset.pad=n;k.textContent=host.padName(n);return k};
- const decals=stickerShop({turn:way=>host.turn(way),screenWay:(ways,x,y)=>host.screenWay(ways,x,y),end:padSign});
+ const decals=stickerShop({colours:life.colours,turn:way=>host.turn(way),screenWay:(ways,x,y)=>host.screenWay(ways,x,y),end:padSign});
  /** Puts the plan on the car, and writes under the list what it costs. */
  function wear(paid=true){
   const now=wears();
@@ -756,13 +757,16 @@ export function careerMode(host){
   if(tab==='krasa'){
    rows.push(['Krāsa tagad',paintName(t.krasa)]);
    const say=()=>{text.textContent=plan.krasa===t.krasa?'Izvēlies gatavu krāsu vai sajauc savu, un auto to uzreiz pielaiko. Pārkrāsot maksā '+euro(RESPRAY)+'.':paintName(plan.krasa)[0].toUpperCase()+paintName(plan.krasa).slice(1)+(t.rusa>=1?'. Rūsa paliek, to labo cilnē “Remonts”.':'.')};
-   picks(box,'swatches',[{id:null,label:'Rūpnīcas krāsa'},...paints.map(p=>({...p,label:p.name}))],'krasa',(b,o)=>{if(o.color)b.style.background=o.color;else b.textContent='Rūpn.'},()=>{say();wheel.set(paintOf(plan.krasa)?.color)});
+   const inHand=()=>{const p=paintOf(plan.krasa);return p?.livery?null:p?.color};
+   const swatchRow=into=>picks(into,'swatches',[{id:null,label:'Rūpnīcas krāsa'},...colourRow(life.colours.list,paints).map(p=>({id:mixedId(p.color),...p,label:p.name}))],'krasa',(b,o)=>{if(o.color)b.style.background=o.color;else b.textContent='Rūpn.'},()=>{say();wheel.set(inHand());keep.set(inHand())});
+   let swatches=swatchRow(box);
+   const keep=colourKeeper(life.colours,()=>{const next=swatchRow(document.createElement('div'));swatches.replaceWith(next);swatches=next});
    // While the finger is still on the wheel the bill waits: it would push the wheel away from under it.
-   const swatches=box.lastChild,wheel=colourWheel((color,done)=>{
-    plan.krasa=mixedId(color);for(const b of swatches.children)b.setAttribute('aria-pressed','false');
+   const wheel=colourWheel((color,done)=>{
+    plan.krasa=mixedId(color);keep.set(color);for(const b of swatches.children)b.setAttribute('aria-pressed','false');
     say();if(done||host.sprays)wear(done);
    });
-   wheel.set(paintOf(plan.krasa)?.color);swatches.before(wheel.element);
+   wheel.set(inHand());keep.set(inHand());swatches.before(wheel.element,keep.element);
    const text=note(box);say();
   }else if(tab==='buferi'){
    const list=kitsOf(kind);rows.push(['Buferi tagad',kitName(t.buferi)]);

@@ -7,6 +7,7 @@ import {costOf,land,live,mend,remapRange,restored,stage2Range,strike,systems,wor
 import {characters,characterOf,parts,tyres,remap,stage2,stock,tanks,tuned,burn,fits,wants,missing,covered,program,lighter,rides,brakeParts,INCHES,BALANCE,BARS,coilovers,dearness,priceOf} from './tuning.js';
 import {gatis,pick} from './dialogue.js';
 import {plateOf,newPlate,firstPlate,written} from './number-plate.js';
+import {OWN,cleanColours} from './own-colours.js';
 import {paintOf,mixedId,neonOf,harlequins} from './paints.js';
 import {kitOf} from './kits.js';
 import {plans,worth} from './lots.js';
@@ -282,6 +283,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   races:Math.floor(number(old.races,0,1e6,0)),
   pass:old.version<6&&!beaten&&old.races>=1?'arvids':old.version<7&&beaten===1&&old.races>=1?'velta':old.version<8&&beaten===2&&old.races>=2?'eduards':old.version<9&&beaten===3&&old.races>=2?'anda':old.version<10&&beaten===PAIR&&old.races>=2?'dubults':old.version===10&&beaten===PAIR+1&&old.races>=2?'eriks':old.version<12&&beaten===EZ+1&&old.races>=2?'ligo':old.version<13&&beaten===EZ+2&&old.races>=3?'gatis':old.version<14&&beaten===EZ+3&&old.races>=3?'klavs':ladder.some(e=>e.id===old.pass)?old.pass:null, // the boss who races him without asking for anything more
  prize:ladder.some(e=>e.id===old.prize)?old.prize:null,
+  krasas:cleanColours(old.krasas), // mixed in the paint shop and kept, for all his cars and their stickers
   kartis:dealt(old.kartis),
   kuponi:Object.fromEntries([...PRIZES,'gatis'].map(id=>[id,old.kuponi?.[id]]).filter(([,n])=>whole(n,99)&&n)), // one free part or remap each
   dubulta:whole(old.dubulta,99)?old.dubulta:0, // so many wins still pay twice
@@ -484,6 +486,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    const t=c.car(kind);if(!t)return 'none';word=cleanStickers(word);
    if(t.uzlimes===word)return 'have';const cost=stickerPrice(t.uzlimes,word);if(s.money<cost)return 'money';
    s.money-=cost;t.uzlimes=word;c.store();return 'ok';
+  },
+  /** The colours he keeps for later: {list,keep(color),drop(color)}, see own-colours.js. They cost nothing. The newest one is first. */
+  colours:{
+   get list(){return s.krasas},
+   keep(color){if(s.krasas.length<OWN){s.krasas=cleanColours([color,...s.krasas]);c.store()}},
+   drop(color){s.krasas=s.krasas.filter(x=>x!==color);c.store()}
   },
   /** Light under the car by its id, or null to switch it off. The tubes cost once, every other colour is free. */
   light(kind,id){
