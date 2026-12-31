@@ -10,7 +10,7 @@ Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Pri
 
 Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs uzreiz pēc sava kadra, serveris to pārsūta 15 reizes sekundē un pieliek, cik milisekundes tā ir veca, tāpēc tīkla raustīšanās auto neraustīs. Auto rāda ar nelielu aizturi, kas katram spēlētājam pielāgojas tīklam (100-450 ms): labā tīklā ap 120 ms, sliktā vairāk. Starp pozīcijām auto iet pa līkni, nevis taisni. Visus auto rāda tajā brīdī, kuram pieder bilde (`net.picture(now)` kadra sākumā, laiks no `requestAnimationFrame`), tāpat kā paša auto. `performance.now()` kadra vidū katrreiz ir dažas milisekundes citā vietā, un tad cits auto blakus trīc. Kam savienojums iestrēdzis, tam vecās pozīcijas nekrāj, bet izlaiž.
 
-Brīvajā braukšanā gan pilsētā, gan istabās spēlētāji var viens otru pagrūst bez bojājumiem (`streetHits` failā `src/game.js`). Abiem jābrauc brīvajā režīmā. Arī pēc ilgākas stāvēšanas auto var pagrūst. Tikko parādījušies auto, kas pārklājas, vispirms var izbraukt viens no otra. Ja pēc grūdiena ietriecies sienā, tā joprojām bojā auto.
+Brīvajā braukšanā gan pilsētā, gan istabās spēlētāju auto brauc cits citam cauri, tie nesaduras. Sadursmes starp spēlētājiem ir tikai kopīgajās sacīkstēs, kur tās paredz trase (`solid`, [sacikstes.md](sacikstes.md)).
 
 ## Spēlētāji un istabas
 
@@ -18,7 +18,7 @@ Vārds virs auto ir maza tumša plāksnīte HUD stilā ar bultiņu (`label()` fa
 
 Bultiņas un kartes punkta krāsā, bet datorā tuvāk par 30 m arī vārdos redz, ar ko spēlētājs aizņemts: “Misijā”, “Sacīkstēs”, “Bēg no policijas” vai “Skatās ainu” (`DOING` failā `src/net.js`). To rāda arī istabās. Spēlētāju var izaicināt uz dragu ([sacikstes.md](sacikstes.md)).
 
-Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Auto pagaidām brauc cits citam cauri. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
+Savai kompānijai ir istabas. Spied **L** un ieraksti vārdu. Sarakstā “Atvērtās istabas” redz nosaukumu, spēlētāju skaitu, gadalaiku un saimnieku, un ar “Iebraukt” tajā tiek uzreiz. Savai istabai var dot nosaukumu (līdz 24 zīmēm) un izvēlēties, vai tā ir sarakstā. Istabā, kuras sarakstā nav, tiek tikai ar saiti vai kodu. Sarakstu dod `/api/istabas`, tukšas istabas tur nerāda. Vienā istabā ir līdz 16 spēlētājiem. Citu auto redzami ar vārdu virs jumta un zilu punktu mazajā kartē. Gadalaiks istabā ir kopīgs, un to maina istabas saimnieks. No faila atvērta spēle strādā kā līdz šim, bez tīkla.
 
 Kas tagad spēlē, arī citās istabās vai vienatnē, redz ar **Tab**. Telefonā pieskaras skaitlim “3 spēlē” pie naudas. Sarakstā ir vārds un auto. Kas vārdu vēl raksta, sarakstā nav. Kods ir `src/live.js` un `presence` failā `server/server.mjs`.
 
