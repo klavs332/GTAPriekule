@@ -91,10 +91,10 @@ test('MOZA clutch takes over on its own and lets the engine rev with automatic s
  const {w,base}=taught();w.rest();w.poll(0);
  base.axes[6]=0;assert.ok(w.poll(16).took);near(w.drive(0,false).clutch,.5);
  base.axes[6]=base.axes[2]=1;w.poll(32);
- const c=go(fresh(),'golf',w.drive(0,false),2);
+ const c=go(fresh(),'bora',w.drive(0,false),2);
  assert.ok(Math.abs(c.speed)<.1&&c.engine.rpm>3000);
- base.axes[6]=-1;w.poll(48);go(c,'golf',w.drive(0,false),2);assert.ok(c.speed>3);
- base.axes[6]=1;w.poll(64);go(c,'golf',w.drive(c.speed,false),4);
+ base.axes[6]=-1;w.poll(48);go(c,'bora',w.drive(0,false),2);assert.ok(c.speed>3);
+ base.axes[6]=1;w.poll(64);go(c,'bora',w.drive(c.speed,false),4);
  assert.equal(c.engine.gear,0);
 });
 test('Unplugging a separate clutch while driving pauses wheel input',()=>{
@@ -161,7 +161,7 @@ test('Turning the wheel at rest turns only the front wheels, also after braking'
   const dir=c.dir;
   go(c,k,{wheel:-1},2);
   near(c.steer,-.61,.001);assert.equal(c.speed,0,k);assert.equal(c.dir,dir,k);
-  go(c,k,{wheel:-1,back:1},1.5);assert.ok(c.speed<0&&c.dir>dir,k);
+  go(c,k,{wheel:-1,back:1},.9);assert.ok(c.speed<0&&c.dir>dir,k);
  }
 });
 test('The wheel sets the angle of the front wheels directly',()=>{

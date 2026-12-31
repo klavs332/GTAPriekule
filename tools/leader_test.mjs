@@ -197,7 +197,8 @@ test('With the player at his bumper he comes to a bend on the inside, and nobody
   while(r.state==='run'&&r.time<70){put(me,his,11);on(r,me);const l=way.at(-1);if(!l||Math.hypot(his.x-l[0],his.z-l[1])>=2)way.push([his.x,his.z,his.dir])}
   const turn=k=>G.wrap(way[k+4][2]-way[k-4][2]);
   for(let i=25;i<way.length-12;i++)if(Math.abs(turn(i))>.6&&[-5,-4,-3,-2,-1,1,2,3,4,5].every(k=>Math.abs(turn(i+k))<=Math.abs(turn(i)))){const [x,z,d]=way[i-9],q=G.closest(x,z,true);open.push(q.s.r.w/2-((x-q.x)*Math.cos(d)+(z-q.z)*Math.sin(d))*Math.sign(turn(i)));i+=8}}
- const shut=open.filter(m=>m<2.9).length;assert.ok(open.length>=5&&shut/open.length>=.7,open.map(m=>m.toFixed(1))+'');
+ const shut=open.filter(m=>m<3.05).length; // half of his car and a whole one beside it, he may come in the wide Passat B6
+ assert.ok(open.length>=5&&shut/open.length>=.7,open.map(m=>m.toFixed(1))+'');
 });
 test('In front he does not brake where the street hardly bends',()=>{
  const {start}=G.arenas.lideris1,was={...start};

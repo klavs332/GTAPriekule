@@ -396,14 +396,14 @@ test('A boss with three races keeps the order, too',()=>{
   assert.match(nextStep(c,k=>k).text,/^Uzvari sprintā, dragā un driftā pēc kārtas/);assert.ok(beat(c,'arvids').beat&&c.next()===ladder[1]);
  }finally{delete boss.more}
 });
-test('The bosses have the parts of the workshops whatever the player drives, Klāvs has all of them and only the Golf of Gatis is beyond them',()=>{
+test('The bosses have the parts of the workshops whatever the player drives, Klāvs has all of them and nobody is beyond them',()=>{
  const best=kind=>{const V8=eights.includes(kind);return peak(tuned(specs[kind],{...stock(),lielsprauslas:true,stage2:stage2.high,izputejs:true,konuss:true,...(V8?{kompresors:true}:{hibrids:true})})).ps};
  const ps=id=>brings(id).ps,who=ladder.filter(e=>e.id!=='ligo').flatMap(e=>rivals(e.id)).map(r=>r.id); // the rallycross car is in no workshop, see ligo_boss_test.mjs
  for(const id of who){
   const {kind,tune}=rivals(ladder.find(e=>rivals(e.id).some(r=>r.id===id)).id).find(r=>r.id===id);
   for(const p in tune)if(p in parts)assert.ok(fits(kind,p),id+' '+p);
   for(const against of ['golf3','s4','e39'])assert.equal(Math.round(peak(rivalSpec(id,against)).ps),ps(id),id+' is the same against '+against);
-  assert.ok(id==='gatis'?ps(id)>best(kind)*1.1:id==='klavs'?ps(id)===Math.round(best(kind)):ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
+  assert.ok(id==='klavs'?ps(id)===Math.round(best(kind)):ps(id)<best(kind),id+' '+ps(id)+' of '+best(kind).toFixed(0));
  }
  assert.ok(ps('arvids')<ps('velta')&&ps('velta')<ps('eduards')&&ps('eduards')<ps('tomass')&&ps('anda')<ps('tomass')&&ps('tomass')<ps('eriks')&&ps('eriks')<ps('gatis')&&ps('gatis')<ps('klavs')&&ps('klavs')<ps('barons')&&ps('barons')*1.4<ps('ralfs')&&ps('ralfs')<ps('skaidrite')&&ps('skaidrite')<ps('komandieris'),who.map(ps).join());
  // Eduards has more horsepower than Anda, but his estate is full of potatoes: she has more of them for every tonne. Velta's Civic is light, so she is not in this row: how well she drives makes up for it, see balance.js.
@@ -495,10 +495,10 @@ test('The van was only borrowed: it is gone from every save, and what was put in
 test('There are four garages, every car that can be driven stands in one, and it keeps everything about itself',()=>{
  let text=null;const c=career({saved:'{"version":3,"owned":["bmw","golf","bora"],"cars":{"golf":{"krasa":"laims","turbo":true,"fuel":12}}}',save:t=>text=t});
  const where=x=>x.state.boxes.map(b=>b&&b.kind);
- assert.deepEqual(where(c),['golf3','bora','golf','bmw']);assert.ok(c.full&&!c.waiting.length&&c.cars.length===4);
+ assert.deepEqual(where(c),['golf3','bora','bmw','golf']);assert.ok(c.full&&!c.waiting.length&&c.cars.length===4);
  assert.ok(c.sell('bora')>0&&c.state.boxes[1]===null&&!c.full&&!c.has('bora')&&!c.has(undefined),'an empty garage is no car');
  assert.ok(c.park('golf',1,true)&&!c.park('bmw',1)&&!c.park('cls500',2)&&!c.park('bmw',4));
- assert.deepEqual(where(c),['golf3','golf',null,'bmw'],'one car, one garage');assert.equal(c.state.boxes[1].nose,true);
+ assert.deepEqual(where(c),['golf3','golf','bmw',null],'one car, one garage');assert.equal(c.state.boxes[1].nose,true);
  const again=career({saved:text});assert.deepEqual(again.state.boxes,c.state.boxes);assert.ok(!again.owns('bora'),'sold is sold');
  assert.ok(again.car('golf').turbo&&again.car('golf').krasa==='laims'&&again.car('golf').fuel===12);
  // Six garages before: the car he sits in stays, then those that had a garage, then the best. The others wait and lose nothing.
@@ -612,7 +612,7 @@ test('The straight pipe goes on every car, costs once, adds eight horsepower whi
 test('Each car is offered only what goes on it',()=>{
  const every=['balanss','kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
- for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');for(const id of ['golf','bora'])assert.equal(offers(id),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
+ for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');assert.equal(offers('golf'),'blokets,hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');assert.equal(offers('bora'),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
  for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
@@ -656,7 +656,7 @@ test('The Passat B6 comes from the first lot: a cheap 140 PS diesel estate with 
  const lot=lots[0],x=lot.cars.find(x=>x.kind==='b6'),plain=specs.b6,p=peak(plain);assert.ok(!x.tuned&&x.price===1700&&lotWith('b6')===lot&&keeper('b6').id==='arvids');
  const c=career({random:()=>.5});assert.equal(c.buyCar(lot,x),'closed');prove(c);beat(c,'arvids');c.state.money=x.price;
  assert.equal(c.buyCar(lot,x),'ok');assert.ok(c.state.money===0&&c.has('b6')&&peak(c.spec('b6')).kw===p.kw&&!piped(c.car('b6')));
- assert.ok(Math.abs(p.ps-140)<1&&p.nm===320&&plain.drive==='front'&&!plain.coupling&&plain.gearbox.ratios.length===6);assert.equal(c.price('b6'),c.price('golf'),'diesel');
+ assert.ok(Math.abs(p.ps-140)<1&&p.nm===320&&plain.drive==='front'&&!plain.coupling&&plain.gearbox.ratios.length===6);assert.equal(c.price('b6'),c.price('bora'),'diesel');
  const car={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,top=0,hundred;for(;n<9000;n++){move(car,.01,keys,0,0,plain);top=Math.max(top,car.speed*3.6);if(!hundred&&car.speed*3.6>=100)hundred=n/100}
  t.diagnostic('0-100 '+hundred+' s, top '+top.toFixed(0)+' km/h');assert.ok(hundred>9.6&&hundred<10.6&&top>201&&top<211);
  c.state.money=1e5;for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('b6',id),'ok',id);
@@ -708,7 +708,7 @@ test('A4 Avant comes with quattro on the second lot and keeps it through Stage 2
  for(const parts of [stock(),big])for(const kmh of [40,50,60,70,80]){const mine=out(tuned(specs.a4,parts),kmh),its=out(tuned(specs.s4,parts),kmh);assert.ok(mine<its+6,kmh+' km/h on clay: '+mine.toFixed(0)+' degrees out, the S4 '+its.toFixed(0))}
  assert.equal(plain.gearbox.ratios.length,6);assert.equal(tanks.a4,66);
  assert.deepEqual([plain.engine.layout,plain.engine.cylinders,plain.engine.displacement,plain.engine.fuel],['V6',6,2.496,'diesel']);
- assert.equal(c.price('a4'),c.price('golf'));assert.equal(c.buy('a4','pilnpiedzina'),'none');
+ assert.equal(c.price('a4'),c.price('bora'));assert.equal(c.buy('a4','pilnpiedzina'),'none');
  for(const id of ['turbo','sprauslas','hibrids','lielsprauslas','izputejs'])assert.equal(c.buy('a4',id),'ok',id);
  assert.equal(c.stage2('a4').result,'ok');assert.ok(peak(c.spec('a4')).ps>p.ps*1.45&&c.spec('a4').coupling===plain.coupling);
 });
@@ -825,11 +825,15 @@ test('A quattro caught by steering against the slide does not swing far over to 
 });
 test('Quattro always drives both axles, 40 to 60; the Haldex only when needed, until it is locked at 50 to 50',t=>{
  let text=null;const c=rich({save:s=>text=s}),{price}=parts.blokets;
- assert.equal(c.buy('golf','blokets'),'none','nothing to lock yet');assert.equal(c.buy('s4','blokets'),'none');
- assert.equal(c.buy('golf','pilnpiedzina'),'ok');const on=c.spec('golf'),money=c.state.money;
+ assert.equal(c.buy('bora','blokets'),'none','nothing to lock yet');assert.equal(c.buy('s4','blokets'),'none');
+ assert.equal(c.buy('golf','pilnpiedzina'),'none','the R32 has it from the factory');const on=c.spec('golf'),money=c.state.money;
  assert.equal(c.buy('golf','blokets'),'ok');assert.equal(c.buy('golf','blokets'),'have');assert.equal(c.state.money,money-price);
  const locked=c.spec('golf');assert.ok(locked!==on&&peak(locked).ps===peak(on).ps&&career({saved:text}).car('golf').blokets);
- assert.ok(!career({saved:'{"cars":{"golf":{"blokets":true}}}'}).car('golf').blokets,'not without the four-wheel drive');
+ assert.ok(!career({saved:'{"cars":{"bora":{"blokets":true}}}'}).car('bora').blokets,'not without the four-wheel drive');
+ // Who had bought the 4Motion for the diesel gets his money back, once, and keeps the lock.
+ {let kept='';const was=career({saved:'{"version":16,"money":100,"cars":{"golf":{"pilnpiedzina":true,"blokets":true}}}',save:s=>kept=s});was.store();
+  assert.ok(was.state.money===100+parts.pilnpiedzina.price&&was.car('golf').blokets&&!was.car('golf').pilnpiedzina&&was.spec('golf').mass.kg===specs.golf.mass.kg);
+  const again=career({saved:kept});assert.ok(again.state.money===was.state.money&&again.car('golf').blokets)}
  for(const [name,spec,low,high] of [['s4',specs.s4,.37,.43],['tt',specs.tt,.37,.43],['locked',locked,.47,.53],['Haldex',on,.6,1]]){
   const car={speed:0,slip:0,steer:0,turn:0,dir:0};while(car.speed*3.6<60)move(car,.01,keys,0,0,spec);
   for(let i=0;i<150;i++)move(car,.01,{...keys,forward:.4},0,0,spec);const {nmF,nmR}=car.phys,share=nmF/(nmF+nmR);
@@ -842,27 +846,27 @@ test('Quattro always drives both axles, 40 to 60; the Haldex only when needed, u
   t.diagnostic(id+' '+kmh+' km/h: front after '+front/100+' s, rear after '+rear/100+' s');assert.ok(front&&rear>front+10,id+' '+kmh);
  }
 });
-for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds grip but no power, and survives a restart',t=>{
+for(const own of ['golf','bora'])test('4Motion on the '+own+': grip but no power, and what is bought costs once and survives a restart',t=>{
  const factory=specs[own];
- let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;
+ if(own==='bora'){let text=null;const c=career({save:s=>text=s}),{price}=parts.pilnpiedzina;c.state.money=price-1;
  assert.equal(c.buy(own,'pilnpiedzina'),'money');c.state.money=price;
  for(const id of ['bmw','t5','xc60','cls500'])assert.equal(c.buy(id,'pilnpiedzina'),'none');
  assert.equal(c.buy(own,'pilnpiedzina'),'ok');assert.equal(c.buy(own,'pilnpiedzina'),'have');assert.equal(c.state.money,0);
  const four=c.spec(own);assert.ok(four.coupling&&four.mass.kg===factory.mass.kg+110&&Math.abs(peak(four).ps-peak(factory).ps)<1e-9);
  assert.ok(career({saved:text}).car(own).pilnpiedzina&&!career({saved:'{"cars":{"'+own+'":{"turbo":true},"bmw":{"pilnpiedzina":true}}}'}).car(own).pilnpiedzina);
- assert.ok(!career({saved:'{"cars":{"bmw":{"pilnpiedzina":true}}}'}).car('bmw').pilnpiedzina&&!tuned(factory,stock()).coupling);
+ assert.ok(!career({saved:'{"cars":{"bmw":{"pilnpiedzina":true}}}'}).car('bmw').pilnpiedzina&&!tuned(factory,stock()).coupling)}else assert.ok(factory.coupling&&factory.drive==='front');
  // Seconds from standstill to this speed, and how much the front wheels spin on the way.
  const go=(spec,kmh,type,snow)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let n=0,spin=0;while(c.speed*3.6<kmh&&n<6000){move(c,.01,keys,type,0,spec,snow);spin=Math.max(spin,c.spin);n++}return [n/100,spin,c]};
- const all={turbo:true,sprauslas:true,ecu:15},front=tuned(factory,all),both=tuned(factory,{...all,pilnpiedzina:true});
+ const all={turbo:true,sprauslas:true,ecu:15},front={...tuned(factory,all),coupling:undefined},both=tuned(factory,{...all,pilnpiedzina:true});
  for(const [name,type,snow,share] of [['dry',0,false,.97],['gravel',1,false,.9],['snow',0,true,.8]]){
   const [a,sa]=go(front,50,type,snow),[b,sb]=go(both,50,type,snow);t.diagnostic(name+' 0-50: '+a+' s, 4Motion '+b+' s, spin '+sa.toFixed(1)+' and '+sb.toFixed(1)+' m/s');
   assert.ok(b<a*share,name+' '+a+' '+b);
  }
  // On the throttle through a bend it pulls round and does not throw the tail out.
  // The more power, the more the tail comes out: hardly on dry asphalt with the factory engine, a little with a strong
- // one, clearly on gravel. It holds there, straightens when the steering is let go, and a tap does not start it.
+ // one, clearly on gravel. The R32 is a strong one from the factory. It holds there, straightens when the steering is let go, and a tap does not start it.
  const factoryFour=tuned(factory,{...stock(),pilnpiedzina:true}),strong=tuned(factory,{...stock(),hibrids:true,lielsprauslas:true,stage2:40,pilnpiedzina:true});
- for(const [spec,type,low,high] of [[factoryFour,0,0,9],[both,0,2,12],[strong,0,7,16],[factoryFour,1,14,50],[strong,1,18,91]])for(const kmh of [40,58,80]){
+ for(const [spec,type,low,high] of (own==='golf'?[[factoryFour,0,2,16],[both,0,2,16],[strong,0,7,16],[factoryFour,1,14,80],[strong,1,18,91]]:[[factoryFour,0,0,9],[both,0,2,12],[strong,0,7,16],[factoryFour,1,14,50],[strong,1,18,91]]))for(const kmh of [40,58,80]){
   const c=go(spec,kmh,type,false)[2],what=peak(spec).ps.toFixed(0)+' PS, ground '+type+', '+kmh+' km/h: ';let most=0;
   for(let i=0;i<500;i++){move(c,.01,{...keys,right:true},type,0,spec);most=Math.max(most,Math.abs(c.slip)*57.3)}
   t.diagnostic(what+'slides '+most.toFixed(0));assert.ok(most>low&&most<high,what+'slides '+most.toFixed(0));for(let i=0;i<300;i++)move(c,.01,keys,type,0,spec);assert.ok(Math.abs(c.slip)<.03,what+'still sideways');
@@ -896,8 +900,8 @@ for(const own of ['golf','bora'])test('4Motion on the '+own+' costs once, adds g
 });
 test('Every upgrade is felt in power, torque and acceleration',()=>{
  for(const id in specs){
-  // Up to 100 km/h the tyres of the 335d, the M4 and the G63 are the limit, not their engines, so they are timed further.
-  const to=id==='e90'||id==='m4'||id==='m5e60'||id==='g63'||id==='c5'||id==='gc8'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
+  // Up to 100 km/h the tyres of the Golf R32, the 335d, the M4 and the G63 are the limit, not their engines, so they are timed further.
+  const to=id==='golf'||id==='e90'||id==='m4'||id==='m5e60'||id==='g63'||id==='c5'||id==='gc8'?160:100,spec=specs[id],base=peak(spec),slow=sprint(spec,to);
   for(const [t,want] of [[{...stock(),turbo:true},.07],[{...stock(),sprauslas:true},.05],[{...stock(),ecu:8},.08],[{turbo:true,sprauslas:true,ecu:15},.27]]){
    const p=peak(tuned(spec,t)),expected=id==='civic'&&t.turbo?want+.78:want;
    assert.ok(Math.abs(gain(t,spec)-expected)<1e-9&&Math.abs(p.kw/base.kw-1-expected)<.001&&Math.abs(p.nm/base.nm-1-expected)<.002,id+JSON.stringify(t));
@@ -1052,7 +1056,7 @@ test('Gatis gives a whole engine 8 to 14 per cent, replaces the old map and is s
  }
  assert.deepEqual([...seen].sort((a,b)=>a-b),Array.from({length:7},(_,i)=>i+8));
  assert.ok(busy/total>.1&&busy/total<.3,'busy '+busy/total);
- const mean=shape=>{const c=rich();let sum=0,n=0;for(let i=0;i<4000;i++){c.state.money=1000;c.state.busy=0;c.car('golf').shape=shape;const r=c.remap('golf');if(r.n){sum+=r.n;n++}}return sum/n};
+ const mean=shape=>{const c=rich();let sum=0,n=0;for(let i=0;i<4000;i++){c.state.money=2000;c.state.busy=0;c.car('golf').shape=shape;const r=c.remap('golf');if(r.n){sum+=r.n;n++}}return sum/n};
  assert.ok(mean(100)>mean(0)+.4,'a car in good shape does better');
  assert.deepEqual([1,7,8,10,11,12,13,14].map(n=>gatis.remap(n).slice(0,12)),['Šodien kaut ','Šodien kaut ','Nu tagad jau','Nu tagad jau','Šodien man l','Šodien man l','Bļāviens, ši','Bļāviens, ši']);
 });
@@ -1064,11 +1068,11 @@ test('Fuel is burnt by driving, faster with a keen remap, and can always be had'
   // The police Superb pays for its 400 PS: about eight. The 335d gets 377 PS out of 61 litres: about ten. The M4 has 431 PS and 60 litres: about seven. So does the V10 of the M5 on its 70.
   // The Civic's turbo kit almost doubles output on a 45 litre tank, enough for nine minutes.
   // The G63 empties its 100 litres with 800 PS in six.
-  assert.ok(keen>plain*(id==='gc8'?1.14:1.2)&&tanks[id]/plain>(id==='gc8'?7.8:id==='c5'?6:id==='superb'?6.4:id==='m4'?5.3:id==='m5e60'?6.8:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='gc8'?6.1:id==='c5'?4.7:id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='m5e60'?5.3:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
+  assert.ok(keen>plain*(id==='gc8'||id==='golf'?1.14:1.2)&&tanks[id]/plain>(id==='gc8'?7.8:id==='c5'?6:id==='superb'?6.4:id==='m4'?5.3:id==='m5e60'?6.8:id==='g63'?5:id==='e90'?7.7:id==='s4'||id==='e39'?9.6:10.2)&&tanks[id]/keen>(id==='gc8'?6.1:id==='c5'?4.7:id==='civic'?7:id==='superb'?5.1:id==='m4'?4.2:id==='m5e60'?5.3:id==='g63'?4:id==='e90'?5.6:7.7),id+' '+plain.toFixed(1)+' '+keen.toFixed(1)+' l/min flat out');
  }
  const c=career(),t=c.car('golf');t.fuel=0;c.state.money=0;
  const weak={speed:0,slip:0,steer:0,turn:0,dir:0};for(let i=0;i<3000;i++)move(weak,.01,keys,0,0,c.spec('golf'));
- assert.ok(weak.speed>5&&sprint(c.spec('golf'))>25,'crawls on an empty tank');
+ assert.ok(weak.speed>5&&sprint(c.spec('golf'))>sprint(specs.golf)*3,'crawls on an empty tank');
  assert.equal(c.refuel('golf').result,'credit');assert.equal(t.fuel,10);assert.equal(c.refuel('golf').result,'money');
  c.state.money=20;const offer=c.fuelOffer('golf');assert.equal(t.fuel,10);assert.equal(c.state.money,20);
  const r=c.refuel('golf');assert.deepEqual(r,offer);assert.ok(r.cost<=20&&c.state.money===0&&t.fuel>21);
@@ -1264,7 +1268,7 @@ test('Every car that takes a turbo is heard with it, and its power stays what th
   }
   if(spec.turbina){born.push(id);assert.equal(most(spec,{ecu:15}),0)}
  }
- assert.deepEqual(born.sort(),['audi80','c5','e36','twingo','zigulis']);
+ assert.deepEqual(born.sort(),['audi80','c5','e36','golf','twingo','zigulis']);
 });
 test('A body kit is bought once for a car, and only one that is made for it',()=>{
  let text='';const c=career({saved:'{"money":4000}',save:t=>text=t}),before=c.resale('bmw');
