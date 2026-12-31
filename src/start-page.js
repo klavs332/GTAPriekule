@@ -7,7 +7,7 @@ import {askedLog,logs} from './perf-link.js';
 import {LEVEL,saves,SLOTS} from './saves.js';
 import {account} from './account.js';
 import {seasonOf,seasonLink,rememberRain} from './season-link.js';
-import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
+import {touch,graphicsChoice,phoneChoice,lastGraphics,graphicsKinds,graphicsNames,graphicsSays,cardHelp,simplerOffer} from './graphics-choice.js';
 import {graphicsParts,partSteps,partChoice,setPart} from './graphics-parts.js';
 import {levels} from './difficulty.js';
 import {handOf,handChoice,ways} from './touch-steer.js';
@@ -123,8 +123,9 @@ export function startPage(facts){
  const weather=[['vasara','Vasara'],['lietus','Lietus'],['decembris','Decembris'],['ziema','Ziema']];
  let bare=false; // the browser draws without the graphics card, as the game has found out
  const cardPanel=()=>{const {title,text,address}=cardHelp();return `<div id="startNoCard" class="box" role="status"><h2>${title}</h2><p>${text}</p><div class="row"><code>${address}</code>${button('Kopēt adresi','data-do="address"','edge')}</div></div>`};
+ const simplerPanel=()=>`<div id="startSimple" class="box" role="status"><h2>Telefons netiek līdzi</h2><p>Grafika “Vienkārša” ies gludāk: bez krūmiem un pagalmiem, tuvāka migla.</p><div class="two">${button('Ieslēgt “Vienkāršo”','data-do="simpler"','gold')}${button('Palikt pie “Ātrās”','data-do="stay"')}</div></div>`;
  function home(){
-  const s=slot(),now=season();
+  const s=slot(),now=season(),heavy=touch&&simplerOffer.open; // a small phone has room for only one box
   return `<div id="startPlay">
    <header>
     <form id="startForm"><label><input id="startName" aria-label="Tavs vārds" maxlength="16" autocomplete="nickname" enterkeyhint="go" value="${esc(draft)}" placeholder="Tavs vārds">${icon('edit')}</label>
@@ -137,9 +138,10 @@ export function startPage(facts){
    </header>
    <div class="startPrep"><div id="startHow" role="status"><span></span><span></span></div><div id="startBar"><i></i></div></div>
    ${bare?cardPanel():''}
+   ${heavy?simplerPanel():''}
    ${xbox?xboxPanel():''}
    ${newHands?`<div class="box steering">${steering()}</div>`:''}
-   ${online&&!newHands?whoBox('startWhoDrives',`<button type="button" data-tab="kopa">${icon('people')}Spēlēt kopā</button>`):''}
+   ${online&&!newHands&&!heavy?whoBox('startWhoDrives',`<button type="button" data-tab="kopa">${icon('people')}Spēlēt kopā</button>`):''}
    <div class="driveInfo">
     <button id="startSlot" data-tab="${konts.conflict?'konts':'saves'}"><span><i>${store.active}. spēle</i>${esc(s.title)} <b>›</b></span><small>${konts.conflict?'Izvēlies progresu':esc(s.text)}</small></button>
     <div class="weather" role="group" aria-label="Laiks">${weather.map(([v,title])=>`<button data-set="laiks" data-value="${v}" aria-pressed="${v===now}">${icon(v)}${title}</button>`).join('')}</div>
@@ -246,6 +248,7 @@ export function startPage(facts){
   leave:()=>job(async()=>{if(await konts.leave(sure))return;sure=true;note='Pēdējais progress kontā nav nonācis.'}),
   mine:()=>job(async()=>{if(!await konts.choose(true))note='Neizdevās. Pamēģini vēlreiz.'}),other:()=>job(async()=>{if(!await konts.choose(false))note='Neizdevās. Pamēģini vēlreiz.'}),
   room(){lobby=true;go()},
+  simpler(){set.grafika('vienkarsa')},stay(){simplerOffer.refuse();draw()},
   async address(){
    const b=root.querySelector('[data-do=address]');
    try{await navigator.clipboard.writeText(cardHelp().address);b.textContent='Nokopēts'}

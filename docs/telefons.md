@@ -12,6 +12,7 @@ Safari aizver lapu, kas aizņem par daudz: skaita JS, audeklus (canvas), attēlu
 - Ielādē telefonā būvē tikai pirmo ievada ainu. Otro (`getza-logs`) būvē aiz melna attēla, kad pirmā beigusies (`ONE_BY_ONE` failā `src/story-mode.js`).
 - `roadHeight()` augstumus glabā vienā kopīgā sarakstā.
 - Pilsētas krāsas telefonā ir uz pusi mazākas (`slimTown()` failā `src/memory.js`), un masīvu, ko videokarte jau saņēmusi, JS pusē izmet. Katras virsotnes atribūtam jāsākas pie 4 baitu robežas, citādi iPhone to pārkopē.
+- Tālās mājas izmest agrāk (`pages.begin()` jau `warm()` sākumā) ielādē nelīdz: izmet 1952 no 2113 formām un 132 MB, bet lielākais patēriņš paliek ap 1,04 līdz 1,2 GB, jo tas ir pirms tam, kad `slimTown()` un `pages.save()` pārraksta visas formas. Turklāt `drawParts()` un `prime()` vēl zīmē arī tās, kas būtu prom.
 - Ielādes laikā atmiņas vajag vairāk nekā braucot, jo pagaidu masīvi krājas ātrāk, nekā pārlūks tos izmet (“Ātrā” laboratorijā: ap 700 MB braucot, līdz 1,3 GB būvējot). Tāpēc daudzām vienādām kopām pagaidu vietu ņem vienreiz: visas 709 ēku kopas (`meshCell()` failā `src/buildings.js`) būvē vienos un tajos pašos masīvos. Agrāk katrai bija savi, un no 690 MB, ko masīviem iedalīja visa ielāde, ap 240 MB bija tie.
 - Koku vietu skaitu katrai kopai izrēķina `crowds()` (`src/crowds.js`) no īstā blīvuma, nevis no visas kartes koku skaita.
 

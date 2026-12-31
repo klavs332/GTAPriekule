@@ -16,6 +16,13 @@ export const graphicsChoice=kept('priekule-grafika-datoram');
 export const phoneChoice=kept('priekule-grafika-telefonam');
 /** The level of the last game, for the pictures that are fetched before the next one runs. */
 export const lastGraphics=kept('priekule-grafika-pedeja');
+/** Even “Ātra” was too slow for this phone, so the start page offers “Vienkārša” with one tap. Nobody gets it unasked. After a no it is quiet for three weeks. */
+const offered=kept('priekule-grafika-piedava'),QUIET=21*864e5;
+export const simplerOffer={
+ get open(){const at=Number(offered.value);return at>0&&lastGraphics.value==='atra'&&(!phoneChoice.value||phoneChoice.value==='atra')},
+ make(now=Date.now()){if(now+Number(offered.value)>QUIET)offered.value=String(now)},
+ refuse(now=Date.now()){offered.value=String(-now)}
+};
 export const graphicsNames={vienkarsa:'Vienkārša',atra:'Ātra',viegla:'Viegla',videja:'Vidēja',hd:'HD',pilna:'Parasta',ultra:'Ultra',ultraplus:'Ultra+'};
 /** The middle level is too much for the memory that Safari gives a page, so an iPhone is not offered it. `drawn` is what it has now. */
 export const graphicsKinds=(drawn='',phone=touch,android=/Android/.test(globalThis.navigator?.userAgent))=>phone?

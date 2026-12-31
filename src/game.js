@@ -24,7 +24,7 @@ import {garage,bmwPaints} from './cars.js';
 import {winter,december,rainy,changeable,rememberRain,seasonLink} from './season.js';
 import {ownParts,touch,apple,level,basic,poor,ultra,hd,drawn,graphicsChoice,phoneChoice,below,slept,stepDown,phoneFallback,takeFall,cardless,tellCardless,onceADay,loadingAt,underway,diedWhere,diedAt,sceneWatch,cardName} from './device.js';
 import {xbox,guestName} from './xbox.js';
-import {graphicsKinds,graphicsNames,graphicsSays,cardHelp} from './graphics-choice.js';
+import {graphicsKinds,graphicsNames,graphicsSays,cardHelp,simplerOffer} from './graphics-choice.js';
 import {graphicsParts,partSteps,partChoice,setPart} from './graphics-parts.js';
 import {frameMeter,framePanel} from './fps.js';
 import {hiddenTime,loadSays} from './load-time.js';
@@ -130,7 +130,7 @@ function notify(s,duration=2100,destination){
 let warned=false; // it may first be uneven and later slow as well
 function tooHeavy(){
  if(warned)return;warned=true;
- if(poor)return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000);
+ if(poor){simplerOffer.make();return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000)}
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  if(Object.keys(ownParts).length)return tell(`Tavi grafikas iestatījumi ${what} ir par smagu. Iestatījumos pie “Grafika” samazini kādu vai spied “Viss kā līmenī”`,7000);
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
