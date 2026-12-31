@@ -34,7 +34,7 @@ function loudness(d){
 }
 function play(spec,want,loud,calm,turbo){
  const core=engineCore(SR,{...spec,sound:{...spec.sound,turbo:{...spec.sound.turbo,level:spec.sound.turbo.level*loud,boosted:loud,calm}}}),out=new Float32Array(SR/2);
- core.turbo=turbo;Object.assign(core.want,{fuel:1,...want});core.reset();core.render(out,0,out.length);core.render(out,0,out.length);return loudness(out);
+ core.turbo=turbo;core.quiet=core.hushed=1;Object.assign(core.want,{fuel:1,...want});core.reset();core.render(out,0,out.length);core.render(out,0,out.length);return loudness(out);
 }
 /** One car in one tune through the real Sound.tune: what is measured without and with the balance, and what was promised. */
 function hear(kind,parts){

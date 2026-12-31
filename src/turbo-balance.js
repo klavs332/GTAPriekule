@@ -3,6 +3,7 @@ import {voiced} from './engine-sound.js';
 // How far the turbo whistle may stand out of the engine. Both are measured as the ear weighs them, dB(A), over a full pull.
 // Whatever is louder than the engine keeps SHARE of its lead, so a wilder car still whistles louder than a milder one,
 // but never more than MOST. A whistle under the engine stays as it is, and so does the blow-off valve.
+// All of this is before `quiet` in engine-core.js, which then turns the turbo of every car down alike.
 // The limits asked for are 9 dB and 12 dB with the open filter; the estimate below may be a little short, so it aims lower.
 export const SHARE=.75,MOST=8.5,MOST_CONE=11.5;
 /** The whistle over the engine at a full pull, dB: [stock pipe, straight pipe, open filter, both], for a whistle at its own
