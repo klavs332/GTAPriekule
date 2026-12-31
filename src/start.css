@@ -118,8 +118,8 @@
 .startPrep{width:min(360px,65vw);font:700 16px Barlow;background:#100c09d9;padding:5px 10px}
 .startPrep.ready{display:none}
 #startPlay #startXbox{max-width:560px}
-#front #startNoCard{display:grid;gap:8px;max-width:520px;border-color:var(--gold)}
-#front #startNoCard h2{font-size:20px;color:var(--gold)}
+#front :is(#startNoCard,#startSimple){display:grid;gap:8px;max-width:520px;border-color:var(--gold)}
+#front :is(#startNoCard,#startSimple) h2{font-size:20px;color:var(--gold)}
 #startNoCard code{font:15px Consolas,monospace;color:#fff;user-select:all}
 #startPlay .steering{max-width:490px}
 #startPlay .driveInfo{margin-top:auto;align-items:flex-end}
