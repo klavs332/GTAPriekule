@@ -69,10 +69,12 @@ export const cleanName=s=>plain(s,16)||'Viesis';
 export const cleanTitle=s=>plain(s,24);
 /** Colour id, tenths of rust and, when there is light under the car, its id. The page knows the colours; an unknown one is the factory colour there. */
 const cleanId=id=>typeof id==='string'&&/^[a-z]{1,12}$/.test(id)?id:null;
-/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit, last the number plate. What is as from the factory or unknown is left out. */
+/** After it the height of the air suspension, -10 to 10, the inches the wheels are bigger, -2 to 2 and the id of the body kit, then the number plate and last the stickers. What is as from the factory or unknown is left out. */
 const level=(n,most)=>Number.isInteger(n)&&Math.abs(n)<=most?n||0:0;
-const cleanTail=(neon,height,rims,kit,style,color,offset,rear,plate)=>plate?[neon,height,rims,kit,style,color,offset,rear===offset?null:rear,plate]:rear!==null&&rear!==offset?[neon,height,rims,kit,style,color,offset,rear]:offset?[neon,height,rims,kit,style,color,offset]:color?[neon,height,rims,kit,style,color]:style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
-export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]),cleanId(l[7]),level(l[8],4),Number.isInteger(l[9])&&Math.abs(l[9])<=4?l[9]:null,typeof l[10]==='string'&&/^(?=.{2,10}$)[A-Z0-9]+(?:[ -][A-Z0-9]+)*$/.test(l[10])?l[10]:null)]:[null,0];
+const cleanTail=(neon,height,rims,kit,style,color,offset,rear,plate,stickers)=>stickers?[neon,height,rims,kit,style,color,offset,rear===offset?null:rear,plate,stickers]:plate?[neon,height,rims,kit,style,color,offset,rear===offset?null:rear,plate]:rear!==null&&rear!==offset?[neon,height,rims,kit,style,color,offset,rear]:offset?[neon,height,rims,kit,style,color,offset]:color?[neon,height,rims,kit,style,color]:style?[neon,height,rims,kit,style]:kit?[neon,height,rims,kit]:rims?[neon,height,rims]:height?[neon,height]:neon?[neon]:[];
+/** Up to twelve stickers of the paint shop in one word, see src/stickers.js. */
+const cleanStickers=w=>typeof w==='string'&&/^(?:[a-z]{2}[blrtfeBLRTFE][0-9a-z]{10}[0-9a-f]{12}){1,12}$/.test(w)?w:null;
+export const cleanLook=l=>Array.isArray(l)?[cleanId(l[0]),Number.isInteger(l[1])&&l[1]>=0&&l[1]<=10?l[1]:0,...cleanTail(cleanId(l[2]),level(l[3],10),level(l[4],2),cleanId(l[5]),cleanId(l[6]),cleanId(l[7]),level(l[8],4),Number.isInteger(l[9])&&Math.abs(l[9])<=4?l[9]:null,typeof l[10]==='string'&&/^(?=.{2,10}$)[A-Z0-9]+(?:[ -][A-Z0-9]+)*$/.test(l[10])?l[10]:null,cleanStickers(l[11]))]:[null,0];
 /** What a player has written: one line, no invisible characters except those that hold an emoji together, no towers of accents. '' if nothing is left. */
 export const cleanText=s=>(typeof s==='string'?s:'').normalize('NFC').replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').replace(/[^\P{C}\u200d]/gu,'').replace(/(\p{M}{2})\p{M}+/gu,'$1').replace(/\s+/g,' ').trim().slice(0,CHAT.length).replace(/[\ud800-\udbff]$/,'').trim();
 export const cleanRoom=s=>typeof s==='string'&&/^[A-Z0-9]{3,8}$/.test(s)?s:null;
@@ -754,7 +756,7 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
       const open=[...rooms.values()].filter(r=>r.open&&r.players.size).sort((a,b)=>b.players.size-a.players.size).slice(0,LIMIT.listed);
       res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');
       // What drives in the town now, [car, its look, 1 in winter] and nobody's name or number plate: the start page gets these cars ready, see around() in src/world.js.
-      const cars=new Map();for(const r of rooms.values())if(r.town)for(const p of r.players.values()){const row=[p.kind,cleanLook(p.look.slice(0,10)),+r.snow];cars.set(JSON.stringify(row),row)}
+      const cars=new Map();for(const r of rooms.values())if(r.town)for(const p of r.players.values()){const row=[p.kind,cleanLook(p.look.map((v,i)=>i===10?null:v)),+r.snow];cars.set(JSON.stringify(row),row)}
       res.end(JSON.stringify({cars:[...cars.values()].slice(0,LIMIT.listed),rooms:open.map(r=>({code:r.code,title:r.title,snow:r.snow,players:r.players.size,most:LIMIT.room,host:r.players.get(hostOf(r)).name}))}));return;
     }
     if(url==='/api/muzika'){

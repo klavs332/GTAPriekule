@@ -25,6 +25,7 @@ function materials(color,street,lights){
  };
  m.paint.defines.GOLF_METALLIC=1;m.paint.userData.body='paint';
  finish(m.paint,'paint',street);finish(m.gloss,'paint',street);finish(m.mirror,'mirror',street);finish(m.chrome,'alloy',street);finish(m.black,'hardware');finish(m.mesh,'matte');
+ m.carbon.userData.sticky=true; // stickers go on it as on paint
  finish(m.trim,'matte');finish(m.seat,'matte');finish(m.rim,'alloy');finish(m.lip,'alloy');finish(m.pipe,'alloy');finish(m.caliper,'gloss');
  // cast-wheels.js draws every rim as silver under lacquer. This one is black, with only its lip polished.
  m.rim.name='G63 rim';m.rim.userData.cast={key:'g63-rim',code:'outgoingLight*=.12;',spun:'outgoingLight*=.13;'};

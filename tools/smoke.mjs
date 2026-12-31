@@ -490,7 +490,7 @@ function test(){
    if(mode==='krasotava'){
      // The rusty Golf 3 at the paint shop.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=name=>[...el('offers').children].find(b=>b.textContent.startsWith(name));
-     run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Pulveris')&&el('shopTabs').children.length===5&&el('shopBuy').hidden,'the paint shop opens');
+     run(2);press('KeyE');check(!el('shop').hidden&&el('shopName').textContent.includes('Pulveris')&&el('shopTabs').children.length===6&&el('shopBuy').hidden,'the paint shop opens');
      const card=name=>el('offers').querySelector('[aria-label="'+name+'"]'),tab=name=>[...el('shopTabs').children].find(b=>b.textContent===name).click(),pay=()=>{el('shopPay').click();run(2)};
      check(card('Rūpnīcas krāsa').getAttribute('aria-pressed')==='true','no colour chosen yet');
      tab('Remonts');check(el('shopFacts').textContent.includes('25 %'),'the rust is told');offer('Salabot virsbūvi').click();run(2);check(saved().money===4850&&saved().cars.golf3t.rusa<.1&&!el('shop').hidden&&el('overlay').classList.contains('stage'),'rust repaired beside the car '+saved().money);
@@ -509,7 +509,14 @@ function test(){
      check(saved().cars.golf3t.diskukrasa==='bronza'&&saved().cars.golf3t.iznesums===-2&&saved().cars.golf3t.aizmugure===3,'finish and offset saved');
      check(saved().money===3100&&saved().cars.golf3t.dizains==='siets'&&saved().cars.golf3t.diski===2&&!el('shop').hidden,'bigger wheels fitted '+saved().money);
      card('Dizains: Duets').click();card('Diski: Izmērs').click();card('Diski: rūpnīcas').click();el('shopUndo').click();check(el('shopBuy').hidden&&card('Dizains: Siets').getAttribute('aria-pressed')==='true'&&card('Diski: +2 collas').getAttribute('aria-pressed')==='true','taken back');
-     tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3100,'leaves without paying for what he only tried');
+     // A sticker: put on, moved with the arrows of the panel and of the keyboard, painted, paid for once, then moved for nothing and taken off.
+     tab('Uzlīmes');card('Uzlīme: Klasiskās liesmas').click();run(2);check(el('shopPay').textContent.includes('100')&&!saved().cars.golf3t.uzlimes,'a sticker on trial '+el('shopPay').textContent);
+     pay();const first=saved().cars.golf3t.uzlimes;check(saved().money===3000&&first.length===25&&first.startsWith('lab'),'a sticker bought '+saved().money+' '+first);
+     card('1. uzlīme: Klasiskās liesmas').click();card('Pabīdīt augšup').click();press('ArrowUp');press('ArrowRight');card('Uzlīmes: Krāsa').click();card('Uzlīmes krāsa: Koši zils').click();pay();
+     const second=saved().cars.golf3t.uzlimes;check(saved().money===3000&&parseInt(second.slice(5,7),36)-parseInt(first.slice(5,7),36)===4&&second.slice(3,5)!==first.slice(3,5)&&second.slice(13,19)==='1f4bff','moved and painted for nothing '+second);
+     card('1. uzlīme: Klasiskās liesmas').click();card('Noņemt uzlīmi').click();el('shopUndo').click();check(card('1. uzlīme: Klasiskās liesmas')&&el('shopBuy').hidden,'taken back');
+     card('1. uzlīme: Klasiskās liesmas').click();card('Noņemt uzlīmi').click();pay();check(saved().cars.golf3t.uzlimes===''&&saved().money===3000,'taken off');
+     tab('Krāsa');card('Rūpnīcas krāsa').click();press('KeyE');run(2);check(el('shop').hidden&&saved().cars.golf3t.krasa==='laims'&&saved().money===3000,'leaves without paying for what he only tried');
      let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on '+top);
      finish('PASSED');return;
    }

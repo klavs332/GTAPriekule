@@ -55,6 +55,7 @@ import {rusty,rotten} from './rust.js';
 import {bumperEnds} from './bumpers.js';
 import {fitKit} from './bodykits.js';
 import {dress} from './livery.js';
+import {stick} from './sticker-paint.js';
 
 const pi=Math.PI,clamp=T.MathUtils.clamp;
 // Round parts of the simplified model need far fewer sides.
@@ -586,6 +587,7 @@ function*finishWhole(kind,remote,phone,color,number,kit){
  * `rims` -2..2 is how many inches bigger the rims are, the tyres are thinner by as much, `car.rims(level, rimStyle, rimColor, offset, rearOffset)` changes it.
  * `kit` is the id of a body kit from kits.js. The car is built with it, `car.pipes` are then its new tailpipes.
  * `livery` is a boss drawing or a four-colour finish from the can at Pulveris.
+ * `stickers` are those of the paint shop as one word, see stickers.js. `car.stickers.set(word)` changes them on a car that was built with some.
  * `fine`: with the shaders of its model also on a phone, see plain-car.js.
  * `rust` 0..1 can be changed later on the player's own car and with `ages`: `car.rust.value`.
  */
@@ -599,6 +601,10 @@ export function*carSteps(kind='bmw',options={}){
  const car=yield*assemble(kind,options),rust=car.rust={value:options.rust||0};
  yield;if(options.kit)car.pipes=yield*fitKit(car,kind,options.kit,{low:!!options.remote||options.phone||light,number:options.plate||garage.find(g=>g.id===kind)?.plate});
  if(!options.remote||options.ages||rust.value)rusty(car.group,rust,new T.Vector2(...car.axles),new T.Vector4(...bumperEnds(kind,car.axles)),rotten(kind));
+ if(options.stickers){
+  car.stickers=stick(car.group,options.stickers,!!options.remote);
+  const {stickers,dispose}=car;if(stickers)car.dispose=()=>{stickers.dispose();dispose()};
+ }
  if(options.livery){
   car.livery=options.livery;
   const base=car.paint||new T.Color(options.color??garage.find(g=>g.id===kind)?.color);

@@ -105,7 +105,7 @@ export function fade(auto,on,prepare){
 // The far shape knows only the rims it was made with: with others it is made again.
 const worn=p=>[p.rims,p.rimStyle,p.rimColor,p.offset,p.rearOffset].join('|');
 const refit=p=>{if(p.far&&p.far.worn!==worn(p)){p.far.show(false);p.far.dispose();p.far=p.farReady=null}};
-const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon,o.livery,!!o.police,o.kit].join('|');
+const looks=o=>[o.kind,o.color,o.plate,o.rust||0,!!o.ghost,o.neon,o.livery,!!o.police,o.kit,o.stickers].join('|');
 // Finished models kept for the next race, and for the car that has just gone out of sight and often comes back.
 // The weakest phone has no memory to spare.
 const KEEP=poor?0:pick(1,3,6);
@@ -120,7 +120,7 @@ export function peers(scene,prepare=()=>()=>true){
  const shown=new Map(),spare=new Map(),eye=new T.Vector3(),whole=wholeCars(); // spare: looks -> [model]
  let expected=[],timer=0,making=null,fresh=''; // the one car being built, {key,work}, and the looks of the last one until somebody has it
  function*make(o){
-  const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,patrol:!!o.police&&!o.unmarked,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset,rearOffset:o.rearOffset});
+  const auto=yield*carSteps(o.kind,{remote:true,color:o.color,plate:o.plate,rust:o.rust,neon:o.neon,kit:o.kit,livery:o.livery,stickers:o.stickers,patrol:!!o.police&&!o.unmarked,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset,rearOffset:o.rearOffset});
   if(o.ghost)haunt(auto.group);
   auto.group.rotation.order='YXZ';
   auto.group.userData.whose='citi';return {auto,ready:prepare(auto.group)};

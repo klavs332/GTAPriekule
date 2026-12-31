@@ -161,14 +161,14 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  for(let i=0;i<count;i++)pose(i);
  const models=new Map(); // kind -> {auto,key,town,hall,at}, see there()
  let extra=null,outside=null,inside=null,lit=null,opening=null,index=-1,stock=[],queue=[];
- const keyOf=o=>o.kind+','+o.plate+','+o.color+','+(o.livery||'')+','+o.neon+','+(o.height||0)+','+(o.rims||0)+','+(o.kit||'')+','+(o.rimStyle||'')+','+(o.rimColor||'')+','+(o.offset||0)+','+(o.rearOffset??o.offset??0),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
+ const keyOf=o=>o.kind+','+o.plate+','+o.color+','+(o.livery||'')+','+(o.stickers||'')+','+o.neon+','+(o.height||0)+','+(o.rims||0)+','+(o.kit||'')+','+(o.rimStyle||'')+','+(o.rimColor||'')+','+(o.offset||0)+','+(o.rearOffset??o.offset??0),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
  let making=null; // the car being built, {key,o,work}
  function drop(kind){const m=models.get(kind);m.auto.group.removeFromParent();m.auto.dispose();models.delete(kind)}
  /** The model of this car, built if there is none, for `ms` at a time. Tells whether that is done. */
  function build(o,ms=Infinity){
   if(fresh(o)||!available(o.kind,true))return true;
   const key=keyOf(o);
-  if(making?.key!==key)making={key,work:gradual(carSteps(o.kind,{remote:true,ages:true,plate:o.plate,color:o.color,livery:o.livery,rust:o.rust,neon:o.neon,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset,rearOffset:o.rearOffset,kit:o.kit}))};
+  if(making?.key!==key)making={key,work:gradual(carSteps(o.kind,{remote:true,ages:true,plate:o.plate,color:o.color,livery:o.livery,stickers:o.stickers,rust:o.rust,neon:o.neon,height:o.height,rims:o.rims,rimStyle:o.rimStyle,rimColor:o.rimColor,offset:o.offset,rearOffset:o.rearOffset,kit:o.kit}))};
   const {work}=making;if(!work.work(ms))return false;
   const auto=work.made;making=null;auto.rust.value=o.rust||0;
   if(models.has(o.kind))drop(o.kind);

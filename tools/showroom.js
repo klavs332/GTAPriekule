@@ -6,6 +6,7 @@ import {texturesReady} from '../src/imported.js';
 import {directionUV,probe,probeReady} from '../src/car-finish.js';
 import {light} from '../src/device.js';
 import {rivals} from '../src/rivals.js';
+import {fresh,pack,surfaces} from '../src/stickers.js';
 import asphalt from '../data/materials/asphalt_01.jpg';
 
 // Show the same lightweight cars, colours and plates as the two career rivals.
@@ -63,7 +64,7 @@ async function surroundings(scene){
   new T.ShadowMaterial({opacity:.39,color:0x101a24,depthWrite:false}));
  shadow.receiveShadow=true;scene.add(shadow);
 }
-export async function makeStage(id='bmw',kit,plate,boss){
+export async function makeStage(id='bmw',kit,plate,boss,stickers){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.04,144);
  const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
  renderer.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f))};
@@ -74,11 +75,11 @@ export async function makeStage(id='bmw',kit,plate,boss){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.setScalar(1024);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;sun.shadow.radius=6;
  scene.add(new T.HemisphereLight(0xd8e8ff,0xd4c4ae,2.16),sun,sun.target);
- const car=makeCar(id,{phone:light,...!kit&&!boss&&opponents[id],kit,...plate&&{plate},...boss&&{color:boss.color,plate:boss.plate,livery:boss.livery}});
+ const car=makeCar(id,{phone:light,...!kit&&!boss&&opponents[id],kit,stickers,...plate&&{plate},...boss&&{color:boss.color,plate:boss.plate,livery:boss.livery}});
  scene.add(car.group);
  const paint=car.paint;
  await Promise.all([surroundings(scene),texturesReady(id),probeReady]);
- return {id,kit,plate,boss,car,canvas:renderer.domElement,dispose(){
+ return {id,kit,plate,boss,stickers,car,canvas:renderer.domElement,dispose(){
   car.dispose();renderer.dispose();renderer.forceContextLoss();
  },draw({w,h,angle,height,distance,ty=.65,fov=26,steer=0,brake,lamps=.1,color,offset,target}){
   if(w!==renderer.domElement.width||h!==renderer.domElement.height)renderer.setSize(w,h,false);
@@ -104,9 +105,11 @@ export async function render(q){
  const id=boss?.kind||q.get('car')||'bmw';
  const kit=boss?.kit||q.get('kit')||undefined;
  const plate=q.get('plate')||undefined;
- if(stage?.id!==id||stage.kit!==kit||stage.plate!==plate||stage.boss?.id!==boss?.id){
+ // stickers=[{"id":"la","on":"b","a":0,"b":62,...}]: what is left out is as on a new one, see src/stickers.js.
+ const stickers=q.has('stickers')?pack(JSON.parse(q.get('stickers')).map(s=>({...fresh(s.id,surfaces.find(f=>f.id===(s.on||'b'))),...s}))):undefined;
+ if(stage?.id!==id||stage.kit!==kit||stage.plate!==plate||stage.boss?.id!==boss?.id||stage.stickers!==stickers){
   stage?.dispose();
-  stage=await makeStage(id,kit,plate,boss);
+  stage=await makeStage(id,kit,plate,boss,stickers);
  }
  const n=(k,v)=>q.has(k)?Number(q.get(k)):v;
  stage.draw({w:n('w',1440),h:n('h',810),angle:n('angle',43),height:n('height',1.08),

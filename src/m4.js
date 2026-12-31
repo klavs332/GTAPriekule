@@ -25,6 +25,7 @@ function materials(color,street,lights){
  finish(m.trim,'matte');finish(m.seat,'matte');finish(m.rim,'alloy');finish(m.pipe,'alloy');finish(m.bell,'alloy');finish(m.bolt,'alloy');finish(m.caliper,'gloss');
  // On the turning disc the dark flanks of the spokes darken the average.
  m.rim.name='M4 rim';m.rim.userData.cast={key:'m4-rim',code:'outgoingLight*=mix(.10,1.,smoothstep(.12,.5,vColor.r));',spun:'outgoingLight*=.62;'};
+ m.carbon.userData.sticky=true; // stickers go on it as on paint
  finishBrake(finish(m.rotor,'rotor'),'rotor');
  // Carbon under clear lacquer: a twill of four millimetres that melts into an even black farther away.
  lit(finish(m.carbon,'paint',street),'m4-carbon',lights,`
