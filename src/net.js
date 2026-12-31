@@ -158,7 +158,7 @@ export function quickest(){
   return Math.min(now,before);
  };
 }
-export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
+export function network({badge,state,onNear=()=>{},onPlayers,onSeason,onNotice,onErrand,onAlone=()=>{},onRace=()=>{},onLost=()=>{}}){
  const players=new Map(),bots=new Map(); // bots: the drivers of the computer in the race of this player that another page drives, see group-bots.js
  const sent=[]; // [when, x, z] of the last own poses: they come back with those of the others and tell how long the way is
  let ahead=null,trip=null,socket=null,me=0,host=0,room='',title='',town=false,doing=0,wanted=null,offset=null,clock=quickest(),retry=0,timer=0;
@@ -194,6 +194,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
   else if(m.t==='k'){const p=players.get(m.id);if(p){Object.assign(p,{kind:m.kind,rearOffset:undefined,livery:undefined,plate:undefined,stickers:undefined},seen(m.look));changed()}}
   else if(m.t==='d'){const p=players.get(m.id);if(p){p.doing=DOING[m.d]?m.d:0;changed()}}
   else if(m.t==='m'){const p=players.get(m.id);if(p){p.done|=1<<m.i;changed();if(!town)onErrand(p.name,m.i,m.s)}}
+  else if(m.t==='l'||m.t==='lenak')onNear(m);
   else if(/^r[a-z]$/.test(m.t)){
    if(m.t==='rb'&&m.p){const now=performance.now();for(const [id,...p] of m.p){const b=bots.get(id);if(b&&offset!==null){b.trail.add([m.n,...p.slice(0,7)],now-offset);b.seen=now}}}
    onRace(m);
@@ -249,6 +250,8 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
   /** Call in every frame with the moment to which the car belongs: sent by a clock of its own, it would tremble for the others. */
   drawn(at){marked=at;if(at-toldAt>=EVERY)tell(at)},
   car(kind,look){if(wanted)Object.assign(wanted,{kind,look});send({t:'car',kind,look})},
+  /** Writes to those nearby, see CHAT in server/server.mjs. False without a connection or before the server knows where the car is. */
+  near(s){if(!me||!sent.length||socket?.readyState!==1)return false;socket.send(JSON.stringify({t:'l',s}));return true},
   /** Races with the others, see together.js: what goes to the server, and the number of this player there, 0 without a connection. */
   race:send,
   /** Another player by his number: {id,name,kind,ps,doing}, or undefined. `mates` are all of them. */

@@ -411,7 +411,7 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 :is(#cats,#players,#whoRows) li b:is(.developer,.manager){color:#ffdc68;text-shadow:0 1px 3px #000}:is(#cats,#players,#whoRows) li b.manager.manager{color:#8df0ad}
 :is(#cats,#players,#whoRows) :is(.devBadge,.cmBadge){display:inline-block;margin-right:2px;padding:1px 6px;border-radius:4px;background:linear-gradient(#ffeb93,#f6ae22);color:#241600;font:900 13px/18px "Segoe UI",sans-serif;letter-spacing:1px;text-shadow:none}:is(#cats,#players,#whoRows) .cmBadge{background:linear-gradient(#9bf5b7,#2fbd63);color:#04240f}
 #cats li{max-width:100%;padding:4px 10px;border-radius:4px;background:var(--glass);overflow-wrap:anywhere}#cats li b{color:#ffa47e;margin-right:6px}#cats li.me b{color:var(--gold)}#cats time{float:right;margin:2px 0 0 10px;font-size:12px;color:#bababd}
-#cats:not(.open) :is(.catsTop,form,time,li:not(.fresh)){display:none}
+#cats:not(.open) :is(.catsTop,#catsTo,form,time,li:not(.fresh)){display:none}
 #cats.open{z-index:3;pointer-events:auto;padding:10px 12px;border-radius:4px;background:#201d1bf2;box-shadow:0 8px 30px #0006,inset 0 0 0 1px #ffffff18}
 #cats.open ol{max-height:min(30vh,240px);overflow-y:auto;justify-items:stretch;overscroll-behavior:contain}#cats.open li{padding:2px 0;background:none}
 .catsTop{display:flex;align-items:center;gap:8px;margin-bottom:6px}.catsTop b{flex:1;font:600 16px Bahnschrift,"Segoe UI",sans-serif}.catsTop button{min-height:30px;padding:0 9px;font-size:13px}.catsTop svg{width:16px;height:16px}
@@ -428,6 +428,9 @@ button.live::after{content:"";position:absolute;inset:-12px -8px}
 #cats.open{max-height:90vh;overflow-y:auto;touch-action:pan-y;width:min(94vw,380px)}
 @media(pointer:coarse){#catsButton:not([hidden]),#catsClose{min-width:44px;min-height:44px}#catsButton:not([hidden]){margin-block:-8px}}
 @media(max-height:650px){#cats.open{bottom:var(--pad)}}
+#catsTo{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:8px}#catsTo button{min-height:34px;padding:0 4px;white-space:nowrap;font-size:14px;background:#ffffff16}#catsTo [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}#catsTo #catsNear[aria-pressed=true]{box-shadow:inset 0 0 0 2px #7cc4ff}@media(pointer:coarse){#catsTo button{min-height:44px}}
+#catsTo [hidden]{display:none}#cats li.staff em{background:#6a3a86;color:#f3dcff}#catsTo #catsStaff[aria-pressed=true]{box-shadow:inset 0 0 0 2px #d79bf5}
+#cats li em{margin-right:2px;padding:1px 6px;border-radius:4px;background:#24506f;color:#d5edff;font-size:12px;font-style:normal}
 #catsForm{display:flex;gap:6px;margin-top:8px}#catsForm input{flex:1;min-width:0;min-height:38px;padding:0 10px;font:inherit;font-size:16px;color:#fff;background:#ffffff14;border:1px solid #ffffff3a;border-radius:4px}#catsForm input::placeholder{color:#bababd}#catsForm input:focus{outline:2px solid var(--gold);outline-offset:-1px}#catsForm button{min-height:38px;padding:0 14px}
 @media(max-height:590px){#cats:not(.open) li:not(:last-child){display:none}}
 @media(max-width:1450px){#controls .catsKey{display:none}}

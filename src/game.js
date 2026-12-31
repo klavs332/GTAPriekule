@@ -1159,7 +1159,7 @@ async function run(){
  const net=network({badge:konts.badge,
    state:()=>[car.x,car.z,wrap(car.dir),paused?0:car.speed,car.steer,car.slip,(car.braking?1:0)|(car.locked?2:0)|(mode.popping?4:0)|(car.spared?SPARED:0)|(car.burns&&!paused?BURNS:0)|(car.kind==='vespa70'&&car.body?.nose>.1?64:0)|mode.engineWord(paused)],
    onNotice:s=>tell(s),
-   onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
+   onSeason:(snow,room)=>reload(snow,room),onAlone:()=>wander(),onNear:m=>cats.hear(m),onRace:m=>meets.hear(m),onLost:own=>meets.lost(own),
    onErrand:(name,i,time)=>missions[i]&&tell(name+' '+missions[i].news+' · '+clock(time),4200),
    onPlayers(list,info){
      const joined=info.online&&$('inRoom').hidden;
@@ -1238,7 +1238,7 @@ async function run(){
  $('live').onclick=()=>{$('live').blur();showWho($('who').hidden)};
  $('whoClose').onclick=()=>showWho(false);
  // One chat for everyone who plays, in any room or alone. It does not stop the car either.
- const page=net.available?pageId():undefined,cats=worldChat({$,page,badge:konts.badge,available:net.available,name:()=>read('name')||'',read,save,notify,opened(){showWho(false);release()}});
+ const page=net.available?pageId():undefined,cats=worldChat({$,page,badge:konts.badge,available:net.available,name:()=>read('name')||'',read,save,notify,near:s=>net.near(s),opened(){showWho(false);release()}});
  function toggleLobby(){panel(paused==='lobby'?'':'lobby')}
  $('playerName').value=read('name')||'';$('roomInput').value=invited;
  $('createRoom').classList.toggle('gold',!invited);$('joinForm').querySelector('button').classList.toggle('gold',!!invited);

@@ -632,6 +632,23 @@ test('The chat reaches everyone, in any room and in none',async()=>{
   assert.equal(cleanText('x'.repeat(159)+'😀'),'x'.repeat(159),'no half of an emoji');
   for(const p of [room,a,b,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
 });
+test('What is written to those nearby reaches only them, in the same room',async()=>{
+  const join=async(room,name,x,z)=>{const p=player({room,name,kind:'bmw',snow:false});p.id=(await p.get(is('hi'))).id;if(x!==undefined)p.send(pose(x,z));return p};
+  const a=await join('NEAR','Anna',100,100),edge=await join('NEAR','Mala',130,140),far=await join('NEAR','Tālu',130,141),lost=await join('NEAR','Bez vietas'),other=await join('NEAR2','Cita',100,100);
+  const everyone=player();await new Promise(r=>everyone.ws.addEventListener('open',r));everyone.send({t:'cats'});const old=(await everyone.get(is('cats'))).s.length;
+  const seen=new Set();while(seen.size<3){const m=await a.get(is('s'));for(const p of m.p)if([a.id,edge.id,far.id].includes(p[0]))seen.add(p[0])}
+  a.send({t:'l',name:'Cits',s:' Sveiks\n blakus '});
+  const own=await a.get(is('l')),got=await edge.get(is('l'));
+  assert.deepEqual(got.s.slice(1),['Anna','Sveiks blakus'],'the name is the one of the room');assert.equal(got.me,undefined);assert.equal(own.me,1);assert.equal(own.heard,1);
+  lost.send({t:'l',s:'kur es esmu'});everyone.send({t:'l',s:'bez istabas'});a.send({t:'l',s:' '});
+  far.send({t:'l',s:'eu'});assert.equal((await far.get(is('l'))).s[2],'eu','the far one has not heard the first');
+  assert.equal((await edge.get(is('l'))).s[2],'eu');
+  for(let i=0;i<6;i++)other.send({t:'l',s:'ziņa '+i});
+  await other.get(is('lenak'));assert.equal((await other.get(is('l'))).heard,0);
+  for(const p of [a,lost,everyone])assert.equal(p.log.filter(m=>m.t==='l'||m.t==='c').length,0);
+  const late=player();await new Promise(r=>late.ws.addEventListener('open',r));late.send({t:'cats'});assert.equal((await late.get(is('cats'))).s.length,old,'nothing of it is kept');
+  for(const p of [a,edge,far,lost,other,everyone,late]){assert.equal(p.ws.readyState,1);p.ws.close()}
+});
 test('Every page sees the golden and the green mark that the server gave, and nobody can claim one',async()=>{
   const key=mail=>createHash('sha256').update(mail).digest('hex'),file=path.join(dir,'marks.html');fs.writeFileSync(file,'<!doctype html>');
   const s=createServer({game:file,data:fs.mkdtempSync(path.join(dir,'marks-')),badges:new Map([[key('dev@example.org'),true],[key('cm@example.org'),'cm']])});
@@ -639,8 +656,9 @@ test('Every page sees the golden and the green mark that the server gave, and no
   const post=async(url,body)=>(await fetch('http://'+at+url,{method:'POST',headers:{origin:'http://'+at,'content-type':'application/json'},body:JSON.stringify(body)})).json();
   const open=async()=>{const ws=new WebSocket('ws://'+at+'/ws',{headers:{origin:'http://'+at}}),log=[];ws.onmessage=e=>{if(typeof e.data==='string')log.push(JSON.parse(e.data))};socks.push(ws);
     await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no});
-    return {send:m=>ws.send(JSON.stringify(m)),async get(t){for(let i=0;i<200;i++){const k=log.findIndex(m=>m.t===t);if(k>=0)return log.splice(k,1)[0];await new Promise(r=>setTimeout(r,10))}throw Error('no '+t)}}};
+    return {log,send:m=>ws.send(JSON.stringify(m)),async get(t){for(let i=0;i<200;i++){const k=log.findIndex(m=>m.t===t);if(k>=0)return log.splice(k,1)[0];await new Promise(r=>setTimeout(r,10))}throw Error('no '+t)}}};
   try{
+    const chats=[];
     const seen=await open();seen.send({t:'join',room:'MARKS',name:'Skatītājs',kind:'bmw',snow:false});await seen.get('hi');
     for(const [mail,want] of [['dev@example.org',true],['cm@example.org','cm'],['viesis@example.org',undefined]]){
       const {token}=await post('/api/konts',{do:'jauns',email:mail,password:'parole123',mark:'aaaaaaaa',data:{}});assert.ok(token,mail);
@@ -649,10 +667,20 @@ test('Every page sees the golden and the green mark that the server gave, and no
       assert.equal((await seen.get('+')).p[5],want,mail+' in the room');
       const hi=await car.get('hi');assert.equal(hi.players.find(p=>p[0]===hi.id)[5],want);
       const page=mail.replace(/\W/g,'').slice(0,12).padEnd(12,'0'),chat=await open();
-      chat.send({t:'cats',ticket:await ticket(),page});await chat.get('cats');chat.send({t:'c',name:'A',s:'sveiki',badge:'cm'});
+      chat.send({t:'cats',ticket:await ticket(),page});assert.equal((await chat.get('cats')).staff,want&&1,mail+' is told about STAFF');chats.push(chat);chat.send({t:'c',name:'A',s:'sveiki',badge:'cm'});
       assert.equal((await chat.get('c')).s[3],want,mail+' in the chat');
       assert.equal((await post('/api/klat?id='+page,{name:'A',kind:'bmw'})).who[0][3],want,mail+' in the list');
     }
+    // STAFF: the developer and the manager hear each other, the guest neither writes there nor gets anything.
+    const [dev,cm,guest]=chats;
+    guest.send({t:'cs',name:'A',s:'ielaidiet',badge:true});guest.send({t:'c',name:'A',s:'viss'});
+    for(let i=0;i<200&&!guest.log.some(m=>m.s?.[2]==='viss');i++)await new Promise(r=>setTimeout(r,10));
+    dev.send({t:'cs',name:'Dev',s:' komandai '});
+    const own=await dev.get('cs'),got=await cm.get('cs');assert.deepEqual(got.s.slice(1),['Dev','komandai',true]);assert.equal(own.me,1);assert.equal(got.me,undefined);
+    cm.send({t:'cs',name:'Cm',s:'dzirdu'});assert.deepEqual((await dev.get('cs')).s.slice(1),['Cm','dzirdu','cm']);
+    dev.send({t:'c',name:'Dev',s:'beigas'});for(let i=0;i<200&&!guest.log.some(m=>m.s?.[2]==='beigas');i++)await new Promise(r=>setTimeout(r,10));
+    assert.ok(guest.log.some(m=>m.s?.[2]==='beigas'));assert.ok(!guest.log.some(m=>m.t==='cs'));
+    const late=await open();late.send({t:'cats'});assert.ok(!(await late.get('cats')).s.some(l=>['komandai','dzirdu'].includes(l[2])),'nothing of it is in the common history');
   }finally{for(const w of socks)w.close();await s.stop()}
 });
 

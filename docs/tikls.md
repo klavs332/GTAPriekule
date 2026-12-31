@@ -32,7 +32,7 @@ Citu auto numurzīmi un uzlīmes sūta kā izskata divas pēdējās vērtības (
 
 Discord ikona ir sākuma lapā un pauzē blakus “Saglabātās spēles”, čatā un braucot blakus čata pogai (sacīkstēs tur paslēpta). Atverot saiti, spēle apstājas pauzē. Uzaicinājuma saite ir `INVITE` failā `src/discord.js`. Kamēr tā ir tukša, neviena no tām nerādās.
 
-Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tā nedod papildu tiesības, un to nevar nopelnīt.
+Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tā dod tikai STAFF čatu, un to nevar nopelnīt.
 
 | Zīme | Krāsa | Kam | Saraksts failā `server/server.mjs` |
 |---|---|---|---|
@@ -43,7 +43,11 @@ Sarakstā ir spēles konta atslēga: mazajiem burtiem rakstīta e-pasta SHA-256 
 
 **Balss čats** (`src/world-voice.js`) ir kopīgs visam serverim. Atver čatu ar Enter vai pie naudas. **Klausīties** ļauj dzirdēt citus bez mikrofona. **Runāt** pieslēdz arī mikrofonu. Braucot to izslēdz ar sarkano pogu. Paslēpjot cilni vai zaudējot savienojumu, balss čats atvienojas. Serveris pārsūta 32 ms skaņas fragmentus tikai pieslēgtajiem klausītājiem un tos neglabā.
 
-Čats ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
+Čats “Visiem” ir viens visam serverim: raksta un lasa visi, kam spēle vaļā, arī citās istabās un vienatnē. Atver ar **Enter** vai pogu pie naudas. Jauna ziņa 9 sekundes redzama virs mazās kartes, un to var izslēgt čata logā. Viena lapa var sūtīt 5 ziņas 10 sekundēs, ziņā ir līdz 160 zīmēm. Serveris atceras pēdējās 40 ziņas stundu, tikai atmiņā, tāpēc pēc izlaišanas čats sākas tukšs. Kods ir `src/world-chat.js` un `CHAT` failā `server/server.mjs`.
+
+**Tuvumā** ir otra izvēle čata logā. Tādu ziņu saņem tikai tie, kas tajā pašā istabā vai kopīgajā Priekulē ir līdz 50 m no rakstītāja (`CHAT.near`) sūtīšanas brīdī. Attālumu rēķina serveris, un tālākiem ziņu nemaz nesūta. Sarakstā tai ir zila zīme “Tuvumā”. Tā iet pa auto savienojumu (`near()` failā `src/net.js`), tāpēc ar “Braukt vienam” nestrādā. Vēsturē serveris to neglabā, un biežuma ierobežojums ir tāds pats. Ja tuvumā neviena nav, rakstītājs saņem paziņojumu. Balss čats joprojām ir kopīgs visiem.
+
+**STAFF** ir trešā izvēle, tikai spēlētājiem ar DEV vai CM zīmi, lai kur viņi būtu. Pārējiem pogas nav. Tiesības nosaka zīme, ko serveris piešķīris čata savienojumam, un ziņu citiem nemaz nesūta (`cs` failā `server/server.mjs`). Vēsturē to neglabā. Tā ir violeta zīme “STAFF”.
 
 ## Vespa kopīgajā spēlē
 
