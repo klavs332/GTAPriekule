@@ -359,7 +359,7 @@ export function careerMode(host){
   };
  }
  // In the career the driver waits at the start for the pictures of his passengers, but not for long. Together with others one clock is for all.
- const PATIENCE=3000;let startNo=0,patience=null; // ms, the number of the start, and until when he waits: 0 before the first step
+ const PATIENCE=3000;let startNo=0,patience=null; // ms, the number of the start, and until when he waits: 0 before the first step, null when there is nobody to wait for
  function holding(){
   if(patience===null)return false;const now=performance.now();
   if(host.arrived(startNo)||patience&&now>patience){patience=null;return false}
@@ -369,7 +369,7 @@ export function careerMode(host){
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);lend(!!e.winter&&!!masterRoutes[e.id]);
-  event=e;finished=0;dropped=null;startNo++;patience=e.story?null:0;power=horses();tellBoard(scored(e)?courseOf(e):null);
+  event=e;finished=0;dropped=null;startNo++;patience=e.story||host.arrived(startNo)?null:0;power=horses();tellBoard(scored(e)?courseOf(e):null);
   if(bossOf(e))bossShot(bossOf(e).id).catch(()=>{}); // it is there when he wins
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   against=level;
