@@ -6,6 +6,7 @@ import {roadHeight} from './height.js';
 import {mound} from './jump.js';
 import {winter,december,festive} from './season.js';
 import {light,ultra} from './device.js';
+import {numbers} from './number-list.js';
 
 export const island={x:-298.6,z:73,kerb:5.77,apron:8.32};
 const tau=2*Math.PI;
@@ -38,7 +39,12 @@ export function islandGarden({p,c},box){
    const x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;
    return [x,ground(x,z)+mound(x,z)+h,z];
  }
- function vertex(q,k=1){p.push(...q);c.push(tint.r*k,tint.g*k,tint.b*k)}
+ let lifts=null; // of the plants only, which come last
+ function vertex(q,k=1){
+   const x=q[0],y=q[1],z=q[2];
+   p.push(x,y,z);c.push(tint.r*k,tint.g*k,tint.b*k);
+   lifts?.push(Math.max(0,y-ground(x,z)-mound(x,z)-.11));
+ }
  function quad(a,b,d,e,k=1){
    vertex(a,k);vertex(b,k);vertex(d);vertex(a,k);vertex(d);vertex(e);
  }
@@ -83,7 +89,7 @@ export function islandGarden({p,c},box){
  // leaves darker, and break up the outline with individual flower heads.
  // Match the irregular outline with continuous normals on each plant.
  // The kerbs and stones in this same batch retain their hard edges.
- const offset=p.length,normals=[];
+ const offset=p.length,normals=numbers();lifts=numbers();
  const geo=new IcosahedronGeometry(1,0),dense=new IcosahedronGeometry(1,1);
  // In December only the evergreen cushions are left, and their green is dull.
  const dull=hex=>hex===0x848834?0x59603a:hex===0x3e5729?0x37472f:0x4b4b33;
@@ -96,7 +102,7 @@ export function islandGarden({p,c},box){
      const size=radius*(1+.094*Math.sin(9*u+7*v+turn));
      const dx=cs*u+sn*v,dz=cs*v-sn*u;
      vertex([x+dx*size,y+w*h+.036,z+dz*size],.66+.48*w);
-     normals.push(dx,w,dz);
+     normals.three(dx,w,dz);
    }
    if(winter)return;
    for(let k=0;k<count;k++){
@@ -108,7 +114,7 @@ export function islandGarden({p,c},box){
      tint.setHex(flower?bloom:december?dull(color):color).multiplyScalar((.62+rand()*.87)*(.57+w*.68));
      vertex([X-dz,Y-s*.5,Z+dx],.59);vertex([X+dx,Y+s,Z+dz]);vertex([X+dz,Y,Z-dx],.79);
      vertex([X-dx,Y+.75*s,Z-dz]);vertex([X+dx,Y+s,Z+dz]);vertex([X+dz,Y,Z-dx],.68);
-     for(let j=0;j<6;j++)normals.push(u,w,v);
+     for(let j=0;j<6;j++)normals.three(u,w,v);
    }
  }
  for(let j=0;j<6;j++){
@@ -127,7 +133,5 @@ export function islandGarden({p,c},box){
    crown((i+j*.5)*tau/114,4.95+j*.333+rand()*.046,.218,.073+rand()*.054,i%5?0x702e31:0x455b21,0xd53546,light?4:11);
  }
  geo.dispose();dense.dispose();
- const lifts=new Float32Array(normals.length/3);
- for(let i=0;i<lifts.length;i++){const k=offset+i*3,x=p[k],z=p[k+2];lifts[i]=Math.max(0,p[k+1]-ground(x,z)-mound(x,z)-.11)}
- return {offset,normals,lifts};
+ return {offset,normals:normals.take(),lifts:lifts.take()};
 }

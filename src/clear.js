@@ -3,7 +3,7 @@ import {nearSchoolTrack} from './stadium.js';
 // and greenery.js put into the town asks `free` first and then books its room with `claim`, so
 // nothing reaches a road, a race, a yard entrance or another object. Deterministic: every player
 // in a room sees the same town.
-import {town,blocked,onAirfield,places,route} from './town.js';
+import {town,blocked,onAirfield,airfieldBox,overlaps,places,route} from './town.js';
 import {near,cornerAt} from './corners.js';
 import {pavedAt} from './paving.js';
 import {lotAt} from './places.js';
@@ -53,7 +53,9 @@ for(const [x,z,,w] of crossings)line([[x,z],[x+.01,z]],w/2+3,'road');
  const dam=town.roads.find(r=>r.i===170649656);if(dam)line((dam.whole||dam.p).slice(0,12),4.1,'path');
 }
 for(const p of damWalls)line(p,.4,'fence');
-const start=[...places.map(p=>p.start||[p.x,p.z]),...missions.map(m=>[m.x,m.z])];
+// x, z, x, z and so on: every free() asks about all of them.
+const start=Float64Array.from([...places.map(p=>p.start||[p.x,p.z]),...missions.map(m=>[m.x,m.z])].flat());
+const nearStart=(x,z,r)=>{for(let i=0;i<start.length;i+=2){const u=start[i]-x,v=start[i+1]-z;if(u*u+v*v<r*r)return true}return false};
 let gated=0;
 /** The gates and paths of the houses are found while the town is being built. */
 function houses(){
@@ -65,7 +67,8 @@ function within(x,z,p){
  for(let i=0,j=p.length-1;i<p.length;j=i++){const b=p[i][1],v=p[j][1];if((b>z)!==(v>z)&&x<(p[j][0]-p[i][0])*(z-b)/(v-b)+p[i][0])yes=!yes}
  return yes;
 }
-/** Is the piece a-b closer than `k`? Without arrays and roots: all this runs some hundred thousand times. */
+/** Is the piece a-b closer than `k`? Without arrays and roots: all this runs some hundred thousand times. For the same reason
+ *  nothing below takes an array apart or walks one with `of`, which leaves an object behind for every item. */
 const reaches=(x,z,a,b,k)=>{
  const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.min(1,Math.max(0,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1))),u=a[0]+dx*t-x,v=a[1]+dz*t-z;
  return u*u+v*v<k*k;
@@ -80,30 +83,33 @@ export function free(x,z,r=.3,allow=''){
  houses();
  if(Math.hypot(x-island.x,z-island.z)<34+r||Math.hypot(x-getz.x,z-getz.z)<14)return false;
  if(nearSchoolTrack(x,z,r+.6)||cornerAt(x,z,ROAD+r)||lotAt(x,z,1.5+r)||pavedAt(x,z,r+.2))return false;
- if(!allow.includes('start')&&start.some(([u,v])=>(u-x)**2+(v-z)**2<(11+r)**2))return false;
- for(const {a,b,half,kind} of lines.at(x,z)){
-  if(kind!=='road'&&allow.includes(kind))continue;
-  if(reaches(x,z,a,b,half+r))return false;
+ if(!allow.includes('start')&&nearStart(x,z,11+r))return false;
+ const ways=lines.at(x,z);
+ for(let i=0;i<ways.length;i++){
+  const w=ways[i];
+  if(w.kind!=='road'&&allow.includes(w.kind))continue;
+  if(reaches(x,z,w.a,w.b,w.half+r))return false;
  }
- for(const {p,kind,pad,box:[a,b,c,d]} of areas.at(x,z)){
-  const k=r+pad;
-  if(allow.includes(kind)||x<a-k||x>c+k||z<b-k||z>d+k)continue;
+ const grounds=areas.at(x,z);
+ for(let i=0;i<grounds.length;i++){
+  const {p,kind,pad,box}=grounds[i],k=r+pad;
+  if(allow.includes(kind)||x<box[0]-k||x>box[2]+k||z<box[1]-k||z>box[3]+k)continue;
   if(within(x,z,p)||touches(x,z,p,k))return false;
  }
- if(!allow.includes('claim'))for(const c of claimed.at(x,z)){if(reaches(x,z,c.a,c.b,c.r+r))return false}
- return !nearAirfield(x,z,r)&&!blocked(x,z,r);
+ if(!allow.includes('claim')){const taken=claimed.at(x,z);for(let i=0;i<taken.length;i++){const c=taken[i];if(reaches(x,z,c.a,c.b,c.r+r))return false}}
+ return !nearAirfield(x,z,4+r)&&!blocked(x,z,r);
 }
-const nearAirfield=(x,z,r)=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>onAirfield(x+u*(4+r),z+v*(4+r)));
+const nearAirfield=(x,z,d)=>overlaps(airfieldBox,x-d,z-d,x+d,z+d)&&(onAirfield(x,z)||onAirfield(x+d,z)||onAirfield(x-d,z)||onAirfield(x,z+d)||onAirfield(x,z-d));
 /** The same for a long thing, `half` wide on both sides of the line from a to b. */
-export function freeLine([a,b],[c,d],half=.3,allow=''){
- const n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/Math.max(.35,half)));
+export function freeLine(p,q,half=.3,allow=''){
+ const a=p[0],b=p[1],c=q[0],d=q[1],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/Math.max(.35,half)));
  for(let i=0;i<=n;i++)if(!free(a+(c-a)*i/n,b+(d-b)*i/n,half,allow))return false;
  return true;
 }
 /** Paving laid by hand, see block-yard.js. Only what may stand on a paved square may stand there. */
 export const keep=(p,pad=.25)=>area(p,'hard',pad);
 /** Books the room, so that nothing later overlaps it. */
-export function claim(x,z,r=.3,u=x,v=z){claimed.add([x,z],[u,v],r+PAD,{a:[x,z],b:[u,v===z&&u===x?v+1e-4:v],r})}
+export function claim(x,z,r=.3,u=x,v=z){const a=[x,z],still=v===z&&u===x,b=[u,still?v+1e-4:v];claimed.add(a,still?a:b,r+PAD,{a,b,r})}
 /** Areas ground.js paints under yards: {p:[[x,z],…],fill:'#rrggbb',rim?}. Add them with `patch` before the first frame.
  *  The wheels take the ground from the colour, unless `type` says better: dug earth is as soft as grass.
  *  `over` paints on top of the paving from paving.js as well, which keeps its grip. */

@@ -15,6 +15,9 @@ import {lookAt} from './picture-level.js';
 import {tileSheet} from './tile-sheet.js';
 import {festive} from './season.js';
 import {once} from './once.js';
+import {indexOf,numbers} from './number-list.js';
+import {vertexNormals} from './quick-shapes.js';
+import {onWall,sharedFace} from './shared-corners.js';
 
 const COLS=8,ROWS=4,PAD=8,CELL=256,IN=CELL-2*PAD;
 // Name, slot in the atlas and metres that one tile covers across and up.
@@ -158,16 +161,17 @@ const as=s=>typeof s==='number'?skin('plain',s):s;
 
 /** Starts a building. `b` is its entry in town.buildings. */
 export function kit(b){
-  const pos=[],uv=[],rgb=[],tile=[],index=[],r=random(b.i),pick=a=>a[r()*a.length|0];
+  const pos=numbers(),uv=numbers(),rgb=numbers(Uint8Array),tile=numbers(Uint8Array),index=numbers(Uint32Array),r=random(b.i),pick=a=>a[r()*a.length|0];
   const hs=b.p.map(([x,z])=>H(x,z)),grade=Math.max(Math.max(...hs)-.72,H(b.x,b.z));
   // Corners are [x,y,z,u,v] with x,z relative to the building, seen counter-clockwise from the front.
   function face(p,col,id=0,dim=1,window=0){
     const k=tile.length/2,c=colour(col),m=255*dim;
-    for(const [x,y,z,s=.5,t=.5] of p){
-      pos.push(x,y,z);uv.push(s,t);tile.push(id,window);
-      rgb.push(Math.min(255,Math.round(c.r*m)),Math.min(255,Math.round(c.g*m)),Math.min(255,Math.round(c.b*m)));
+    for(let i=0;i<p.length;i++){
+      const q=p[i];
+      pos.three(q[0],q[1],q[2]);uv.two(q[3]??.5,q[4]??.5);tile.two(id,window);
+      rgb.three(Math.min(255,Math.round(c.r*m)),Math.min(255,Math.round(c.g*m)),Math.min(255,Math.round(c.b*m)));
     }
-    index.push(k+1,k+2,k);if(p.length===4)index.push(k+2,k+3,k);
+    index.three(k+1,k+2,k);if(p.length===4)index.three(k+2,k+3,k);
   }
   const terrain=(x,z)=>H(x,z)-grade;
 
@@ -175,7 +179,19 @@ export function kit(b){
   function wall([ax,az],[bx,bz],out=0){
     const L=Math.hypot(bx-ax,bz-az),tx=(bx-ax)/L,tz=(bz-az)/L,nx=-tz,nz=tx;
     const ox=ax-b.x+nx*out,oz=az-b.z+nz*out;
-    const p=(u,y,d=0,s,t)=>[ox+tx*u+nx*d,grade+y,oz+tz*u+nz*d,s,t];
+    const p=(u,y,d=0,s=.5,t=.5)=>[ox+tx*u+nx*d,grade+y,oz+tz*u+nz*d,s,t],four=sharedFace(4);
+    /** A rectangle square to the wall or in it: two corners below, two above, the texture in metres along (u,v), (U,V). */
+    function side(a,d,z,D,y,Y,u,U,v,V,s,dim){
+      onWall(four[0],ox,oz,tx,tz,a,grade+y,d,u/s.mx,v/s.my);onWall(four[1],ox,oz,tx,tz,z,grade+y,D,U/s.mx,v/s.my);
+      onWall(four[2],ox,oz,tx,tz,z,grade+Y,D,U/s.mx,V/s.my);onWall(four[3],ox,oz,tx,tz,a,grade+Y,d,u/s.mx,V/s.my);
+      face(four,s.tint,s.id,s.dim*dim);
+    }
+    /** A level one at height y, from d to D out of the wall. */
+    function level(a,z,y,d,D,s,dim){
+      onWall(four[0],ox,oz,tx,tz,a,grade+y,d,a/s.mx,d/s.my);onWall(four[1],ox,oz,tx,tz,z,grade+y,d,z/s.mx,d/s.my);
+      onWall(four[2],ox,oz,tx,tz,z,grade+y,D,z/s.mx,D/s.my);onWall(four[3],ox,oz,tx,tz,a,grade+y,D,a/s.mx,D/s.my);
+      face(four,s.tint,s.id,s.dim*dim);
+    }
     const f={L,p};
     /** The same place as [x,z] in the world. */
     f.world=(u,d=0)=>[ax+tx*u+nx*(d+out),az+tz*u+nz*(d+out)];
@@ -184,23 +200,25 @@ export function kit(b){
 
     /** Flat rectangle facing out. Texture runs on in wall metres, so neighbours join. */
     f.panel=(a,z,y,Y,s,d=0,dim=1)=>{
-      if(z-a<.002||Y-y<.002)return;s=as(s);
-      face([p(a,y,d,a/s.mx,y/s.my),p(z,y,d,z/s.mx,y/s.my),p(z,Y,d,z/s.mx,Y/s.my),p(a,Y,d,a/s.mx,Y/s.my)],s.tint,s.id,s.dim*dim);
+      if(z-a<.002||Y-y<.002)return;
+      side(a,d,z,d,y,Y,a,z,y,Y,as(s),dim);
     };
     /** Any four points [u,y,d], counter-clockwise from the front, with the texture in metres along `along` ('u' or 'd'). */
     f.quad=(q,s,dim=1,along='u')=>{
-      s=as(s);
-      face(q.map(([u,y,d])=>p(u,y,d,(along==='d'?d:u)/s.mx,(along==='flat'?d:y)/s.my)),s.tint,s.id,s.dim*dim);
+      s=as(s);const to=sharedFace(q.length);
+      for(let i=0;i<q.length;i++){const u=q[i][0],y=q[i][1],d=q[i][2]??0;onWall(to[i],ox,oz,tx,tz,u,grade+y,d,(along==='d'?d:u)/s.mx,(along==='flat'?d:y)/s.my)}
+      face(to,s.tint,s.id,s.dim*dim);
     };
     /** Box: a..z along the wall, y..Y up, from d to D out. `all` adds the underside and back. */
     f.box=(a,z,y,Y,d,D,s,all=false)=>{
+      s=as(s);
       f.panel(a,z,y,Y,s,D);
-      f.quad([[a,y,d],[a,y,D],[a,Y,D],[a,Y,d]],s,.84,'d');
-      f.quad([[z,y,D],[z,y,d],[z,Y,d],[z,Y,D]],s,.84,'d');
-      f.quad([[a,Y,D],[z,Y,D],[z,Y,d],[a,Y,d]],s,1,'flat');
+      side(a,d,a,D,y,Y,d,D,y,Y,s,.84);
+      side(z,D,z,d,y,Y,D,d,y,Y,s,.84);
+      level(a,z,Y,D,d,s,1);
       if(all){
-        f.quad([[a,y,d],[z,y,d],[z,y,D],[a,y,D]],s,.6,'flat');
-        f.quad([[z,y,d],[a,y,d],[a,Y,d],[z,Y,d]],s,.84);
+        level(a,z,y,d,D,s,.6);
+        side(z,d,a,d,y,Y,z,a,y,Y,s,.84);
       }
     };
 
@@ -237,8 +255,9 @@ export function kit(b){
     /** The four sides of a hole, from the wall at d back to D. */
     f.reveal=(x,y,w,h,d,D,s)=>{
       const l=x-w/2,q=x+w/2,Y=y+h;
-      f.quad([[l,y,d],[l,y,D],[l,Y,D],[l,Y,d]],s,.62,'d');f.quad([[q,y,D],[q,y,d],[q,Y,d],[q,Y,D]],s,.66,'d');
-      f.quad([[l,Y,D],[q,Y,D],[q,Y,d],[l,Y,d]],s,.45,'flat');f.quad([[l,y,d],[q,y,d],[q,y,D],[l,y,D]],s,.95,'flat');
+      s=as(s);
+      side(l,d,l,D,y,Y,d,D,y,Y,s,.62);side(q,D,q,d,y,Y,D,d,y,Y,s,.66);
+      level(l,q,Y,D,d,s,.45);level(l,q,y,d,D,s,.95);
     };
     /**
      * Window: {x,y,w,h, bars:[.5], vents:[[column,.3]], frame:0xf4f4f0, glass, reveal:.12, sill, lintel, trim, thick:.055}.
@@ -425,12 +444,12 @@ export function kit(b){
   const along=(a,c)=>Math.atan2(c[1]-a[1],c[0]-a[0]);
   function mesh(material,name){
     const geo=new T.BufferGeometry();
-    geo.setIndex(index);
-    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    geo.setAttribute('color',new T.Uint8BufferAttribute(rgb,3,true));
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    geo.setAttribute('tile',new T.Uint8BufferAttribute(tile,2));
-    geo.computeVertexNormals();
+    geo.setIndex(indexOf(index));
+    geo.setAttribute('position',pos.attribute(3));
+    geo.setAttribute('color',rgb.attribute(3,true));
+    geo.setAttribute('uv',uv.attribute(2));
+    geo.setAttribute('tile',tile.attribute(2));
+    vertexNormals(geo);
     const m=new T.Mesh(geo,material);
     m.name=name;m.position.set(b.x,0,b.z);m.updateMatrix();m.matrixAutoUpdate=false;m.receiveShadow=true;
     return m;

@@ -19,6 +19,7 @@ import {light,medium,ultra} from './device.js';
 import {seldom} from './seldom.js';
 import {lookAt} from './picture-level.js';
 import {festive} from './season.js';
+import {corners as shared,onWall} from './shared-corners.js';
 
 /** Computers get surfaces and windows worked out in the shader, with finer joinery. Phones keep the atlas. */
 const rich=!light&&!medium;
@@ -280,9 +281,10 @@ function layer(used=true){
     X=Math.round(X*long);Y=Math.round(Y*long);Z=Math.round(Z*long);
     const {xyz,tex,rgb,tile,about,normal,index}=out,base=n;
     for(let i=0;i<k;i++,n++){
-      const q=p[i],shade=(q[5]??1)*255*tint;
+      // A corner may be shorter than six numbers. Asking for one it does not have would leave garbage each time.
+      const q=p[i],l=q.length,shade=(l>5?q[5]:1)*255*tint;
       xyz[n*3]=q[0];xyz[n*3+1]=q[1];xyz[n*3+2]=q[2];
-      tex[n*2]=q[3]??.5;tex[n*2+1]=q[4]??.5;tile[n]=id;
+      tex[n*2]=l>3?q[3]:.5;tex[n*2+1]=l>4?q[4]:.5;tile[n]=id;
       normal[n*3]=X;normal[n*3+1]=Y;normal[n*3+2]=Z;
       rgb[n*3]=Math.round(c.r*shade);rgb[n*3+1]=Math.round(c.g*shade);rgb[n*3+2]=Math.round(c.b*shade);
       if(rich){
@@ -327,24 +329,34 @@ export function wallMatch(b,entry,p,edges,minLength=1.6){
   }
   return best;
 }
+// face() copies its corners at once, so most of them are written into shared ones: eight for a box with its six sides,
+// and a ring of twelve for the faces that are drawn point by point.
+const ring=shared(12),[p0,p1,p2,p3,p4,p5,p6,p7]=shared(8),flatSide=[p0,p1,p2,p3];
+const FRONT=[p2,p3,p7,p6],LEFT=[p0,p2,p6,p4],RIGHT=[p3,p1,p5,p7],LID=[p6,p7,p5,p4],BACK=[p1,p0,p4,p5],UNDER=[p0,p1,p3,p2];
+let turn=0;
 // Frame along an outside edge. Positive depth extends towards the viewer.
 function frame(a,b){
   const length=Math.hypot(b[0]-a[0],b[1]-a[1])||.001;
   const tx=(b[0]-a[0])/length,tz=(b[1]-a[1])/length;
-  const pt=(s,y,d=0,u,v,k)=>[a[0]+s*tx-d*tz,y,a[1]+s*tz+d*tx,u,v,k];
+  const pt=(s,y,d=0,u=.5,v=.5,k=1)=>[a[0]+s*tx-d*tz,y,a[1]+s*tz+d*tx,u,v,k];
+  const ax=a[0],az=a[1];
+  /** The same as pt for a face that is drawn at once: only the last twelve hold. */
+  const spot=(s,y,d=0,u=.5,v=.5,k=1)=>onWall(ring[turn=(turn+1)%12],ax,az,tx,tz,s,y,d,u,v,k);
   function panel(batch,x,y,d,w,h,id,col=doorPaint[id-7]??white){
-    batch.face([pt(x-w/2,y,d,.004,.996),pt(x+w/2,y,d,.996,.996),
-      pt(x+w/2,y+h,d,.996,.004),pt(x-w/2,y+h,d,.004,.004)],id,col);
+    const l=x-w/2,r=x+w/2;
+    onWall(p0,ax,az,tx,tz,l,y,d,.004,.996);onWall(p1,ax,az,tx,tz,r,y,d,.996,.996);
+    onWall(p2,ax,az,tx,tz,r,y+h,d,.996,.004);onWall(p3,ax,az,tx,tz,l,y+h,d,.004,.004);
+    batch.face(flatSide,id,col);
   }
   function box(batch,x,y,d,w,h,depth,col,closed=false,id=0){
-    const l=x-w*.5,r=x+w*.5,e=d+depth;
-    const p=pt(l,y,d),q=pt(r,y,d),s=pt(l,y,e),t=pt(r,y,e);
-    const P=pt(l,y+h,d),Q=pt(r,y+h,d),S=pt(l,y+h,e),U=pt(r,y+h,e);
-    batch.face([s,t,U,S],id,col);batch.face([p,s,S,P],id,col);
-    batch.face([t,q,Q,U],id,col);batch.face([S,U,Q,P],0,col);
-    if(closed){batch.face([q,p,P,Q],id,col);batch.face([p,q,t,s],0,col,.7)}
+    const l=x-w*.5,r=x+w*.5,e=d+depth,Y=y+h;
+    onWall(p0,ax,az,tx,tz,l,y,d);onWall(p1,ax,az,tx,tz,r,y,d);onWall(p2,ax,az,tx,tz,l,y,e);onWall(p3,ax,az,tx,tz,r,y,e);
+    onWall(p4,ax,az,tx,tz,l,Y,d);onWall(p5,ax,az,tx,tz,r,Y,d);onWall(p6,ax,az,tx,tz,l,Y,e);onWall(p7,ax,az,tx,tz,r,Y,e);
+    batch.face(FRONT,id,col);batch.face(LEFT,id,col);
+    batch.face(RIGHT,id,col);batch.face(LID,0,col);
+    if(closed){batch.face(BACK,id,col);batch.face(UNDER,0,col,.7)}
   }
-  return {length,pt,panel,box,tx,tz};
+  return {length,pt,spot,panel,box,tx,tz};
 }
 
 // Clip a convex patch along the ridge so both roof planes terminate
@@ -372,10 +384,12 @@ function overhang(poly,edges,d){
   });
 }
 function streetSide(b,roads){
+  const bx=b.x,bz=b.z;
   let dx=0,dz=0,d2=150**2;
-  for(const [x,z,u,v,f] of roads){
-    const t=Math.max(0,Math.min(1,((b.x-x)*u+(b.z-z)*v)*f));
-    const X=x+u*t-b.x,Z=z+v*t-b.z,q=X*X+Z*Z;
+  for(let i=0;i<roads.length;i++){
+    const r=roads[i],x=r[0],z=r[1],u=r[2],v=r[3];
+    const t=Math.max(0,Math.min(1,((bx-x)*u+(bz-z)*v)*r[4]));
+    const X=x+u*t-bx,Z=z+v*t-bz,q=X*X+Z*Z;
     if(q<d2){dx=X;dz=Z;d2=q}
   }
   return [dx,dz];
@@ -841,8 +855,8 @@ function house(b,roads,[shell,facade,near,tiny]){
   const hip=survey.hip??(fit?fit.shape==='hip':simple&&!flat&&!shed&&r()<.23&&!ref.gable);
   const mono=fit?.shape==='shed';
   const axis=fit?.angle??ref.gableAxis??b.a;
-  const ca=Math.cos(axis),sa=Math.sin(axis);
-  const X=([x,z])=>(x-b.x)*ca+(z-b.z)*sa,Z=([x,z])=>(z-b.z)*ca-(x-b.x)*sa;
+  const ca=Math.cos(axis),sa=Math.sin(axis),bx=b.x,bz=b.z;
+  const X=q=>(q[0]-bx)*ca+(q[1]-bz)*sa,Z=q=>(q[1]-bz)*ca-(q[0]-bx)*sa;
   const lx=Math.min(...p.map(X)),hx=Math.max(...p.map(X)),lz=Math.min(...p.map(Z)),hz=Math.max(...p.map(Z));
   const mx=(lx+hx)*.5,mz=(lz+hz)*.5;
   const point=(x,z)=>[b.x+ca*x-sa*z,b.z+sa*x+ca*z];
@@ -856,7 +870,12 @@ function house(b,roads,[shell,facade,near,tiny]){
       planes.push(q=>shoulder+(X(q)-center)*ratio,q=>shoulder-(X(q)-center)*ratio);
     }else planes.push(q=>(X(q)-lx)*ratio,q=>(hx-X(q))*ratio);
   }
-  const height=q=>top+slope*Math.max(fixed?0:-Infinity,Math.min(...planes.map(f=>f(q))));
+  const height=q=>{
+    let least=Infinity;
+    for(let i=0;i<planes.length;i++)least=Math.min(least,planes[i](q));
+    return top+slope*Math.max(fixed?0:-Infinity,least);
+  };
+  const under=[0,0],over=(e,s)=>{const q=e.spot(s,0);under[0]=q[0];under[1]=q[2];return height(under)};
   const outline=simple?overhang(p,edges,flat?.1:.29):p;
   // Earcut's positive winding points downward when its second coordinate
   // is world Z. Flip it so the shadow bias lifts away from the roof.
@@ -888,8 +907,8 @@ function house(b,roads,[shell,facade,near,tiny]){
   // around nonrectangular footprints with sloping sides.
   function cuts(a,d){
     const t=[0,1];
-    if(fixed)for(const f of planes){
-      const u=f(a),v=f(d);
+    if(fixed)for(let i=0;i<planes.length;i++){
+      const f=planes[i],u=f(a),v=f(d);
       if(u*v<0)t.push(u/(u-v));
     }
     for(let i=0;i<planes.length;i++)for(let j=i+1;j<planes.length;j++){
@@ -899,7 +918,7 @@ function house(b,roads,[shell,facade,near,tiny]){
         if(k>.001&&k<.999&&top+slope*planes[i](q)<=height(q)+.0001)t.push(k);
       }
     }
-    return t.sort((a,b)=>a-b);
+    return t.length>2?t.sort((a,b)=>a-b):t;
   }
   const [rx,rz]=streetSide(b,roads);
   let front=0,score=-Infinity;
@@ -946,7 +965,7 @@ function house(b,roads,[shell,facade,near,tiny]){
   if(b.dormers)dormers(parts);
   if(b.projections)extensions(parts);
   for(let i=0;i<p.length;i++){
-    const e=edges[i],{length:L,pt,panel,box}=e;
+    const e=edges[i],{length:L,pt,spot,panel,box}=e;
     if(L<.025)continue;
     const j=(i+1)%p.length;
     const side=originalIndex(i);
@@ -959,14 +978,13 @@ function house(b,roads,[shell,facade,near,tiny]){
     const farBottom=southEnd?Math.min(base,heights[j]+.32):base;
     // Foundation and recessed shadow strip at the eaves.
     const footing=survey.base==='brick'?3:1,span=L/(footing===3?1.67:3);
-    shell.face([pt(0,low-.6,0,0,1,.28),pt(L,low-.6,0,span,1,.28),
-      pt(L,farBottom,0,span,0,.91),pt(0,bottom,0,0,0,.91)],footing,baseStone);
+    shell.face([spot(0,low-.6,0,0,1,.28),spot(L,low-.6,0,span,1,.28),
+      spot(L,farBottom,0,span,0,.91),spot(0,bottom,0,0,0,.91)],footing,baseStone);
     const breaks=cuts(p[i],p[j]);
     for(let k=1;k<breaks.length;k++){
       const a=breaks[k-1]*L,d=breaks[k]*L;
-      const A=pt(a,0),D=pt(d,0);
-      const y=height([A[0],A[2]]),Y=height([D[0],D[2]]);
-      const vertex=(x,t,ao)=>pt(x,t,0,x/unit,(ground-t)/unit,ao);
+      const y=over(e,a),Y=over(e,d);
+      const vertex=(x,t,ao)=>spot(x,t,0,x/unit,(ground-t)/unit,ao);
       const tint=yardSide?0xd4cabc:southEnd?0xd4c9ba:byShelter?0xe7be82:wallTint;
       const band=southEnd?base+2.505:base;
       if(southEnd){
@@ -980,11 +998,10 @@ function house(b,roads,[shell,facade,near,tiny]){
     const cap=cuts(outline[i],outline[j]);
     for(let k=1;k<cap.length;k++){
       const a=cap[k-1]*rim.length,d=cap[k]*rim.length;
-      const A=rim.pt(a,0),D=rim.pt(d,0);
-      const y=height([A[0],A[2]]),Y=height([D[0],D[2]]);
+      const y=over(rim,a),Y=over(rim,d);
       const extension=simple?0:.018;
-      shell.face([rim.pt(a,y-.028,extension),rim.pt(d,Y-.028,extension),rim.pt(d,Y+.145,extension),rim.pt(a,y+.145,extension)],0,flat?metal:trim);
-      if(simple)facade.face([rim.pt(a,y-.028),rim.pt(d,Y-.028),pt(L*cap[k],Y-.028),pt(L*cap[k-1],y-.028)],0,trim,.52);
+      shell.face([rim.spot(a,y-.028,extension),rim.spot(d,Y-.028,extension),rim.spot(d,Y+.145,extension),rim.spot(a,y+.145,extension)],0,flat?metal:trim);
+      if(simple)facade.face([rim.spot(a,y-.028),rim.spot(d,Y-.028),spot(L*cap[k],Y-.028),spot(L*cap[k-1],y-.028)],0,trim,.52);
     }
     if(pictures.has(i)){
       pictures.get(i).panel={a:p[i],d:p[j],base,top,depth:.022};
@@ -1211,7 +1228,7 @@ function house(b,roads,[shell,facade,near,tiny]){
         }else if(!wood&&!shed&&pitch>w+.24&&(ref.sash||i===front&&dwelling)){
           // Sloped reveals catch the light on the outside edge, with the
           // frame a few centimetres behind. Three quads in the near mesh.
-          const edge=(side,head,out)=>pt(s+side*(w*.5+out*.067),
+          const edge=(side,head,out)=>spot(s+side*(w*.5+out*.067),
             sill+head*(h+out*.072),.044+out*.057,0,0,out?1:.52);
           for(const side of [-1,1])near.face([edge(side,0,0),edge(side,0,1),
             edge(side,1,1),edge(side,1,0)],0,sash);
@@ -1311,9 +1328,12 @@ export function meshCell(list,roads,material,compact=false,parts=layers(compact)
     // No material atlas shader. Paint window glass directly in the vertex colours.
     const rgb=geo.attributes.color.array;
     let i=0;
-    for(const part of parts)for(const slot of part.part('tile',1)){
-      if(slot>=10&&slot<=14||slot>=20){rgb[i]=25;rgb[i+1]=39;rgb[i+2]=48}
-      i+=3;
+    for(const part of parts){
+      const tile=part.part('tile',1);
+      for(let k=0;k<tile.length;k++,i+=3){
+        const slot=tile[k];
+        if(slot>=10&&slot<=14||slot>=20){rgb[i]=25;rgb[i+1]=39;rgb[i+2]=48}
+      }
     }
   }else{
     attribute('tile','tile',1,Uint8Array);
@@ -1324,7 +1344,8 @@ export function meshCell(list,roads,material,compact=false,parts=layers(compact)
   const counts=[];
   let base=0,k=0;
   for(const p of parts){
-    for(const i of p.indices)indices[k++]=i+base;
+    const from=p.indices;
+    for(let i=0;i<from.length;i++)indices[k++]=from[i]+base;
     base+=p.count;
     counts.push(k);
   }
@@ -1378,8 +1399,12 @@ function roadsNear(list,roads){
   let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;
   for(const {x,z} of list){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}
   // Parts of a building have a middle of their own, so there is some room to spare.
-  const R=margin;
-  return roads.filter(([x,z,u,v])=>Math.min(x,x+u)<c+R&&Math.max(x,x+u)>a-R&&Math.min(z,z+v)<d+R&&Math.max(z,z+v)>b-R);
+  const R=margin,near=[];
+  for(let i=0;i<roads.length;i++){
+    const r=roads[i],x=r[0],z=r[1],X=x+r[2],Z=z+r[3];
+    if(Math.min(x,X)<c+R&&Math.max(x,X)>a-R&&Math.min(z,Z)<d+R&&Math.max(z,Z)>b-R)near.push(r);
+  }
+  return near;
 }
 // The fallback sees 135 m. Build small groups before they enter view and keep a margin
 // when turning back. Collision footprints in town.js stay in place across the whole map.

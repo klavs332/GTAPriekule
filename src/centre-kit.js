@@ -7,6 +7,8 @@ import {H} from './height.js';
 import {blockGeometry as geometry,flatFinish} from './flats.js';
 import {registerFences} from './town.js';
 import {seldom} from './seldom.js';
+import {release} from './number-list.js';
+import {onWall,sharedFace} from './shared-corners.js';
 
 /** The finishes in the canvas of flats.js. Every one is multiplied by a colour. */
 export const TILE={plain:0,brick:1,plaster:2,sheet:3,win:4,winTwo:5,winBlind:6,winSide:7,winTwoBlind:8,winWood:9,winDark:10,slats:11,doorGreen:12,doorBrown:13,stain:15};
@@ -32,22 +34,24 @@ export function blockKit(b){
   /** Wall coordinates to the world: x along, y up, v out of the wall. */
   const at=(x,v=0)=>[ax+dx*x-dz*v,az+dz*x+dx*v];
   const p=(x,y,v=0,s=.5,t=.5,ao=1)=>[ax+dx*x-dz*v-ox,y,az+dz*x+dx*v-oz,s,t,ao];
-  const out=far=>far?main.face:near.face;
+  const out=far=>far?main.face:near.face,four=sharedFace(4);
+  /** The same as p for a face that is drawn at once, written over corner i of the shared one. */
+  const set=(i,x,y,v,s,t)=>{const q=onWall(four[i],ax,az,dx,dz,x,y,v,s,t);q[0]-=ox;q[2]-=oz};
   const w={L,at,p,dx,dz,yaw:Math.atan2(-dz,dx),ground:(x,v=.4)=>H(...at(x,v)),
    /** A flat rectangle `v` in front of the wall. `whole` stretches the tile once over it, as windows and doors need. */
    panel({x,y,w,h,v=.01,tile=0,color=0xffffff,shade=1,whole=false,far=true}){
     const id=tileOf(tile),m=UNIT[tile]||3,a=x-w/2,c=x+w/2,all=whole||id>=4&&id<=10||id===12||id===13;
     const [s,S,t,U]=all?[.003,.997,.997,.003]:[a/m,c/m,-y/m,-(y+h)/m];
-    out(far)([p(a,y,v,s,t),p(c,y,v,S,t),p(c,y+h,v,S,U),p(a,y+h,v,s,U)],color,id,shade);return w;
+    set(0,a,y,v,s,t);set(1,c,y,v,S,t);set(2,c,y+h,v,S,U);set(3,a,y+h,v,s,U);out(far)(four,color,id,shade);return w;
    },
    /** A box from `v` to `v+d` in front of the wall, x is its middle and y its underside. */
    box({x,y,v=0,w,h,d,color=CEMENT,tile=0,far=false}){
     const a=x-w/2,c=x+w/2,V=v+d,Y=y+h,id=tileOf(tile),m=UNIT[tile]||3,f=out(far);
-    f([p(a,y,V,a/m,-y/m),p(c,y,V,c/m,-y/m),p(c,Y,V,c/m,-Y/m),p(a,Y,V,a/m,-Y/m)],color,id);
-    f([p(a,y,v,0,-y/m),p(a,y,V,d/m,-y/m),p(a,Y,V,d/m,-Y/m),p(a,Y,v,0,-Y/m)],color,id,.82);
-    f([p(c,y,V,0,-y/m),p(c,y,v,d/m,-y/m),p(c,Y,v,d/m,-Y/m),p(c,Y,V,0,-Y/m)],color,id,.82);
-    f([p(a,Y,V),p(c,Y,V),p(c,Y,v),p(a,Y,v)],color,id===3||id===11?0:id);
-    f([p(a,y,v),p(c,y,v),p(c,y,V),p(a,y,V)],color,0,.56);return w;
+    set(0,a,y,V,a/m,-y/m);set(1,c,y,V,c/m,-y/m);set(2,c,Y,V,c/m,-Y/m);set(3,a,Y,V,a/m,-Y/m);f(four,color,id);
+    set(0,a,y,v,0,-y/m);set(1,a,y,V,d/m,-y/m);set(2,a,Y,V,d/m,-Y/m);set(3,a,Y,v,0,-Y/m);f(four,color,id,.82);
+    set(0,c,y,V,0,-y/m);set(1,c,y,v,d/m,-y/m);set(2,c,Y,v,d/m,-Y/m);set(3,c,Y,V,0,-Y/m);f(four,color,id,.82);
+    set(0,a,Y,V);set(1,c,Y,V);set(2,c,Y,v);set(3,a,Y,v);f(four,color,id===3||id===11?0:id);
+    set(0,a,y,v);set(1,c,y,v);set(2,c,y,V);set(3,a,y,V);f(four,color,0,.56);return w;
    },
    /** Wall surface from x0 to x1 and y0 to y1 with rectangular `holes` [{x,y,w,h}] (x is the middle). */
    clad({x0=0,x1=L,y0,y1,holes=[],tile='plaster',color=0xffffff,shade=1,v=0}){
@@ -57,7 +61,7 @@ export function blockKit(b){
     for(let i=1;i<xs.length;i++){
      const a=xs[i-1],c=xs[i];if(c-a<.001)continue;const mid=(a+c)/2;
      const cut=holes.filter(h=>mid>h.x-h.w/2&&mid<h.x+h.w/2).map(h=>[h.y,h.y+h.h]).sort((q,r)=>q[0]-r[0]);
-     let y=y0;const strip=(q,r)=>{if(r-q>.001)main.face([p(a,q,v,a/m,-q/m),p(c,q,v,c/m,-q/m),p(c,r,v,c/m,-r/m),p(a,r,v,a/m,-r/m)],color,id,shade)};
+     let y=y0;const strip=(q,r)=>{if(r-q>.001){set(0,a,q,v,a/m,-q/m);set(1,c,q,v,c/m,-q/m);set(2,c,r,v,c/m,-r/m);set(3,a,r,v,a/m,-r/m);main.face(four,color,id,shade)}};
      for(const [q,r] of cut){strip(y,Math.min(q,y1));y=Math.max(y,r)}
      strip(y,y1);
     }
@@ -194,7 +198,11 @@ export function blockKit(b){
   /** A part that stands out of the outline and stops a car: points in the world, in a row. */
   solid:points=>{solids.push(points);registerFences([points])},solids,
   /** Straight to the triangles, for shapes without a helper: points in the world [x,y,z,u,v]. */
-  face:(pts,color,tile=0,shade=1,far=true)=>(far?main:near).face(pts.map(([x,y,z,u=.5,v=.5])=>[x-ox,y,z-oz,u,v,1]),color,tileOf(tile),shade),
+  face(pts,color,tile=0,shade=1,far=true){
+   const to=sharedFace(pts.length);
+   for(let i=0;i<pts.length;i++){const q=pts[i],c=to[i];c[0]=q[0]-ox;c[1]=q[1];c[2]=q[2]-oz;c[3]=q[3]??.5;c[4]=q[4]??.5;c[5]=1}
+   (far?main:near).face(to,color,tileOf(tile),shade);
+  },
   done(){return [main.finish(),near.finish()]}};
 }
 
@@ -210,6 +218,7 @@ export function blocks(scene,town,excluded,designs){
   });
   set.push({b,meshes});excluded.add(id);
  }
+ release();
  return seldom((x,z)=>{for(const {b,meshes} of set){
   const main=meshes[0],near=meshes[1],d=Math.sqrt((x-b.x)**2+(z-b.z)**2)-b.l*.56;main.visible=d<435;main.castShadow=d<114;near.visible=d<105;near.castShadow=d<32;
  }});

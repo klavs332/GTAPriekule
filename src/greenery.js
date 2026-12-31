@@ -334,12 +334,12 @@ function sights(town){
  }
  for(const {p,arms,lane} of nodes.values())if(arms>2)grid.add(p,p,26,{p,d:lane?15:26});
  for(const {bend,node} of town.corners||[])if(bend)grid.add(node,node,20,{p:node,d:20});
- return (x,z,r)=>!grid.at(x,z).some(({p,d})=>Math.hypot(p[0]-x,p[1]-z)<d+r);
+ return (x,z,r)=>{const list=grid.at(x,z);for(let i=0;i<list.length;i++){const {p,d}=list[i];if(Math.hypot(p[0]-x,p[1]-z)<d+r)return false}return true};
 }
 /** Whether a point is in a zone of these kinds on the map. */
 function zone(town,...names){
  const list=town.zones.filter(([k])=>names.includes(k)).map(([,p])=>({p,box:aabb(p)}));
- return (x,z)=>list.some(({p,box:[a,b,c,d]})=>x>a&&x<c&&z>b&&z<d&&inside(x,z,p));
+ return (x,z)=>{for(let i=0;i<list.length;i++){const {p,box}=list[i];if(x>box[0]&&x<box[2]&&z>box[1]&&z<box[3]&&inside(x,z,p))return true}return false};
 }
 /** Clusters of one kind along ditches, railways and fences, behind sheds and between plots. */
 function plantBushes(town,put){

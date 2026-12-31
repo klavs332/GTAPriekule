@@ -10,6 +10,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import * as K from './surfaces.js';
 import {ultra,touch} from './device.js';
 import {festive} from './season.js';
+import {indexOf,numbers,release} from './number-list.js';
+import {roundSphere,vertexNormals} from './quick-shapes.js';
 import dormers from '../data/corridor_dormers.json';
 import roofs from '../data/roof_fit.json';
 
@@ -122,7 +124,7 @@ function finishes(){
 // Coordinates in each drawing start at the viewer's left corner of the
 // storefront. +x runs along the wall, +z projects out into the street.
 function building({maps,art,rng},origin,angle,ground){
-  const batches=maps.map(()=>({p:[],uv:[],rgb:[],idx:[]}));
+  const batches=maps.map(()=>({p:numbers(),uv:numbers(),rgb:numbers(),idx:numbers(Uint32Array)}));
   const cos=Math.cos(angle),sin=Math.sin(angle);
   function level(x,z){
     return H(origin[0]+x*cos+z*sin,origin[1]-x*sin+z*cos)-ground;
@@ -161,21 +163,21 @@ function building({maps,art,rng},origin,angle,ground){
     for(let i=0;i<p.count;i++){
       v.fromBufferAttribute(p,i);
       const a=v.x,b=v.y,d=v.z;
-      if(graphic)batch.uv.push(mat[0]+mat[2]*uv.getX(i),mat[1]+mat[3]*uv.getY(i));
+      if(graphic)batch.uv.two(mat[0]+mat[2]*uv.getX(i),mat[1]+mat[3]*uv.getY(i));
       else{
         const scale=[3.5,2.4,2.2,2.7,K.pavingSpan,1,3.5][slot];
         const u=Math.abs(n.getX(i))>.85?d+z:a+x;
         const t=Math.abs(n.getY(i))>.85?d+z:b+y;
-        batch.uv.push(u/scale,t/scale*(slot===3?.6:1));
+        batch.uv.two(u/scale,t/scale*(slot===3?.6:1));
       }
       v.applyMatrix4(m);
-      batch.p.push(v.x,v.y,v.z);
+      batch.p.three(v.x,v.y,v.z);
       const shade=color===glass?Math.min(1.48,Math.max(.18,.79+b*.84+a*.21)):
         graphic?1:slot===4?.91:Math.min(1.02,.58+Math.max(0,v.y)*.65);
-      batch.rgb.push(tint.r*shade,tint.g*shade,tint.b*shade);
+      batch.rgb.three(tint.r*shade,tint.g*shade,tint.b*shade);
     }
-    if(g.index)for(const j of g.index.array)batch.idx.push(j+base);
-    else for(let j=0;j<p.count;j++)batch.idx.push(j+base);
+    const index=g.index?.array;
+    for(let j=0,n=index?index.length:p.count;j<n;j++)batch.idx.one((index?index[j]:j)+base);
   }
   const box=(x,y,z,w,h,d,c,k=0,rx=0,rz=0)=>put(new T.BoxGeometry(w,h,d),x,y,z,c,k,rx,rz);
   const tube=(x,y,z,r,h,c,top=r,rx=0,rz=0)=>put(new T.CylinderGeometry(top,r,h,12),x,y,z,c,0,rx,rz);
@@ -242,19 +244,23 @@ function building({maps,art,rng},origin,angle,ground){
     put(g,x,0,z,0xd7d5d3,4);
   }
   function finish(){
-    const g=new T.BufferGeometry(),indices=[];
+    const g=new T.BufferGeometry(),indices=numbers(Uint32Array);
     let base=0;
     batches.forEach(({p,idx},i)=>{
-      if(!p.length)return;
-      g.addGroup(indices.length,idx.length,i);
-      for(const j of idx)indices.push(j+base);
+      const own=idx.take();if(!p.length)return;
+      g.addGroup(indices.length,own.length,i);
+      for(let j=0;j<own.length;j++)indices.one(own[j]+base);
       base+=p.length/3;
     });
-    for(const [key,name,n] of [['p','position',3],['uv','uv',2],['rgb','color',3]])
-      g.setAttribute(name,new T.Float32BufferAttribute(batches.flatMap(b=>b[key]),n));
-    g.setIndex(indices);if(indices.length){g.computeVertexNormals();g.computeBoundingSphere()}
+    for(const [key,name,n] of [['p','position',3],['uv','uv',2],['rgb','color',3]]){
+      const all=new Float32Array(batches.reduce((s,b)=>s+b[key].length,0));let at=0;
+      for(const b of batches){const own=b[key].take();all.set(own,at);at+=own.length}
+      g.setAttribute(name,new T.BufferAttribute(all,n));
+    }
+    const drawn=indices.length;
+    g.setIndex(indexOf(indices));if(drawn){vertexNormals(g);roundSphere(g)}
     let mesh=new T.Mesh(g,maps);
-    if(K.rich){const print=mesh;mesh=new T.Mesh(mergeGeometries(rich),K.surfaces());for(const r of rich)r.dispose();if(indices.length){print.receiveShadow=true;mesh.add(print)}}
+    if(K.rich){const print=mesh;mesh=new T.Mesh(mergeGeometries(rich),K.surfaces());for(const r of rich)r.dispose();if(drawn){print.receiveShadow=true;mesh.add(print)}}
     mesh.position.set(origin[0],ground,origin[1]);
     mesh.rotation.y=angle;
     mesh.receiveShadow=true;
@@ -893,6 +899,7 @@ function shopDoors(scene,town){
     const kit=building({maps:[],art:()=>[0,0,1,1],rng:Math.random},at,angle,ground);
     draw(kit);const mesh=kit.finish();mesh.name='Veikala durvis '+b.i;scene.add(mesh);made.push(mesh);
   }
+  release();
   return made;
 }
 
@@ -908,6 +915,7 @@ export function shops(scene,town,excluded){
     const mesh=model(kit,b)??kit.finish();
     mesh.name=name;items.push(mesh);scene.add(mesh);excluded.add(b.i);
   }
+  release();
   let complete=!ultra;
   return function update(x,z){
     if(!complete){complete=true;items.push(...shopDoors(scene,town))} // by now the walls stand

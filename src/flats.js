@@ -9,6 +9,9 @@ import {ultra} from './device.js';
 import {seldom} from './seldom.js';
 import {lookAt} from './picture-level.js';
 import {bySize} from './by-size.js';
+import {indexOf,numbers,release} from './number-list.js';
+import {vertexNormals} from './quick-shapes.js';
+import {onWall,sharedFace} from './shared-corners.js';
 import {festive} from './season.js';
 import * as K from './surfaces.js';
 import {tileSheet} from './tile-sheet.js';
@@ -218,27 +221,28 @@ function richGeometry(){
 }
 function geometry(){
   if(rich)return richGeometry();
-  const pos=[],uv=[],rgb=[],tile=[],index=[];
+  const pos=numbers(),uv=numbers(),rgb=numbers(Uint8Array),tile=numbers(Uint8Array),index=numbers(Uint32Array);
   function face(p,col,id=0,gain=1){
     const k=tile.length;
     let c=colours.get(col);
     if(!c){c=new T.Color(col);colours.set(col,c)}
-    for(const [x,y,z,u=.5,v=.5,ao=1] of p){
-      pos.push(x,y,z);uv.push(u,v);tile.push(id);
-      const m=255*gain*ao;
-      rgb.push(Math.round(c.r*m),Math.round(c.g*m),Math.round(c.b*m));
+    for(let i=0;i<p.length;i++){
+      const q=p[i];
+      pos.three(q[0],q[1],q[2]);uv.two(q[3]??.5,q[4]??.5);tile.one(id);
+      const m=255*gain*(q[5]??1);
+      rgb.three(Math.round(c.r*m),Math.round(c.g*m),Math.round(c.b*m));
     }
-    index.push(k+1,k+2,k);
-    if(p.length===4)index.push(k+2,k+3,k);
+    index.three(k+1,k+2,k);
+    if(p.length===4)index.three(k+2,k+3,k);
   }
   function finish(){
     const geo=new T.BufferGeometry();
-    geo.setIndex(index);
-    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-    geo.setAttribute('color',new T.Uint8BufferAttribute(rgb,3,true));
-    geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    geo.setAttribute('tile',new T.Uint8BufferAttribute(tile,1));
-    geo.computeVertexNormals();
+    geo.setIndex(indexOf(index));
+    geo.setAttribute('position',pos.attribute(3));
+    geo.setAttribute('color',rgb.attribute(3,true));
+    geo.setAttribute('uv',uv.attribute(2));
+    geo.setAttribute('tile',tile.attribute(1));
+    vertexNormals(geo);
     return geo;
   }
   return {face,finish};
@@ -274,20 +278,31 @@ export function blockGeometry(){
 
 // Wall-local coordinates: x runs from left to right, z projects outward.
 function side(face,x,z,dx,dz){
-  const p=(u,y,v=0,s,t,k)=>[x+dx*u-dz*v,y,z+dz*u+dx*v,s,t,k];
+  const p=(u,y,v=0,s=.5,t=.5,k=1)=>[x+dx*u-dz*v,y,z+dz*u+dx*v,s,t,k],four=sharedFace(4);
   function panel(a,b,y,h,d,col,id=0,gain=1,s=.003,t=.003,w=.994,v=.994){
-    face([p(a,y,d,s,t+v),p(b,y,d,s+w,t+v),p(b,y+h,d,s+w,t),p(a,y+h,d,s,t)],col,id,gain);
+    onWall(four[0],x,z,dx,dz,a,y,d,s,t+v);onWall(four[1],x,z,dx,dz,b,y,d,s+w,t+v);
+    onWall(four[2],x,z,dx,dz,b,y+h,d,s+w,t);onWall(four[3],x,z,dx,dz,a,y+h,d,s,t);
+    face(four,col,id,gain);
+  }
+  /** The side of a box from (a,v) to (b,V), or its top or bottom when it lies at one height. */
+  function flank(a,v,b,V,y,Y,col,id,gain){
+    onWall(four[0],x,z,dx,dz,a,y,v);onWall(four[1],x,z,dx,dz,b,y,V);onWall(four[2],x,z,dx,dz,b,Y,V);onWall(four[3],x,z,dx,dz,a,Y,v);
+    face(four,col,id,gain);
+  }
+  function lid(a,b,v,V,y,col,id,gain){
+    onWall(four[0],x,z,dx,dz,a,y,v);onWall(four[1],x,z,dx,dz,b,y,v);onWall(four[2],x,z,dx,dz,b,y,V);onWall(four[3],x,z,dx,dz,a,y,V);
+    face(four,col,id,gain);
   }
   function box(u,y,v,w,h,d,col,id=0,all=false){
     const a=u-w/2,b=u+w/2,V=v+d,Y=y+h;
     panel(a,b,y,h,V,col,id);
     const edge=rich?id:0;
-    face([p(a,y,v),p(a,y,V),p(a,Y,V),p(a,Y,v)],col,edge,.81);
-    face([p(b,y,V),p(b,y,v),p(b,Y,v),p(b,Y,V)],col,edge,.81);
-    face([p(a,Y,V),p(b,Y,V),p(b,Y,v),p(a,Y,v)],col,edge);
+    flank(a,v,a,V,y,Y,col,edge,.81);
+    flank(b,V,b,v,y,Y,col,edge,.81);
+    lid(a,b,V,v,Y,col,edge,1);
     if(all){
-      face([p(b,y,v),p(a,y,v),p(a,Y,v),p(b,Y,v)],col);
-      face([p(a,y,v),p(b,y,v),p(b,y,V),p(a,y,V)],col,0,.56);
+      flank(b,v,a,v,y,Y,col,0,1);
+      lid(a,b,v,V,y,col,0,.56);
     }
   }
   /** A round bar from one point to another, u to the right, y up and v out of the wall. */
@@ -690,6 +705,7 @@ export function flats(scene,town,excluded=new Set()){
     else mesh=model(b,spec,material,slot);
     set.push({mesh,b,counts:bySize(mesh.geometry,LEVELS.map(l=>l[1]))});scene.add(mesh);excluded.add(id);
   }
+  release();
   return seldom((x,z)=>{
     for(const {mesh,b,counts} of set){
       const distance=Math.hypot(x-b.x,z-b.z)-.56*b.l;

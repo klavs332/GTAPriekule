@@ -112,12 +112,21 @@ export function liepajasYards(scene){
  }
 
  // ---- kerbs between the drives and the lawns in front of the doors ---- sunk, tipped, some gone; the slabs run through
- const walks=yardWalks(),near=(x,z)=>walks.some(({p})=>{const [a,b]=p[0],[c,d]=p.at(-1),t=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(d-b))/((c-a)**2+(d-b)**2||1)));return Math.hypot(a+(c-a)*t-x,b+(d-b)*t-z)<1.15});
- const last=[];
- for(const [x,z,nx,nz,kind] of yardRims().out){
-  if(kind!=='asfalts'||last.some(([a,b])=>(a-x)**2+(b-z)**2<.98))continue;
-  if(!yardDoors().some(({b})=>{const c=Math.cos(b.a),s=Math.sin(b.a),u=(x-b.x)*c+(z-b.z)*s,w=-(x-b.x)*s+(z-b.z)*c;return Math.abs(u)<b.l/2+2&&Math.abs(w)<b.w/2+6.5&&(-s*nx+c*nz)*-Math.sign(w)>.8}))continue;
-  last.push([x,z]);if(near(x,z)||r()<.07)continue;
+ const walks=yardWalks(),near=(x,z)=>{
+  for(let i=0;i<walks.length;i++){
+   const {p}=walks[i],q=p.at(-1),a=p[0][0],b=p[0][1],c=q[0]-a,d=q[1]-b,t=Math.min(1,Math.max(0,((x-a)*c+(z-b)*d)/(c**2+d**2||1)));
+   if(Math.hypot(a+c*t-x,b+d*t-z)<1.15)return true;
+  }
+  return false;
+ };
+ // Every place on the rims is held against all kerbs that lie already: x, z, x, z and so on.
+ const rims=yardRims().out,last=new Float64Array(rims.length*2);let laid=0;
+ const taken=(x,z)=>{for(let i=0;i<laid;i+=2)if((last[i]-x)**2+(last[i+1]-z)**2<.98)return true;return false};
+ const walls=yardDoors().map(({b})=>({x:b.x,z:b.z,c:Math.cos(b.a),s:Math.sin(b.a),l:b.l/2+2,w:b.w/2+6.5}));
+ const byDoors=(x,z,nx,nz)=>walls.some(b=>{const {c,s}=b,u=(x-b.x)*c+(z-b.z)*s,w=-(x-b.x)*s+(z-b.z)*c;return Math.abs(u)<b.l&&Math.abs(w)<b.w&&(-s*nx+c*nz)*-Math.sign(w)>.8});
+ for(const [x,z,nx,nz,kind] of rims){
+  if(kind!=='asfalts'||taken(x,z)||!byDoors(x,z,nx,nz))continue;
+  last[laid++]=x;last[laid++]=z;if(near(x,z)||r()<.07)continue;
   put('kerb',thing.kerb,x+nx*.03,z+nz*.03,Math.atan2(nx,nz)+span(-.03,.03),{y:H(x,z)-span(0,.045),roll:span(-.035,.035),pitch:span(-.09,.05)});
  }
 
