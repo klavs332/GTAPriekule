@@ -53,6 +53,7 @@ import {actions,keyBinds} from './key-binds.js';
 import {typed} from './cheat.js';
 import {keySetup} from './key-setup.js';
 import {inMenus,padActions,padFree,padShare} from './pad-binds.js';
+import {contacts} from './group-contact.js';
 import {DOING,driven,nearby,network,newRoom,roomCode} from './net.js';
 import {roomList} from './room-list.js';
 import {meeting} from './together.js';
@@ -1182,6 +1183,8 @@ async function run(){
  function wander(){if(net.available&&!net.room&&!single()&&isName(read('name')))net.roam(read('name'),car.kind,winter,shownLook(car.kind))}
  const doing=()=>film.active||mode.scene?4:mode.chasing?3:mode.trying?5:race||mode.racing?2:errand.i>=0||story.active?1:0;
  // In the common town strangers are not in the way of a race, a scene or the garages. A weak phone draws only the nearest.
+ const streetHits=contacts({now:()=>net.pictured,damage:false,quiet:true});
+ const freeDrive=()=>net.id&&roaming()&&!mode.group&&!mode.chasing&&!film.active&&!cover.still&&!sinking(car);
  const inSight=new Set(),MOST=poor?3:touch?6:15;
  function company(){
    const all=around();if(mode.group)return all;return net.town?nearby(all,car.x,car.z,MOST,inSight):all;
@@ -1493,7 +1496,10 @@ async function run(){
    else if(touch){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}world.pace(steady.shows(hertz),steady.every);if(steady.quick&&!told){told=true;world.screen(Math.max(hertz,60))}}
    // 144 and 72 by turns tremble more than 72 all the time. Whoever has asked for every frame gets every one.
    else if(rate==='parasti'){if(!steady.due(now,hertz,world.spent)){requestAnimationFrame(frame);return}if(steady.low!==low){low=steady.low;frames()}}
-   lastPaint=now;perf.pace(rate==='30'?CALM:steady.every);perf.begin(now,came,cover.what);fps?.frame(now);net.picture(now);
+   lastPaint=now;perf.pace(rate==='30'?CALM:steady.every);perf.begin(now,came,cover.what);fps?.frame(now);const free=!!freeDrive();net.picture(now,free);
+   // Use the same cars as the picture. A lost connection must not leave a solid car in the street.
+   const peers=free?company().filter(o=>!o.doing&&now-net.player(o.id)?.seen<500):null;
+   if(!peers?.length)streetHits.reset();
    if(refit){refit=false;world.resize()}
    const turned=!touch||pad.active||rig.on?0:steer.turn(now);
    const input=controls({forward:down('gas'),back:down('brake'),left:down('left')||Math.max(0,-turned),right:down('right')||Math.max(0,turned),hand:down('hand')});input.abs=abs;
@@ -1516,6 +1522,8 @@ async function run(){
        const hard=Math.min(1,.35+car.sink.speed/22);
        towed=mode.life.tow(TOW);sound.splash(hard);if(!calm)pad.rumble(hard);endSlide(false);
      }
+     // Feed only sound and rumble, never the damage or career collision counters.
+     if(peers?.length&&!gone&&freeDrive())hit=Math.max(hit,streetHits.step(t,car,peers));
      perf.to('satiksme');struck=Math.max(struck,passing.step(t,car,{quiet:calmTown(),night:sky.night}));
      perf.to('karjera un pretinieki');struck=Math.max(struck,mode.step(t,struck,input.hand));perf.to('fizika');
      hit=Math.max(hit,struck);sliding(t,struck);
