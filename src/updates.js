@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.702',date:'31.12.2026.',title:'Pasažieris sacīkstēs redz barjeras, bultas un vārtus, un var tos izslēgt',changes:[
+  ['Pasažieris redz trasi',
+   'Braucot līdzi sacīkstēs, tagad redzi arī oranžās barjeras līkumos, bultas uz ceļa un nākamos vārtus, tāpat kā šoferis',
+   'Ja kas no tā traucē, izslēdz to iestatījumos, sadaļā “Spēle”. Šofera skatu tas nemaina']
+ ]},
  {version:'0.701',date:'31.12.2026.',title:'Brauc līdzi cita spēlētāja auto kā pasažieris, arī sacīkstēs',changes:[
   ['Brauc līdzi kā pasažieris',
    'Piebrauc pie cita spēlētāja, apstājies un izvēlies “Iekāpt kā pasažierim”. Kad šoferis atļauj, tu sēdi viņa auto',
