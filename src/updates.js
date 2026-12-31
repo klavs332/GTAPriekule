@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.695',date:'31.12.2026.',title:'Skats no augšas slīpāks: redzams vairāk ceļa priekšā',changes:[
+  ['Skatā no augšas redzams vairāk ceļa priekšā',
+   'Kamera skatās slīpāk uz priekšu, tāpēc nākamos līkumus redzi agrāk',
+   'Augstums virs auto ir tāds pats kā iepriekš']
+ ],tip:'skatus pārslēdz ar C.'},
  {version:'0.694',date:'31.12.2026.',title:'Pēc lielas uzvaras piedāvā palielināt grūtību',changes:[
   ['Pēc lielas uzvaras piedāvā palielināt grūtību',
    'Ja uz Viegli vai Normāli uzvari ar vairāk nekā 5 sekunžu pārsvaru, rezultātos vari uzreiz palielināt pretinieku grūtību',
