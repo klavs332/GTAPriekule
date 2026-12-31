@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.688',date:'31.12.2026.',title:'Ainaviskā kamera stāvošam auto (T vai 2 minūtes miera)',changes:[
+  ['Ainaviskā kamera',
+   'Apstājies un spied T: kamera pati rāda tavu auto no dažādiem leņķiem, arī no augšas un tālumā',
+   'Ja 2 minūtes neko nespied, tā ieslēdzas pati',
+   'Jebkurš taustiņš vai pieskāriens atgriež parasto skatu',
+   'Telefonā un ar pulti: pauze, Vēl, Ainava']
+ ],tip:'apstājies skaistā vietā un nospied T.'},
  {version:'0.687',date:'31.12.2026.',title:'Krāsotava “Pulveris” garāžu rindas galā, un garāžas vairs neņirb',changes:[
   ['Krāsotava “Pulveris” garāžu rindā',
    'Krāsotava ir piebūvēta garāžu rindas galam, ar tādām pašām ķieģeļu sienām un jumtu',
