@@ -35,9 +35,9 @@ export function engineCore(rate,spec){
  // A tuned engine is asked for more than full load. A pulse then gets sharper still, but never shorter than half its
  // sharpest: below zero it would grow instead of fading, and one endless number silences the whole game, music and all.
  const width=(p,load)=>Math.max(Math.min(p[0],p[1])*.5,p[0]+(p[1]-p[0])*load);
- // `quiet`: how much is left of everything the turbo of any car makes: whistle, blow-off valve, sigh and run-down. The belt-driven
- // compressor and the engine are not touched. The specs and turbo-balance.js are measured with 1.
- const want={rpm:E.idle,load:0,boost:0,fuel:1},core={want,rate,engine:1,turbo:1,quiet:.32},W=S.whine,V=S.valve;
+ // `quiet`: how much is left of the turbo whistle and run-down of any car, `hushed`: of what is let go when the throttle shuts,
+ // the blow-off valve and the sigh. The belt-driven compressor and the engine are not touched. The specs and turbo-balance.js are measured with 1.
+ const want={rpm:E.idle,load:0,boost:0,fuel:1},core={want,rate,engine:1,turbo:1,quiet:.32,hushed:.13},W=S.whine,V=S.valve;
  // The blow-off valve: how long the throttle has been shut, how much air it let go and how much is left.
  let armed=0,shut0=0,puffed=0,vent=0,ventHz=0,open=0,beat=0,gust=0,jitter=0;
  // How much of the exhaust gets past the silencers, and the belt-driven compressor, if any.
@@ -107,7 +107,7 @@ export function engineCore(rate,spec){
   if(W)scream+=(W.level*Math.pow(Math.min(1.1,rpm/W.top),W.rise)*(W.light+(1-W.light)*Math.min(1,b)*Math.min(1,load*gate))-scream)*slow(35);
   drift+=(noise()-drift)*slow(60);wander+=(drift*9-wander)*slow(25);
   const fall=Math.max(0,(lastBoost-boost)*rate/BLOCK);lastBoost=boost;
-  const puff=S.release*core.quiet;
+  const puff=S.release*core.hushed;
   sigh+=(puff*Math.min(1,fall/2.2)*Math.max(0,1-load*gate)*Math.min(1,boost*2.2)-sigh)*slow(sigh<puff*fall/2.2?22:120);
   if(calm){const h=Math.min(1,Math.max(0,(rpm-S.revs.from)/(S.revs.to-S.revs.from)));for(let m=0;m<tone.n;m++)tone.g[m]=calm[m]*(1+(S.revs.gain[m]-1)*h)}
   if(pull>=0)tone.g[pull]=restGain+(fullGain-restGain)*Math.min(1,load)*gate;
@@ -138,7 +138,7 @@ export function engineCore(rate,spec){
     ventHz=(first?.85:.52)+.22*Math.exp(-at*7);if(goal<V.level*.002)puffed=0;
    }
    gust+=(noise()-gust)*slow(7);
-   vent+=(goal*core.quiet*(1+2.2*gust)-vent)*slow(goal>vent?4:9);
+   vent+=(goal*core.hushed*(1+2.2*gust)-vent)*slow(goal>vent?4:9);
   }
  }
  /** What the turbo does after n more samples, for players that only need the numbers. */

@@ -31,11 +31,11 @@ export function spectrum(d,k=14){
 const band=({p,hz},a,b)=>{let s=0;for(let i=Math.ceil(a/hz);i<b/hz;i++)s+=p[i];return s};
 const centroid=(s,a=30,b=9000)=>{let n=0,d=0;for(let i=Math.ceil(a/s.hz);i<b/s.hz;i++){const m=Math.sqrt(s.p[i]);n+=m*i*s.hz;d+=m}return n/d};
 /** Steady running, or any function of time returning {rpm,load,boost,fuel}. */
-/** `full`: the turbo as loud as its spec says, before core.quiet turns it down in the game. */
+/** `full`: the turbo as loud as its spec says, before core.quiet and core.hushed turn it down in the game. */
 export function run(spec,sec,at,full=false){
  const core=engineCore(SR,spec),out=new Float32Array(Math.round(SR*sec)),warm=new Float32Array(SR/2);
  const set=t=>Object.assign(core.want,{fuel:1,boost:0},typeof at==='function'?at(t):at);
- if(full)core.quiet=1;
+ if(full)core.quiet=core.hushed=1;
  set(0);core.reset();core.render(warm,0,warm.length);
  for(let i=0;i<out.length;i+=48){set(i/SR);core.render(out,i,Math.min(48,out.length-i))}
  return out;
@@ -274,9 +274,9 @@ if(process.argv[1].endsWith('sound_check.mjs')){
    const spec=voiced(own,'turbina')||own,S=spec.sound,full=S.turbo.full;if(!S.turbo.level)continue;
    const alone={...spec,sound:{...S,level:0,intake:0,rasp:0,cone:undefined,clatter:{...S.clatter,level:0,mech:0}}},rpm=spec.engine.limiter.cut*.7;
    const [now,was]=[false,true].map(all=>{const d=run(alone,1.6,t=>({rpm,load:t<.8?1:0,boost:t<.8?full:full*Math.exp(-(t-.8)/.24)}),all);return [rms(d,SR*.3,SR*.8),rms(d,SR*.8,SR*1.6)]});
-   for(const i of [0,1]){const less=dB(now[i]/was[i]);if(!(less<-8.5&&less>-11))wrong.push(kind+(i?' lift ':' pull ')+f1(less))}
+   for(const i of [0,1]){const less=dB(now[i]/was[i]);if(i?!(less<-9&&less>-19):!(less<-8.5&&less>-11))wrong.push(kind+(i?' lift ':' pull ')+f1(less))}
   }
-  check(!wrong.length,'the turbo of every car is about 10 dB quieter than its spec says '+wrong.join(', '));
+  check(!wrong.length,'the whistle of every car is about 10 dB quieter than its spec says, the blow-off up to 18 dB '+wrong.join(', '));
  }
  // --- the open air filter: nothing at idle, a howl with the throttle open, never quieter than without it
  console.log('\nThe open air filter on petrol cars');
