@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.681',date:'31.12.2026.',title:'Telefonā pilsētas ielādei vajag mazāk atmiņas',changes:[
+  ['Telefons',
+   'Ielādējot pilsētu, spēlei vajag mazāk atmiņas, tāpēc mazāka iespēja, ka iPhone to aizver']
+ ],numbers:[['Pagaidu atmiņa ielādē','689 MB','454 MB']]},
  {version:'0.680',date:'31.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
