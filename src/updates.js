@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.670',date:'31.12.2026.',title:'Turbo svilpe un blow-off visiem auto daudz klusāki',changes:[
+  ['Klusākas turbīnas',
+   'Turbīnas svilpe visiem auto ir daudz klusāka, bet blow-off tikai viegli nošņāc']
+ ]},
  {version:'0.669',date:'31.12.2026.',title:'Vespa 70cc visiem DEV kontiem',changes:[
   ['Vespa 70cc',
    'Brīvajā braukšanā ātrā Vespa tagad pieejama visiem DEV kontiem un tikai tiem']
