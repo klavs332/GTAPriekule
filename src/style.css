@@ -674,6 +674,30 @@ blockquote{margin:0 0 16px;padding:2px 0 2px 14px;border-left:3px solid var(--go
  #shopBuy:not([hidden]){padding-top:7px}#shopBill{display:flex;flex-wrap:wrap;gap:0 14px;font-size:13px}#shopBill li{gap:5px;padding:0}#shopBuy .actions{margin-top:6px}
  #offers .kits button{min-height:84px;padding:8px 11px}.kits b{font-size:19px!important}
 }
+/* The stickers of the paint shop, see sticker-shop.js. */
+#shop:has(.stickerShop) :is(blockquote,#shopFacts,.city){display:none}
+#shop:has(.stickerShop) h1{font-size:20px;margin:0}#shop:has(.stickerShop) .head{margin-bottom:8px;align-items:center}
+.stickerShop .mine{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding:2px;scrollbar-width:thin}
+#offers .mine button{flex:none;display:grid;place-items:center;width:62px;min-height:44px;padding:2px;background:#5b6068;font:600 24px Bahnschrift,"Segoe UI",sans-serif}
+#offers .mine button:first-child{width:44px;background:#ffffff12}
+.mine canvas{width:54px;height:34px}
+#offers .stickerShop [aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.decals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+#offers .decals button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:74px;padding:3px 3px 5px;font:600 12.5px "Segoe UI",sans-serif;text-align:center}
+.decals canvas{width:100%;max-width:116px;height:auto;border-radius:4px;background:#5b6068}
+.spots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#offers .spots button{display:block;min-height:38px;padding:3px 2px;text-align:center;font:600 13px/1.15 "Segoe UI",sans-serif}
+.decalDesk{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:14px;margin:8px 0}
+.arrowPad{display:grid;grid-template:". u ." 48px "l . r" 48px ". d ." 48px/1fr 1fr 1fr;gap:3px}
+#offers .arrowPad button{display:grid;place-items:center;min-height:0;padding:0;font:600 22px "Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#offers .decalDesk .height{margin:2px 0;font-size:14px}#offers .decalDesk .height input{height:28px;margin:0}
+.tones{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+#offers .tones button{display:flex;justify-content:center;align-items:center;gap:8px;min-height:40px;padding:3px}
+.tones i{width:22px;height:22px;border-radius:50%;border:2px solid #ffffffa0}
+#offers .stickerShop .ways button{min-height:42px}
+.stickerShop .swatches{margin-bottom:10px}
+/* On a phone the arrows come first, or the bill would cover them. */
+@media(max-aspect-ratio:1/1),(max-height:560px){.stickerShop{display:flex;flex-direction:column}.stickerShop .spots{order:1;margin-bottom:8px}.stickerShop .ways{order:2}.decalDesk{margin-top:0}.arrowPad{grid-template-rows:42px 42px 42px}.decals{grid-template-columns:repeat(4,minmax(0,1fr))}#offers .decals button{min-height:62px;font-size:11.5px}}
 #offers .sizes{grid-template-columns:repeat(5,1fr)}#offers .sizes button{font-size:14px}
 #offers .swatches button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 #resultsOrder{margin:0;padding:0;list-style:none;font-size:17px;font-variant-numeric:tabular-nums}

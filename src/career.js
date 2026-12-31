@@ -1,3 +1,4 @@
+import {cleanStickers,stickerPrice} from './stickers.js';
 import {styleOf,finishOf,validOffset} from './rim-styles.js';
 import {clamp} from './height.js';
 import {fuelPrice,petrolPrice,row,paintCan} from './places.js';
@@ -315,9 +316,10 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   // `gaiss`: the coilovers are fitted (they were air suspension at first, and saves keep the name), `augstums` is its level, 0 as from the factory.
   // `buferi`: the kit from kits.js that is on, null with the factory bumpers. `buferiir`: all that are paid for.
   // `diski`: inches the wheels are bigger or smaller than the factory ones.
+  // `uzlimes`: the stickers in one word, see stickers.js, '' without any.
   // `numurs`: the number plate. The borrowed van keeps that of its firm.
   const buferiir=Array.isArray(o.buferiir)?[...new Set(o.buferiir)].filter(k=>kitOf(id,k)):[];
-  const air=o.gaiss===true,body={numurs:id===BUS?null:plateFor(id,o.numurs),buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null};
+  const air=o.gaiss===true,body={numurs:id===BUS?null:plateFor(id,o.numurs),buferi:buferiir.includes(o.buferi)?o.buferi:null,buferiir,dizains:styleOf(o.dizains)?.id||null,diskukrasa:finishOf(o.diskukrasa)?.id||null,iznesums:validOffset(o.iznesums)?o.iznesums:0,aizmugure:validOffset(o.aizmugure)?o.aizmugure:validOffset(o.iznesums)?o.iznesums:0,diski:Number.isInteger(o.diski)&&Math.abs(o.diski)<=INCHES?o.diski:0,gaiss:air,augstums:air&&Number.isInteger(o.augstums)&&Math.abs(o.augstums)<=LEVELS?o.augstums:0,krasa:paintOf(o.krasa)?o.krasa:null,rusa:bezrusas?0:rusa,bezrusas,neons:o.neons===true,neonkrasa:o.neons===true&&neonOf(o.neonkrasa)?o.neonkrasa:null,uzlimes:cleanStickers(o.uzlimes)};
   const t={turbo:fits(id,'turbo')&&o.turbo===true,sprauslas:fits(id,'sprauslas')&&o.sprauslas===true,ecu:Math.round(number(o.ecu,0,remap.high,0)),
    sadale:fits(id,'sadale')&&o.sadale===true,izputejs:o.izputejs===true,konuss:o.konuss===true,kompresors:fits(id,'kompresors')&&o.kompresors===true,klusais:o.klusais===true,pilnpiedzina:fits(id,'pilnpiedzina')&&o.pilnpiedzina===true,blokets:fits(id,'blokets')&&(!wants(id,'blokets')||o.pilnpiedzina===true)&&o.blokets===true,
    straujupite:o.straujupite===true&&o.fuel>0,fuel:number(o.fuel,0,tanks[id],tanks[id]),shape:number(o.shape,0,100,100),stavoklis:restored(o.stavoklis),run:sheet(o.run),hibrids:fits(id,'hibrids')&&o.hibrids===true,lielsprauslas:o.lielsprauslas===true,stage2:0,
@@ -384,7 +386,7 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
   },
   unshod(kind){off=kind||null},lendStuds(kind){lent=kind||null},
   /** Number plate, colour, rust, neon, height and body kit of this car, as makeCar takes them: no `color` for the factory one, no `neon` without light. */
-  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa),plate=kind==='fabia'?s.fabia:t?.numurs;return {...(plate?{plate}:{}),...(p?{color:p.color}:{}),...(p?.livery?{livery:p.livery}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),rust:(t?.rusa||0)/100}},
+  look(kind){const t=c.car(kind),p=paintOf(t?.krasa),n=neonOf(t?.neonkrasa),plate=kind==='fabia'?s.fabia:t?.numurs;return {...(plate?{plate}:{}),...(p?{color:p.color}:{}),...(p?.livery?{livery:p.livery}:{}),...(n?{neon:n.color}:{}),...(t?.augstums?{height:t.augstums}:{}),...(t?.iznesums?{offset:t.iznesums}:{}),...(t&&t.aizmugure!==t.iznesums?{rearOffset:t.aizmugure}:{}),...(t?.diskukrasa?{rimColor:t.diskukrasa}:{}),...(t?.dizains?{rimStyle:t.dizains}:{}),...(t?.diski?{rims:t.diski}:{}),...(t?.buferi?{kit:t.buferi}:{}),...(t?.uzlimes?{stickers:t.uzlimes}:{}),rust:(t?.rusa||0)/100}},
   /** Metres on the road. Salt eats three times as fast, but never a car that has been repaired. */
   corrode(kind,metres,salt){const t=c.car(kind);if(t&&!t.bezrusas&&!RUST.back[kind])t.rusa=Math.min(100,t.rusa+metres/1000*(salt?RUST.salt:RUST.dry))},
   /** Is this one of the cars whose rust comes back within a day? */
@@ -476,6 +478,12 @@ export function career({saved=null,save=()=>{},driving=null,random=Math.random,l
    if(t.buferi===id)return 'have';const cost=c.kitPrice(kind,id);if(s.money<cost)return 'money';
    if(id&&!t.buferiir.includes(id))t.buferiir.push(id);
    s.money-=cost;t.buferi=id;c.store();return 'ok';
+  },
+  /** Puts on these stickers in place of the ones that are there. Only new ones cost something. */
+  stick(kind,word){
+   const t=c.car(kind);if(!t)return 'none';word=cleanStickers(word);
+   if(t.uzlimes===word)return 'have';const cost=stickerPrice(t.uzlimes,word);if(s.money<cost)return 'money';
+   s.money-=cost;t.uzlimes=word;c.store();return 'ok';
   },
   /** Light under the car by its id, or null to switch it off. The tubes cost once, every other colour is free. */
   light(kind,id){

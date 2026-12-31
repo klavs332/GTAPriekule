@@ -202,6 +202,8 @@ export const shops={
   bigger:['Gatis: Lielie diski iekšā! Gumijas palika tik, cik sviesta uz maizes.','Gatis: Smuki! Tikai bedrēm brauc apkārt.'],
   smaller:['Gatis: Mazie diski iekšā. Gumijas tagad pietiks visām bedrēm.','Gatis: Mazs disks, bieza riepa. Mīksti kā dīvānā.'],
   usual:['Gatis: Vecos diskus nopūtu no putekļiem un uzliku atpakaļ.'],
+  stickers:['Gatis: Uzlīmēts! Burbuļus izspiedu ar bankas karti.','Gatis: Smuki! Ar liesmām auto uzreiz izskatās ātrāks.','Gatis: Turas kā pielīmēts. Nu, ir jau arī pielīmēts.'],
+  peeled:['Gatis: Noplēsu. Līme nost, krāsa vesela.'],
   neon:['Gatis: Gatavs! Tagad bedres redzēsi vismaz krāsās.','Gatis: Naktī spīdēs kā diskotēka Paplakā.','Gatis: Vadus notinu ar zilo lenti. Tā tur visu.']},
  riepas:{hello:['Ašās riepas! Mainām ātri, vecās ripo mājās pašas.','Protektors tev kā vectēvam mati: atmiņā vēl ir.','Starp tevi un grāvi ir četras plaukstas gumijas. Uz tām netaupi.'],
   sold:['Uzmontēts un nobalansēts. Tagad līkumi paši lūdzas.','Gatavs! Bremzē vēlāk, bet ne vēlāk par grāvi.'],have:['Šitās tev vēl labas. Bet plauktā man ir arī citas.','Atkal tu? Riepas taču nav bulciņas.'],

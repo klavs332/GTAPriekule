@@ -8,9 +8,9 @@ import {cleanLook} from '../server/server.mjs';
 import {build} from 'esbuild';
 const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
  export * from './career.js';export * from './tuning.js';export * from './dyno.js';export {move,aids} from './dynamics.js';
- export {specs} from './specs.js';export {standing} from './lots.js';export {bosses as drivers,rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf,mixedId} from './paints.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
+ export {specs} from './specs.js';export {standing} from './lots.js';export {bosses as drivers,rivals,brings,rivalSpec,dragSpec,driverOf} from './rivals.js';export {levels,levelOf,NORMAL} from './difficulty.js';export {score} from './drift.js';export {nextStep,waysTo} from './car-guide.js';export {balance} from './balance.js';export {liveries} from './livery.js';export {race} from './rivals.js';export {routes} from './routes.js';export {bays} from './places.js';export {paintOf,mixedId} from './paints.js';export {designs,fresh,surfaces,pack,unpack} from './stickers.js';export {seen as seenLook} from './net.js';export {gatis,bosses,shops,suits} from './dialogue.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
-const {coilovers,STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,drivers,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,CARDS,PRIZES,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf,mixedId}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+const {coilovers,STARTERS,TOLD,TRIAL,racesOf,standing,typeName,byPoints,rounds,career,events,DRIFT,DAY,parts,remap,stock,gain,piped,tuned,peak,soot,tanks,burn,dyno,move,aids,specs,drivers,rivals,brings,rivalSpec,gatis,bosses,shops,suits,fits,ladder,lots,lotOf,lotWith,valueOf,collection,rank,kingOf,shownTo,routes,keeper,carsIn,stage2,missing,covered,program,CARDS,PRIZES,tyres,dragSpec,driverOf,levels,levelOf,NORMAL,score,nextStep,waysTo,balance,liveries,race,ROOM,bays,paintOf,mixedId,designs,fresh,surfaces,pack,unpack,seenLook}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const eights=['cls500','e39'];
 const {bmw,golf}=specs,keys={forward:true,back:false,left:false,right:false,hand:false};
 const sprint=(spec,to=100,dt=.01)=>{const c={speed:0,slip:0,steer:0,turn:0,dir:0};let t=0;while(c.speed*3.6<to&&t<60){move(c,dt,keys,0,0,spec);t+=dt}return t};
@@ -409,6 +409,20 @@ test('The bosses have the parts of the workshops whatever the player drives, KlÄ
  // Eduards has more horsepower than Anda, but his estate is full of potatoes: she has more of them for every tonne. Velta's Civic is light, so she is not in this row: how well she drives makes up for it, see balance.js.
  const lively=id=>ps(id)/rivalSpec(id).mass.kg;assert.ok(lively('eduards')<lively('anda')&&lively('eriks')>lively('anda'),['eduards','anda','eriks'].map(lively).join());
  assert.equal(brings('vilnis'),null);
+});
+test('Stickers: one word in the save and over the network, only new ones cost, and a broken word harms nothing',()=>{
+ const word=pack([fresh('la'),fresh('ga',surfaces[3])]),c=career({saved:'{"version":16,"money":250}'}),kind=c.cars[0];
+ assert.equal(word.length,50);assert.equal(pack(unpack(word)),word);
+ for(const d of designs)for(const f of surfaces){const one=pack([{...fresh(d.id,f),flip:true}]);assert.equal(one.length,25,d.id);assert.equal(cleanLook([null,0,...Array(9).fill(null),one])[11],one)}
+ assert.equal(c.stick(kind,word),'ok');assert.equal(c.state.money,50);assert.equal(c.look(kind).stickers,word);assert.equal(c.stick(kind,word),'have');
+ const moved=pack(unpack(word).map(s=>({...s,a:s.a+20,one:'#123456'})));assert.equal(c.stick(kind,moved),'ok');assert.equal(c.state.money,50);
+ assert.equal(c.stick(kind,word+word),'money');assert.equal(c.look(kind).stickers,moved);
+ assert.equal(c.stick(kind,''),'ok');assert.equal(c.look(kind).stickers,undefined);assert.equal(c.state.money,50);
+ assert.equal(career({saved:JSON.stringify({cars:{golf3:{uzlimes:word.slice(0,40)}}})}).car('golf3').uzlimes,word.slice(0,25));
+ for(const bad of [7,null,{},'<b>','zz'+word.slice(2,25)])assert.equal(career({saved:JSON.stringify({cars:{golf3:{uzlimes:bad}}})}).car('golf3').uzlimes,'');
+ const full=pack(Array(20).fill(fresh('ga')));assert.equal(full.length,300);
+ const look=['roza',4,null,0,0,null,null,null,0,null,'AA-1234',full];assert.deepEqual(cleanLook(cleanLook(look)),cleanLook(look));assert.equal(seenLook(cleanLook(look)).stickers,full);
+ for(const bad of [full+word,'<b>',7,word.toUpperCase()])assert.equal(cleanLook(['roza',4,null,0,0,null,null,null,0,null,null,bad]).length,2);
 });
 test('Every boss has a livery of his own on the road, only Eduards and Ä’riks come in plain paint and E.Z in the colours his car has already',()=>{
  const who=ladder.flatMap(e=>rivals(e.id)),worn=who.filter(b=>b.livery).map(b=>b.livery);

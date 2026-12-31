@@ -359,13 +359,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  function tryOn(look){
   if(auto.snow)auto.snow.value=0;
   const again=()=>{trial=look;try{setCar(car.kind)}finally{trial=null}};
-  if((look.kit||null)!==dress||look.livery!==auto.livery)return again();
+  if((look.kit||null)!==dress||look.livery!==auto.livery||look.stickers&&!auto.stickers)return again();
   if(look.color!==colour){
    const paint=look.color||stock.get(car.kind);
    // The E46 has a second paint, for its small parts.
    if(auto.paint&&paint){auto.group.traverse(o=>{for(const m of [].concat(o.material||[]))if(m.userData.body==='paint')m.color.set(paint)});colour=look.color}
    else return again();
   }
+  auto.stickers?.set(look.stickers||'');
   neon(look.neon);auto.rims(look.rims,look.rimStyle,look.rimColor,look.offset,look.rearOffset);
  }
  let mirrorTime=Infinity;
@@ -552,9 +553,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** Shows the car on the stage from the front (0), the side (1) or the back (2), then it stands still for a while. */
  function turnTo(way){
   if(!staged)return;
-  const {room}=staged,side=orbit<0?-1:1,middle=[0,1.45,Math.PI][way];
+  // For the stickers: 3 and 4 are one side only, the left and the right, 5 and 6 the bonnet and the roof from above, 7 the boot.
+  const {room}=staged,only=way===3?-1:way===4?1:0,above=way>4;
+  if(staged.high!==above){staged.high=above;lift=above?.5:.1}
+  way=only?1:way===7?2:above?0:way;
+  const side=only||(orbit<0?-1:1),middle=[0,1.45,Math.PI][way];
   // The first good angle with nothing in the way, on this side of the car if it can be, else the one with the most room.
-  const angles=(way===1?[0,-.25,.25,-.5]:[.62,.78,.95,1.1]).flatMap(a=>[side,-side].map(k=>k*(middle+(way===2?-a:a))));
+  const angles=(way===1?[0,-.25,.25,-.5]:[.62,.78,.95,1.1]).flatMap(a=>(only?[side]:[side,-side]).map(k=>k*(middle+(way===2?-a:a))));
   const to=angles.find(a=>room(a)>6.5)??angles.reduce((a,b)=>room(b)>room(a)+.2?b:a);
   // It goes round the way that does not lead through a wall.
   const near=wrap(to-orbit),far=near-Math.sign(near||1)*Math.PI*2,least=turn=>Math.min(...Array.from({length:12},(_,i)=>room(orbit+turn*(i+1)/12)));
@@ -565,6 +570,14 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(on===rims)return;
   rims=on;if(!staged)return;
   if(on)turnTo(1);else{staged.wait=2.5;staged.left=0}
+ }
+ /**
+  * Which way of the car lies nearest to `x` right and `y` up on the screen: `ways` are directions of the car, x to its right, y up and z to its tail.
+  * Returns the index of the best one.
+  */
+ function screenWay(ways,x,y){
+  const e=camera.matrixWorld.elements,aim=new T.Vector3(e[0]*x+e[4]*y,e[1]*x+e[5]*y,e[2]*x+e[6]*y),v=new T.Vector3();
+  const near=ways.map(w=>v.set(...w).applyQuaternion(body.quaternion).dot(aim));return near.indexOf(Math.max(...near));
  }
  /** The right stick in the paint shop: `x` goes round the car, `y` up and down, in radians. From then on the camera stays where it is put. */
  function orbitBy(x,y){
@@ -1150,5 +1163,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,get posed(){return posed},beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,/** Whether the cars he will meet are not all ready yet. */get awaits(){return company.awaits()},ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},/** `covered()` tells whether the loading screen lies over the town while a scene is being built. */behind(covered){veiled=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,/** Another colour is only another number, without building the car again. */get sprays(){return !!auto.paint},wheels,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen,every){aim(screen,every);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,/** Whether the cars he will meet are not all ready yet. */get awaits(){return company.awaits()},ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},/** `covered()` tells whether the loading screen lies over the town while a scene is being built. */behind(covered){veiled=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,screenWay,/** Another colour is only another number, without building the car again. */get sprays(){return !!auto.paint},wheels,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen,every){aim(screen,every);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }

@@ -780,6 +780,7 @@ async function run(){
    if(!staged)return;
    if(refit){refit=false;world.resize();world.stage(freeSpace(paused));resized=true}
    const quiet=poor||calm||empty||slow>3;
+   if(world.changing)resized=true; // another car, kit or the first sticker shows only after some more pictures, when its shaders are there
    if(!resized&&(quiet||away||now-shot<30))return;
    if(shot&&!resized)slow=now-shot>110?slow+1:0;
    world.turnStage(quiet||!shot?0:Math.min(.1,(now-shot)/1000));shot=now;resized=false;
@@ -1078,7 +1079,7 @@ async function run(){
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
    tryOn(change){world.tryOn({...looks(car.kind),...change});resized=true},
    get sprays(){return world.sprays},
-   turn(way){world.turnTo(way);resized=true},
+   turn(way){world.turnTo(way);resized=true},screenWay:(ways,x,y)=>world.screenWay(ways,x,y),
    wheels(on){world.wheels(on);resized=true},
    framed(){if(staged){world.stage(freeSpace(paused));resized=true}},
    raised(){world.raise(looks(car.kind).height,true);net.car(car.kind,shownLook(car.kind));still()},
@@ -1086,7 +1087,7 @@ async function run(){
    leave(){stopErrand();stopRace();endSlide(false);idleSince=0},
    place(p,title){const from={x:car.x,z:car.z};Object.assign(car,{x:p.x,z:p.z,dir:p.dir,speed:0,steer:0,slip:0,turn:0,spin:0,gas:0,braking:false,locked:false,phys:null});world.reset(false);if(title)jumped(from,title)}});
  looks=kind=>mode.life.look(kind);
- const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0,mode.life.car(kind)?.buferi??null,looks(kind).rimStyle??null,looks(kind).rimColor??null,looks(kind).offset||0,looks(kind).rearOffset??null,looks(kind).plate??null];
+ const shownLook=kind=>[mode.life.car(kind)?.krasa??null,Math.round(looks(kind).rust*RUST_STEPS),mode.life.car(kind)?.neonkrasa??null,looks(kind).height||0,looks(kind).rims||0,mode.life.car(kind)?.buferi??null,looks(kind).rimStyle??null,looks(kind).rimColor??null,looks(kind).offset||0,looks(kind).rearOffset??null,looks(kind).plate??null,looks(kind).stickers??null];
  // Whatever a workshop has done to the car, the others hear of it.
  let lookSent='';const tellLook=()=>{const now=car.kind+shownLook(car.kind);if(now!==lookSent){lookSent=now;net.car(car.kind,shownLook(car.kind))}};
  const story=storyMode({mode,world,map,sound,film,act:acted,notify,metres,panel,
@@ -1395,6 +1396,7 @@ async function run(){
    pad.rest();showPad(pad.active);menus.typed(true);
    // Arrows, Enter and Backspace in an open panel, see pad-menu.js.
    const open=paused||(mode.scene?'win':story.choosing?'firstCar':'');
+   if(open==='shop'&&mode.shopKey(e)){e.preventDefault();wake();return}
    if(open&&menus.key(e,open)){e.preventDefault();wake();wakeSound();return}
    if((e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement)&&e.code!=='Escape'&&!e.target.closest('#volumeBox,#fizika input')&&!((e.target===blur||e.target.closest('#volumeSetting,#mixMore'))&&binds.action(e.code)==='pause'))return;
    const k=e.code,act=binds.action(k);
