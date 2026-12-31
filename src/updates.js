@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.685',date:'31.12.2026.',title:'Lēnam telefonam vieglāka grafika ar vienu pogu',changes:[
+  ['Lēnam telefonam vieglāka grafika ar vienu pogu',
+   'Ja telefons netiek līdzi arī ar grafiku “Ātra”, nākamreiz sākuma lapā ir poga “Ieslēgt “Vienkāršo””',
+   'Pati grafika nepārslēdzas, vari arī palikt pie “Ātrās”']
+ ],tip:'atpakaļ to nomaini sadaļā Opcijas → Grafika.'},
  {version:'0.684',date:'31.12.2026.',title:'Čatā var rakstīt arī tikai tuvākajiem 50 m',changes:[
   ['Čats ar tuvākajiem',
    'Čatā izvēlies “Tuvumā”, un ziņu saņems tikai spēlētāji līdz 50 m no tevis',
