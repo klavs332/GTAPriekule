@@ -87,9 +87,11 @@ export function beside(p,i,side){
  const r=side/Math.hypot(u-a,v-b);
  return [x-(v-b)*r,z+(u-a)*r];
 }
-export function closeTo([x,z],path,r){
+export function closeTo(at,path,r){
+ // Hundreds of thousands of times while loading, so no pair is taken apart.
+ const x=at[0],z=at[1];
  for(let i=1;i<path.length;i++){
-  const [a,b]=path[i-1],[u,v]=path[i],dx=u-a,dz=v-b;
+  const a=path[i-1][0],b=path[i-1][1],dx=path[i][0]-a,dz=path[i][1]-b;
   const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
   if((x-a-dx*t)**2+(z-b-dz*t)**2<r*r)return true;
  }

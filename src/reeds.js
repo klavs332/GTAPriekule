@@ -94,11 +94,11 @@ function tuft(cobs=false){
 // Include footpaths, which are too narrow for the driving surface lookup.
 function clearance(x,z,paths){
  let gap=12;
- for(const {p,w,box} of paths){
-   const pad=gap+w*.5;
+ for(let n=0;n<paths.length;n++){
+   const {p,w,box}=paths[n],pad=gap+w*.5;
    if(!overlaps(box,x-pad,z-pad,x+pad,z+pad))continue;
    for(let i=1;i<p.length;i++){
-     const [u,v]=p[i-1],[a,b]=p[i],dx=a-u,dz=b-v;
+     const u=p[i-1][0],v=p[i-1][1],dx=p[i][0]-u,dz=p[i][1]-v;
      const t=clamp(((x-u)*dx+(z-v)*dz)/Math.max(.001,dx*dx+dz*dz),0,1);
      gap=Math.min(gap,Math.sqrt((x-u-dx*t)**2+(z-v-dz*t)**2)-w*.5);
    }
@@ -164,11 +164,11 @@ export function reeds(scene){
  const matrix=new T.Matrix4(),scale=new T.Vector3(),tint=new T.Color(),straw=new T.Color(0xa99c66);
  for(const clumps of cells.values()){
    // Cattail stands in the tall stretches, a few cobs together.
-   const cattail=clumps.filter(([x,,z,h,,,r])=>h>.62&&r<.5&&Math.sin(x*.9)+Math.sin(z*.7)>.1);
+   const cattail=clumps.filter(({0:x,2:z,3:h,6:r})=>h>.62&&r<.5&&Math.sin(x*.9)+Math.sin(z*.7)>.1);
    for(const [shape,list] of [[geo,clumps],[heads,cattail]]){
      if(!list.length)continue;
      const mesh=new T.InstancedMesh(shape,mat,list.length);
-     list.forEach(([x,y,z,h,a,w,r],i)=>{
+     list.forEach(({0:x,1:y,2:z,3:h,4:a,5:w,6:r},i)=>{
        if(shape===heads){h=h*1.12+.08;w=1;a+=1.1}else w*=.55+.5*h;
        mesh.setMatrixAt(i,matrix.makeRotationY(a).scale(scale.set(w,h,w)).setPosition(x,y,z));
        mesh.setColorAt(i,shape===heads?tint.setHex(0x8f8f62):tint.setHex(0x66743f).lerp(straw,december?.72+.28*r:r*r*.42).multiplyScalar(.86+.28*(r*9.7%1)));

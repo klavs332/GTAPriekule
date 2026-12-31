@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 import {deflateSync} from 'three/examples/jsm/libs/fflate.module.js';
 import {library,asset,guess} from '../src/stream.js';
-import {packGrid,unpackGrid,unpackSky} from '../src/map-data.js';
+import {bakeSky,packGrid,unpackGrid,unpackSky} from '../src/map-data.js';
 import {packSky} from './sky-pack.mjs';
+import {packSky as slimSky} from '../src/memory.js';
+import {DataTexture,DataUtils,HalfFloatType,RGBAFormat} from 'three';
 
 const part=(id,files,textContent='')=>({dataset:{id,files},textContent});
 const reply=(...bytes)=>new Response(Uint8Array.from(bytes));
@@ -129,6 +131,10 @@ test('The city height grid and every channel of the sky survive packing',()=>{
  // The page gets it without the half below the horizon, everything above is the same.
  const rows=536,part=parse(unpackSky(packSky(hdr,rows))).data,n=rows*before.width*4;
  assert.deepEqual(part.subarray(0,n),before.data.subarray(0,n));assert.deepEqual(part.subarray(-4*before.width),part.subarray(n-4*before.width,n));
+ // The game writes it straight in the format of the graphics card, bit by bit as on the way over half floats.
+ const slow=slimSky(new DataTexture(part.slice(),before.width,before.height,RGBAFormat,HalfFloatType)).image,fast=bakeSky(unpackSky(packSky(hdr,rows)),DataUtils.toHalfFloat);
+ assert.equal(fast.width,slow.width);assert.equal(fast.height,slow.height);assert.ok(Buffer.from(fast.data.buffer,fast.data.byteOffset,fast.data.byteLength).equals(Buffer.from(slow.data.buffer)));
+ assert.equal(bakeSky(new Uint8Array(hdr),DataUtils.toHalfFloat),null);
 });
 
 test('The page on disk unpacks what lies packed in it. Online the server has done that',async()=>{

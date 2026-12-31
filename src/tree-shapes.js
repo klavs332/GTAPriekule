@@ -12,7 +12,8 @@ import {once} from './once.js';
 
 const TAU=Math.PI*2,{sin,cos,hypot,sqrt,min,max}=Math;
 export function seeded(state=918273){
- return ()=>(state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296;
+ const at=new Uint32Array([state]); // a plain variable leaves a new number behind with every throw
+ return ()=>{at[0]=Math.imul(at[0],1664525)+1013904223;return at[0]/4294967296};
 }
 /** Leaf pictures: the row of a species in the atlas. The left tile is one spray, the right one a whole mass of them. */
 const LINDEN=0,MAPLE=1,OAK=2,ASH=3,BIRCH=4,SPRUCE=5,PINE=6,APPLE=7;
@@ -58,7 +59,7 @@ const sparseSpruce=pick(true,true,false);
 const add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k];
 const mixed=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const unit=v=>{const l=hypot(...v)||1;return [v[0]/l,v[1]/l,v[2]/l]};
+const unit=v=>{const l=hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l]};
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // Sample the wood itself. A fork needs to join the visible segments,
 // including on a trunk which wanders off its mathematical centre line.
@@ -264,7 +265,7 @@ function grow(kind,seed){
 
 // How dense the leaves are in each part of the crown, and how much light gets through them.
 const N=24,DIRS=[];
-for(const x of [-1,0,1])for(const y of [-1,0,1])for(const z of [-1,0,1])if([1,3].includes(x*x+y*y+z*z))DIRS.push(unit([x,y,z]));
+for(const x of [-1,0,1])for(const y of [-1,0,1])for(const z of [-1,0,1])if([1,3].includes(x*x+y*y+z*z))DIRS.push(...unit([x,y,z]));
 function light(cards,half,dense){
  const cells=new Float32Array(N*N*N),box=half*2.5,at=(x,y,z)=>{
   const i=Math.floor((x/box+.5)*N),j=Math.floor(y/1.08*N),k=Math.floor((z/box+.5)*N);
@@ -280,12 +281,12 @@ function light(cards,half,dense){
  for(let k=1;k<N-1;k++)for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const q=(k*N+j)*N+i;soft[q]=.4*cells[q]+.1*(cells[q-1]+cells[q+1]+cells[q-N]+cells[q+N]+cells[q-N*N]+cells[q+N*N])}
  const step=2/N,most=Math.ceil(1.3/step),solid=dense*step/((box/N)**2*1.08/N); // half of a card is sky, or most of it when the twigs are bare
  // Worked out where it is asked for, on the corners of the cells, and blended between them.
- const known=new Float32Array((N+1)**3*4).fill(-1),n=DIRS.length;
+ const known=new Float32Array((N+1)**3*4).fill(-1),n=DIRS.length/3;
  function node(i,j,k){
   const o=((k*(N+1)+j)*(N+1)+i)*4;if(known[o]>=0)return o;
   const X=(i/N-.5)*box,Y=j/N*1.08,Z=(k/N-.5)*box;let mean=0,x=0,y=0,z=0;
-  for(const [u,v,w] of DIRS){
-   let sum=0;
+  for(let d=0;d<DIRS.length;d+=3){
+   const u=DIRS[d],v=DIRS[d+1],w=DIRS[d+2];let sum=0;
    for(let s=.6;s<=most;s++){const q=at(X+u*step*s,Y+v*step*s,Z+w*step*s);if(q<0||(sum+=soft[q])*solid>5)break}
    const through=Math.exp(-sum*solid);mean+=through;x+=through*u;y+=through*v;z+=through*w;
   }

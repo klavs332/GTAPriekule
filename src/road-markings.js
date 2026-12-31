@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {town,closest} from './town.js';
 import {roadHeight} from './height.js';
-import {roadQuad,roadMeshes} from './road-quad.js';
+import {roadQuad,roadMeshes,Patch} from './road-quad.js';
 import {island} from './roundabout.js';
 import {pick,ultra} from './device.js';
 import {CHIPPINGS} from './road-relief.js';
@@ -174,7 +174,7 @@ export function roadMarkings(scene,{asphalt,grit}){
   const cells=new Map(),ground=roadHeight();
   for(const {x,z,dx,dz,length,width,wear=.4} of roadStripes()){
     const id=Math.floor(x/192)*512+Math.floor(z/192);
-    if(!cells.has(id))cells.set(id,{xyz:[],uv:[],index:[]});
+    if(!cells.has(id))cells.set(id,new Patch);
     const pt=(s,t)=>[x+(s*dx*length-t*dz*width)/2,z+(s*dz*length+t*dx*width)/2,s+4*Math.round(wear*8),t];
     roadQuad(ground,cells.get(id),pt(-1,-1),pt(1,-1),pt(1,1),pt(-1,1));
   }

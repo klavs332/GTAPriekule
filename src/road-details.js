@@ -2,7 +2,7 @@ import * as T from 'three';
 import {handOver} from './memory.js';
 import {closest} from './town.js';
 import {roadHeight} from './height.js';
-import {roadMeshes,roadQuad} from './road-quad.js';
+import {roadMeshes,roadQuad,roadPiece,Patch} from './road-quad.js';
 import {crossings} from './road-markings.js';
 import {byPond} from './road-wear.js';
 import {island} from './roundabout.js';
@@ -23,7 +23,8 @@ function sewered(road){
 // Illustrative ironwork only on built-up streets, drains only along kerbs. Keep the
 // centre line clear and stop before crossings, bridge decks and side streets.
 export function drainSites(town){
-  const sites=[];
+  const sites=[],lived=town.buildings.filter(h=>h.address||h.name||h.shop);
+  const peopled=(x,z)=>{for(let i=0;i<lived.length;i++){const u=x-lived[i].x,v=z-lived[i].z;if(u*u+v*v<53*53)return true}return false};
   for(const road of town.roads){
     if(road.dirt||road.bridge||road.one||road.circle||!road.name.endsWith(' iela'))continue;
     const drained=road.real>=6||road.name==='Galvenā iela';
@@ -46,7 +47,7 @@ export function drainSites(town){
         if(crossings.some(([u,v])=>(x-u)**2+(z-v)**2<6**2))continue;
         const q=closest(X,Z,false,r=>r!==road);
         if(q.s&&q.d<q.s.r.w/2+4||cornerAt(x,z,.5))continue;
-        if(!town.buildings.some(h=>(h.address||h.name||h.shop)&&(x-h.x)**2+(z-h.z)**2<53**2))continue;
+        if(!peopled(x,z))continue;
         sites.push({x,z,dx,dz,road,grate});
         // The shut-off valve of the water main sits a few steps from the sewer.
         if(!grate&&rand()<.7){
@@ -282,8 +283,8 @@ export const detailsAtlas=once(()=>{
   });
 
   const image=g.getImageData(0,0,c.width,c.height),{data}=image;
-  for(let k=0;k<data.length;k+=4)if(data[k+3]<10){
-    const x=k/4%c.width/FINE,y=Math.floor(k/4/c.width)/FINE,tint=y>=768||x>=512&&y>=512?DUST:TAR;
+  for(let y=0,k=0;y<c.height;y++)for(let x=0;x<c.width;x++,k+=4)if(data[k+3]<10){
+    const tint=y>=768*FINE||x>=512*FINE&&y>=512*FINE?DUST:TAR;
     data[k]=tint[0];data[k+1]=tint[1];data[k+2]=tint[2];
   }
   const map=handOver(new T.Texture(image));
@@ -323,18 +324,20 @@ export function roadDetails(scene,town,seams){
   const cells=new Map(),ground=roadHeight();
   function cell(x,z){
     const id=Math.floor(x/128)*512+Math.floor(z/128);
-    if(!cells.has(id))cells.set(id,{xyz:[],uv:[],index:[]});
+    if(!cells.has(id))cells.set(id,new Patch);
     return cells.get(id);
   }
   // Left, right, bottom and top of a drawing in texture coordinates.
   const frame=([x,y,w,h])=>[x/SHEET[0],(x+w)/SHEET[0],1-(y+h)/SHEET[1],1-y/SHEET[1]];
   const art=Object.fromEntries(Object.entries(ART).map(([name,box])=>[name,frame(box)]));
   const cracks=Array.from({length:8},(_,i)=>frame([i*64,256,64,512]));
-  for(const {p,crack,tar,art:name} of seams){
-    const [x,z]=p[0];
-    if((x-island.x)**2+(z-island.z)**2<32**2||p.some(q=>yardAt(...q)?.type))continue; // no cracks in gravel or grass
-    const [u,v,lo,hi]=tar?art.tar:name?art[name]:cracks[crack];
-    roadQuad(ground,cell(x,z),[...p[0],u,lo],[...p[1],v,lo],[...p[2],v,hi],[...p[3],u,hi]);
+  const q=[]; // the corners of a seam, each with its place on the sheet
+  for(const m of seams){
+    m.corners(q,4);const x=q[0],z=q[1];
+    if((x-island.x)**2+(z-island.z)**2<32**2||yardAt(x,z)?.type||yardAt(q[4],q[5])?.type||yardAt(q[8],q[9])?.type||yardAt(q[12],q[13])?.type)continue; // no cracks in gravel or grass
+    const at=m.tar?art.tar:m.art?art[m.art]:cracks[m.crack];
+    q[2]=q[14]=at[0];q[6]=q[10]=at[1];q[3]=q[7]=at[2];q[11]=q[15]=at[3];
+    roadPiece(ground,cell(x,z),q);
   }
   for(const {x,z,dx,dz,road,grate,valve} of drainSites(town)){
     const length=grate?.76:valve?.42:1.16,width=grate?.56:length;

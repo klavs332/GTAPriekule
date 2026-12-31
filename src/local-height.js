@@ -35,7 +35,10 @@ export function detailGrid(data,broad){
    const dx=(u-x)/length,dz=(v-z)/length;
    const a=raw(x-dx*7,z-dz*7),b=raw(u+dx*7,v+dz*7);
    if(a===null||b===null)continue;
-   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+   // Only the points that can lie under it, not the whole map.
+   const from=(o,d,e)=>Math.max(0,Math.ceil((o+Math.min(-7*d,(length+7)*d)-reach*Math.abs(e))/step)-1),to=(o,d,e,n)=>Math.min(n-1,Math.floor((o+Math.max(-7*d,(length+7)*d)+reach*Math.abs(e))/step)+1);
+   const I=to(x-x0,dx,dz,nx),J=to(z-z0,dz,dx,nz);
+   for(let j=from(z-z0,dz,dx);j<=J;j++)for(let i=from(x-x0,dx,dz);i<=I;i++){
      const px=x0+i*step-x,pz=z0+j*step-z;
      const s=px*dx+pz*dz,lateral=Math.abs(px*dz-pz*dx);
      if(s<-7||s>length+7||lateral>reach)continue;

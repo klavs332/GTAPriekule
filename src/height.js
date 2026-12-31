@@ -6,15 +6,17 @@ import {ligoRise} from './ligo.js';
 import raw from '../data/heights.json';
 import detail from '../data/center.bin';
 import {detailGrid} from './local-height.js';
+import {moveOut} from './map-data.js';
 import {ditchDepth} from './ditch.js';
 const n=321,rows=341,left=190,top=210; // samples in a row, rows, and the place of 0, 0
 export const clamp=(a,b,c)=>Math.min(c,Math.max(b,a));
-const a=Float32Array.from(raw,v=>v*.1-55);
-const tmp=new Float32Array(a.length);
-// Fit a continuous slope through the samples to avoid snapping the camera at grid lines.
-for(let k=0;k<2;k++){
- for (let i=0;i<a.length;i++) tmp[i]=.6*a[i]+.2*((a[i-1]??a[i])+(a[i+1]??a[i]));
- for (let i=0;i<a.length;i++) a[i]=.6*tmp[i]+.2*((tmp[i-n]??tmp[i])+(tmp[i+n]??tmp[i]));
+const a=Float32Array.from(raw,v=>v*.1-55);raw.length=0;
+{ // Fit a continuous slope through the samples to avoid snapping the camera at grid lines.
+ const tmp=new Float32Array(a.length);
+ for(let k=0;k<2;k++){
+  for (let i=0;i<a.length;i++) tmp[i]=.6*a[i]+.2*((a[i-1]??a[i])+(a[i+1]??a[i]));
+  for (let i=0;i<a.length;i++) a[i]=.6*tmp[i]+.2*((tmp[i-n]??tmp[i])+(tmp[i+n]??tmp[i]));
+ }
 }
 function row(i,s){
  let A=a[i-1],B=a[i],C=a[i+1],D=a[i+2];
@@ -27,7 +29,7 @@ function broad(x,z){
  const A=row(i-n,u),B=row(i,u),C=row(i+n,u),D=row(i+2*n,u);
  return B+.5*v*(C-A+v*(2*A-5*B+4*C-D+v*(3*(B-C)+D-A)));
 }
-const land=detailGrid(detail,broad);
+const land=detailGrid(detail,broad);moveOut(detail);
 // Ease into the higher ground between the two measured approaches.
 function terrain(x,z){
  if(x<-1500&&z>1350){

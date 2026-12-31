@@ -18,7 +18,7 @@ import {parking} from './parking.js';
 import {island} from './roundabout.js';
 import {sample} from './shader-work.js';
 import {arms,asphaltDetail,junctionTexture,onJunction,aggregate,gateEdges,gateKerbs} from './circle-surface.js';
-import {kerbed,roadWear,paintWear,slimMarks} from './road-wear.js';
+import {kerbed,roadWear,paintWear} from './road-wear.js';
 import {streetStyle} from './neighbourhoods.js';
 import {paintBaznicas} from './baznicas.js';
 import {roadDetails} from './road-details.js';
@@ -68,17 +68,16 @@ const key=(x,z)=>1000*x+z;
 const paintCells=new Map();
 const bucket=()=>({areas:[],streams:[],roads:[],buildings:[],trees:[],shrubs:[],walks:[],fences:[],wear:[],corners:[]});
 const empty=bucket();
-function index(kind,items,bounds,padding){
- for(const item of items){
-   const [x,z,X,Z]=bounds(item);
-   for(let i=Math.floor((x-padding)/W);i<=Math.floor((X+padding)/W);i++)
-     for(let j=Math.floor((z-padding)/W);j<=Math.floor((Z+padding)/W);j++){
-       const id=key(i,j);
-       if(!paintCells.has(id))paintCells.set(id,bucket());
-       paintCells.get(id)[kind].push(item);
-     }
- }
+function enter(kind,item,x,z,X,Z,padding){
+ for(let i=Math.floor((x-padding)/W);i<=Math.floor((X+padding)/W);i++)
+   for(let j=Math.floor((z-padding)/W);j<=Math.floor((Z+padding)/W);j++){
+     const id=key(i,j);let cell=paintCells.get(id);
+     if(!cell)paintCells.set(id,cell=bucket());
+     cell[kind].push(item);
+   }
 }
+function index(kind,items,bounds,padding){for(const item of items){const b=bounds(item);enter(kind,item,b[0],b[1],b[2],b[3],padding)}}
+const points=(kind,items,padding)=>{for(const p of items)enter(kind,p,p[0],p[1],p[0],p[1],padding)};
 const worn=gravelYards.map(rings=>({rings,box:aabb(rings[0])}));
 const above=k=>k==='water'?2:+(k==='parking'); // a car park on the lawn of a housing estate stays in sight
 index('areas',town.zones.map(([k,p])=>({k,p})).sort((a,b)=>above(a.k)-above(b.k)),a=>aabb(a.p),1);
@@ -154,17 +153,15 @@ const corners=town.corners.flatMap(o=>{
  if(!r||!s||r.track||s.track)return [];
  return {...o,look:r.dirt!==s.dirt?r.dirt?r:s:r.real<s.real||r.real===s.real&&!kerbed(r)?r:s,kerb:!r.dirt&&!s.dirt&&(kerbed(r)||kerbed(s))};
 });
-index('corners',corners,o=>o.box,1);
+index('corners',corners,o=>o.box,1);dressed.clear();
 index('roads',paintedRoads.filter(r=>winter||!r.track).sort((a,b)=>(a.top||0)-(b.top||0)||a.w-b.w),r=>r.box,12);
 index('roads',vecpils,r=>r.box,12);
 index('walks',walks,a=>a.box,1);
 const {marks,seams}=winter?{marks:[],seams:[]}:roadWear(paintedRoads);
-for(const list of [marks,seams])slimMarks(list);
-index('wear',marks,m=>aabb(m.p),1);
+index('wear',marks,m=>m.box,1);marks.length=0; // from here on each tile has its own
 index('fences',town.fences.map(standing).filter(p=>p.length).concat(town.streetYards.fences.map(([,p])=>p)),aabb,1);
 index('buildings',town.buildings,b=>b.box,5);
-index('trees',town.trees,([x,z])=>[x,z,x,z],18);
-index('shrubs',town.streetYards.shrubs,([x,z])=>[x,z,x,z],3);
+points('trees',town.trees,18);points('shrubs',town.streetYards.shrubs,3);
 const grass={water:'#5a969e',forest:'#69853d',wood:'#77924a',park:'#96b958',grass:'#9abd59',residential:'#a4b86a',pitch:'#74a858',industrial:'#a2b266',parking:'#8c8a83',farmland:'#cdbc6a'};
 /** Ground materials by name, once `ready`. The earth walls of the Līgo track use them too. */
 export const groundMaps={};
@@ -1271,6 +1268,7 @@ export function ground(scene,compact=false){
  gateKerbs(scene,footway());
  const stripes=!winter&&roadMarkings(scene,uniforms);
  const details=!winter&&!compact&&roadDetails(scene,town,seams);
+ seams.length=0; // they lie in the meshes now, and there is only one town
  const field=blades(scene,lawnAt,uniforms,W);
  const verge=ditchGrass();
  scene.add(verge);

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {roadHeight} from './height.js';
-import {roadQuad} from './road-quad.js';
+import {roadQuad,Patch} from './road-quad.js';
 import {kinds,SHUT,drawSign,drawGlyph,drawShape} from './race-kinds.js';
 import {RING} from './race-spots.js';
 import {winter} from './season.js';
@@ -79,13 +79,11 @@ export function raceRings(scene,glance,allocate){
  function*making(s){yield* painted(s.kind,false);yield;yield* painted(s.kind,true);yield;if(!shown.has(s.id))shown.set(s.id,make(s))}
  /** A piece of the road under the drawing. Beyond `road`, half its width in shares of `half`, it is marked as the side. */
  const flat=(s,half,long,lift,road=1)=>{
-  const f=[Math.sin(s.dir),-Math.cos(s.dir)],pt=(a,b)=>[s.x-f[1]*a*half+f[0]*b*long,s.z+f[0]*a*half+f[1]*b*long,a,b],out={xyz:[],uv:[],index:[]},side=[],g=new T.BufferGeometry();
+  const f=[Math.sin(s.dir),-Math.cos(s.dir)],pt=(a,b)=>[s.x-f[1]*a*half+f[0]*b*long,s.z+f[0]*a*half+f[1]*b*long,a,b],out=new Patch,side=[];
   for(const [a,b,mark] of road<1?[[-1,-road,1],[-road,road,0],[road,1,1]]:[[-1,1,0]]){
-   roadQuad(ground,out,pt(a,-1),pt(b,-1),pt(b,1),pt(a,1),lift);while(side.length<out.xyz.length/3)side.push(mark);
+   roadQuad(ground,out,pt(a,-1),pt(b,-1),pt(b,1),pt(a,1),lift);while(side.length<out.count)side.push(mark);
   }
-  g.setAttribute('side',new T.Float32BufferAttribute(side,1));
-  g.setAttribute('position',new T.Float32BufferAttribute(out.xyz,3));g.setAttribute('uv',new T.Float32BufferAttribute(out.uv,2));
-  g.setIndex(out.index);g.computeVertexNormals();return g;
+  return out.geometry().setAttribute('side',new T.Float32BufferAttribute(side,1));
  };
  const mesh=(g,material,order,name)=>{const m=new T.Mesh(g,material);m.name='Priekule · sacīkstes '+name;m.renderOrder=order;m.matrixAutoUpdate=false;m.visible=false;scene.add(m);return m};
  function make(s){

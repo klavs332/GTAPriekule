@@ -277,13 +277,14 @@ for(const b of town.buildings){
  if(b===medicalWing)b.roofColor=[140,93,100];
 }
 if(survey.tiles.length){
- const remaining=town.trees.filter(([x,z])=>!survey.tiles.some(([a,b,c,d])=>x>=a&&x<c&&z>=b&&z<d));
- town.trees=survey.trees.concat(remaining,north.trees,paplaka.trees);
+ // {0:x,1:z} takes a pair apart like [x,z], but leaves nothing for the garbage collector. There are 113 thousand trees.
+ const remaining=town.trees.filter(({0:x,1:z})=>!survey.tiles.some(t=>x>=t[0]&&x<t[2]&&z>=t[1]&&z<t[3]));
+ town.trees=survey.trees.concat(remaining,north.trees,paplaka.trees);survey.trees.length=0;
 }
 // Two trees of the scan stand where the north building of Aizputes iela 7 is now.
-town.trees=town.trees.filter(([x,z])=>!(x===-210.5&&z===-392.5||x===-208.5&&z===-395.5));
+town.trees=town.trees.filter(({0:x,1:z})=>!(x===-210.5&&z===-392.5||x===-208.5&&z===-395.5));
 // The open terrain data predates the new fire station.
-town.trees=town.trees.filter(([x,z])=>{
+town.trees=town.trees.filter(({0:x,1:z})=>{
  if(lotAt(x,z,2))return false;
  const u=(x-15.25)*.9803+(z+805.21)*.1974,v=(z+805.21)*.9803-(x-15.25)*.1974;
  // Retain the surveyed roadside tree line outside the narrow driveway.
@@ -291,7 +292,7 @@ town.trees=town.trees.filter(([x,z])=>{
 });
 // The two measured crowns overhang the drive behind the garages. Keep the trunks on its verge.
 for(const tree of town.trees){
- if(Math.hypot(tree[0]-369,tree[1]+23)>42)continue;
+ if(Math.abs(tree[0]-369)>42||Math.hypot(tree[0]-369,tree[1]+23)>42)continue;
  const [u,v]=alongRow(tree[0],tree[1]);
  if(u>18&&u<37&&v>0&&v<6.5)tree.splice(0,2,...atPulveris(u,8.2));
 }
@@ -305,7 +306,7 @@ addPurmsatiRoad(town);
 addPurmsati(town);
 addGramzda(town);
 joinDambja(town);joinPumpura(town);widenRoads(town);
-const {roads,buildings,trees,streams,zones,bounds}=town;
+const {roads,buildings,streams,zones,bounds}=town;
 const poolsAtLigo=(x,z)=>x>1990&&x<2260&&z<-1380&&z>-1560&&pools.some(p=>inside(x,z,p));
 // The streets that the pictures of the town show unpaved, or paved where the map says otherwise. `loose` is where
 // along z they are gravel. The races were balanced on asphalt, so the streets they run on keep its grip,
@@ -343,12 +344,13 @@ export function inside(x,z,p){
 }
 export function aabb(p){
  let x=1e7,z=1e7,X=-1e7,Z=-1e7;
- for(const [u,v] of p){x=Math.min(x,u);z=Math.min(z,v);X=Math.max(X,u);Z=Math.max(Z,v)}
+ for(let i=0;i<p.length;i++){const u=p[i][0],v=p[i][1];x=Math.min(x,u);z=Math.min(z,v);X=Math.max(X,u);Z=Math.max(Z,v)}
  return [x,z,X,Z];
 }
 export function overlaps(rect,x,z,X,Z){
  return rect[0]<X && rect[1]<Z && rect[2]>x && rect[3]>z;
 }
+const nothing=[];
 class Grid{
  constructor(){this.cells=new Map()}
  add(p,item,r){
@@ -360,7 +362,7 @@ class Grid{
   }
  }
  remove(item){for(const cell of this.cells.values()){const i=cell.indexOf(item);if(i>=0)cell.splice(i,1)}}
- at(x,z){return this.cells.get(Math.floor(x/40)*1000+Math.floor(z/40))||[]}
+ at(x,z){return this.cells.get(Math.floor(x/40)*1000+Math.floor(z/40))||nothing}
 }
 const lanes=new Grid,solid=new Grid,wet=new Grid,barriers=new Grid,segments=[];
 function segment(a,b,r){
@@ -390,17 +392,26 @@ for(const b of buildings){
 }
 // Re-filter canopy points against the newly confirmed courtyard buildings
 // before sharing them with the renderer and the collision grid.
-town.trees=trees.filter(([x,z])=>!solid.at(x,z).some(b=>(b.i<0||b.survey.outline)&&(
-  inside(x,z,b.p)||b.edges.some(s=>dist2(x,z,s)<1.3**2))));
-// Preserve the variation of the other trees when pruning unsupported returns.
-town.trees=town.trees.filter((tree,i)=>{
- const crown=crowns[tree[0]+','+tree[1]];
- tree.order=i;
- if(crown)tree.crown=crown;
- return !crown||crown[0]>0;
+town.trees=town.trees.filter(({0:x,1:z})=>{
+ const list=solid.at(x,z);
+ for(let i=0;i<list.length;i++){
+  const b=list[i];if(!(b.i<0||b.survey.outline))continue;
+  if(inside(x,z,b.p))return false;
+  for(let j=0;j<b.edges.length;j++)if(dist2(x,z,b.edges[j])<1.3**2)return false;
+ }
+ return true;
 });
+let unpruned=town.trees;
+{ // The crowns are listed as 'x,z'. To put that together for every tree would make hundreds of thousands of texts.
+ const place=(x,z)=>Math.round(x*100)*7919+Math.round(z*100)&0x3fffffff,known=new Set(Object.keys(crowns).map(k=>place(...k.split(',').map(Number))));
+ town.trees=town.trees.filter(tree=>{
+  const crown=known.has(place(tree[0],tree[1]))&&crowns[tree[0]+','+tree[1]];
+  if(crown)tree.crown=crown;
+  return !crown||crown[0]>0;
+ });
+}
 // Keep the memorial pedestal and its approach clear of tree trunks.
-town.trees=town.trees.filter(([x,z])=>{
+town.trees=town.trees.filter(({0:x,1:z})=>{
  const dx=x-645.1,dz=z-914.7;
  if(Math.abs(dx)>40||Math.abs(dz)>40)return true;
  const u=Math.abs(dx*.9-dz*.435),v=dx*.435+dz*.9;
@@ -424,16 +435,16 @@ for(const [x,z,u,v] of [
  [-160.5,-414.5,-164.2,-410.9],[-153.5,-428.5,-153.1,-427.2],[-160.5,-425.5,-159.6,-423.7], // at the car park of Peldu iela 3 and behind the footway from it
  [-346.5,146.5,-349.4,147.2] // behind the hedge of Uzvaras iela 2, not among its parked cars
 ]){
- const tree=town.trees.find(([a,b])=>x===a&&z===b);
+ const tree=town.trees.find(t=>x===t[0]&&z===t[1]);
  if(tree)tree.splice(0,2,u,v);
 }
 // Echoes of the roof edge at Vaiņodes 5, not trees: the lawn there is open.
 // The last two stand on the open asphalt of the square on Tirgoņu iela, where the street view shows no trees.
 const echoes=[[-158.5,101.5],[-166.5,100.5],[-148.5,103.5],[-139.5,105.5],[-181.5,97.5],[-176.5,98.5],[340.5,-639.5],[344.5,-658.5]];
-town.trees=town.trees.filter(([x,z])=>!echoes.some(([u,v])=>u===x&&v===z));
+town.trees=town.trees.filter(({0:x,1:z})=>!echoes.some(e=>e[0]===x&&e[1]===z));
 // Replace only the old canopy returns at the shop front. Keep the order
 // keys so every other tree keeps its original species and orientation.
-town.trees=town.trees.filter(([x,z])=>!(x===31.5&&z===-641.5||x===64.5&&z===-635.5||x===90.5&&z===-624.5||
+town.trees=town.trees.filter(({0:x,1:z})=>!(x===31.5&&z===-641.5||x===64.5&&z===-635.5||x===90.5&&z===-624.5||
   x===83.5&&z===-620.5||x===113.5&&z===-614.5||x===118.5&&z===-619.5));
 for(const [x,z,height] of [[84.26,-623.78,6.6],[93.82,-621.27,6.1],[99.81,-619.78,6.5],
   [105.31,-618.43,6.2],[112.72,-616.58,6.3],[119.3,-614.94,5.9]]){
@@ -454,14 +465,19 @@ for(const t of town.trees)if(!t.pollard&&!t.spruce&&soilAt(t[0],t[1])===0){
 }
 // Nothing grows through the owner's paving.
 // Nor on the road over the dam and in its wall, see dambja-dam.js.
-town.trees=town.trees.filter(([x,z])=>!onDam(x,z,.7));
+town.trees=town.trees.filter(({0:x,1:z})=>!onDam(x,z,.7));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!onDam(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v,,r])=>![0,.5,1].some(t=>onDam(x+(u-x)*t,z+(v-z)*t,r)));
-town.trees=town.trees.filter(([x,z])=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
+town.trees=town.trees.filter(({0:x,1:z})=>!pavedAt(x,z,.9)&&!yardFirm(x,z,.35)&&clearOfLigo(x,z)&&!poolsAtLigo(x,z));
 town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,r));
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
  &&!yardFirm((x+u)/2,(z+v)/2,.3));
 town.trees.push(...vecpilsTrees());
+{ // Preserve the variation of the other trees: which one each was before the pruning. Those that came later stand at the end and have -1.
+ const order=town.trees.order=new Int32Array(town.trees.length).fill(-1);
+ for(let i=0,k=0;i<order.length;i++){while(k<unpruned.length&&unpruned[k]!==town.trees[i])k++;if(k===unpruned.length)break;order[i]=k++}
+ unpruned=null;
+}
 export const trunks=plant(town.trees);
 // The rear overhang reaches the gravel. A fence would be cut at the road edge.
 const hatch=[atGetz(-.81,-1.69),atGetz(.81,-1.69),atGetz(.81,1.9),atGetz(-.81,1.9)];
@@ -538,6 +554,8 @@ export function closest(x,z,all=false,filter=null){
  let t=nearestT(x,z,best);
  return {s:best,x:best.a[0]+best.dx*t,z:best.a[1]+best.dz*t,d:dist};
 }
+/** How far [x,z] is from the edge of the nearest street that `filter` lets through, or 99. Without the object of closest(), as whole towns are asked. */
+export function edgeFrom(x,z,filter){const best=nearest(lanes.at(x,z),x,z,filter);return best?away-best.r.w/2:99}
 // The driveway through Zviedru vārti, in the building's own axes.
 function archway(b,x,z,r){
  return b.i===gateHouse.i&&Math.abs(along(x,z)-opening.mid)<opening.half-r;
