@@ -409,10 +409,22 @@ export function careerMode(host){
  // --- the lights and the gears of a drag
  let mark=null,how=null; // the last gear change, and the start
  const coarse=matchMedia('(pointer:coarse)').matches,onPad=()=>document.body.classList.contains('pad');
- /** The pointer over the arc round the speedometer, at the lights and in every gear. Green always has the middle third of the arc, even when it is narrow. */
- function pointer({idle:from=0,low,high,cut},rpm){
-  const angle=rpm<low?-30-60*(low-rpm)/(low-from):rpm<=high?-30+60*(rpm-low)/(high-low):30+60*(rpm-high)/(cut-high);
-  $('shiftPointer').style.transform='rotate('+Math.max(-90,Math.min(90,angle)).toFixed(1)+'deg)';
+ const LEAST=.4;let arced=''; // where the arc begins in the gears, as a share of the fuel cut, and the zone it shows now
+ /**
+  * The arc round the speedometer and its pointer, at the lights and in every gear. One even scale up to the fuel cut, so the pointer
+  * runs just as the engine does, and green is drawn as wide as it is. Below `from` the pointer waits at the left end.
+  */
+ function pointer({low,high,cut},rpm,from=cut*LEAST){
+  const angle=n=>Math.max(-90,Math.min(90,180*(n-from)/(cut-from)-90)),xy=a=>(110+96*Math.sin(a*Math.PI/180)).toFixed(2)+' '+(110-96*Math.cos(a*Math.PI/180)).toFixed(2);
+  const ends=[-90,angle(low),angle(high),90],shown=ends.map(a=>a.toFixed(1)).join();
+  if(shown!==arced){
+   arced=shown;
+   // A lamp is about six degrees, and every part has only whole ones.
+   ['shiftEarly','shiftGreen','shiftRed'].forEach((id,i)=>{
+    $(id).setAttribute('d','M'+xy(ends[i])+'A96 96 0 0 1 '+xy(ends[i+1]));$(id).setAttribute('pathLength',10*Math.max(1,Math.round((ends[i+1]-ends[i])/6)));
+   });
+  }
+  $('shiftPointer').style.transform='rotate('+angle(rpm).toFixed(1)+'deg)';
  }
  function paintDrag(dt){
   const l=race.lights,on=!!l&&race.state!=='done';
@@ -426,7 +438,7 @@ export function careerMode(host){
    // Still at the lights: the same arc, from idle to the fuel cut, shows the revs for the start.
    const now=startGrade(car.spec,e.rpm);
    $('shifts').dataset.zone=now;$('shifts').dataset.mark=now==='early'?'':now;
-   pointer(startZone(car.spec),e.rpm);
+   const start=startZone(car.spec);pointer(start,e.rpm,start.idle);
    write('shiftText',{early:'Uzgāzē līdz zaļajam',green:'Labi, turi zaļajā!',red:'Par daudz apgriezienu'}[now]);return;
   }
   if(mark&&(mark.time-=dt)<=0)mark=null;
