@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.677',date:'31.12.2026.',title:'Garāža atveras ar mazāk apstāšanās reizēm',changes:[
+  ['Garāža atveras ar mazāk apstāšanās reizēm',
+   'Datoros, kur attēls garāžā apstājās uz vairākām sekundēm, tas tagad notiek daudz retāk',
+   'Tur pilnā izskatā ir auto, uz kuru skaties, un kaimiņi, līdz pie tiem aizej, ir vienkāršāki']
+ ]},
  {version:'0.676',date:'31.12.2026.',title:'Uzlīmes Gata krāsotavā: liesmas, līnijas, galvaskausi',changes:[
   ['Uzlīmes Gata krāsotavā',
    'Krāsotavā “Pulveris” auto tagad var aplīmēt ar liesmām, līnijām, galvaskausiem, zvaigznēm un cipariem',
