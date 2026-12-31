@@ -6,8 +6,8 @@ Atver [nfspriekule.lv](https://nfspriekule.lv/) un spied **Spēlēt**. Lai spēl
 
 - **Pārbūvēt un pārbaudīt:** vajag Node.js 22. Projekta mapē palaid `npm ci`, `npm run build` un `npm test`. PowerShell vidē raksti `npm.cmd`.
 - **Piedalīties:** taisi savu zaru un PR uz `main`. Kad testi ir zaļi, uzaicināto līdzstrādnieku PR savienojas pats. Pamācība ir [docs/komanda.md](docs/komanda.md), kārtība AI rīkiem [CLAUDE.md](CLAUDE.md).
-- **Ielāde no servera:** `Priekule.html` ir viens fails, bet serveris to pārlūkam sadala: maza lapa, kods un dati (auto, attēli, skaņas, karte). Datus pārlūks patur, tāpēc pēc jaunas versijas lejupielādē tikai kodu, ap 1,2 MB. Dalījumu nosaka `tools/build.mjs`, sadala `split` failā `server/server.mjs`.
-- **Palaist lokāli:** `npm start` palaiž serveri adresē `http://localhost:8080`. Spēlēt vienatnē var arī no faila `Priekule.html`. Uzstādīšana uz Linux servera ir aprakstīta failā [server/UZSTADISANA.md](server/UZSTADISANA.md).
+- **Ielāde no servera:** GitHub izlaiduma `Priekule.html` ir resursu katalogs ar saiti uz spēli. Būve izveido pilno failu, un serveris to pārlūkam sadala: maza lapa, kods un dati (auto, attēli, skaņas, karte). Datus pārlūks patur, tāpēc pēc jaunas versijas lejupielādē tikai kodu, ap 1,2 MB. Dalījumu nosaka `tools/build.mjs`, sadala `split` failā `server/server.mjs`.
+- **Palaist lokāli:** pēc `npm ci` un `npm run build` komanda `npm start` palaiž serveri adresē `http://localhost:8080`. Spēlēt vienatnē var arī no faila `Priekule.html`. Uzstādīšana uz Linux servera ir aprakstīta failā [server/UZSTADISANA.md](server/UZSTADISANA.md).
 
 ## Apraksti
 

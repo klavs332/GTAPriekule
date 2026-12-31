@@ -58,7 +58,7 @@ export function library(parts,fetchFile=fetch){
   }
  }
  const url=part=>'/d/'+part.dataset.id;
- async function download(part,priority,progress){
+ async function download(part,priority,progress,once=false){
   for(let attempt=0;;attempt++){
    let got=0,timer=0;
    // On a slow phone the start may well take longer than any fixed time. What counts is whether something still comes.
@@ -84,13 +84,14 @@ export function library(parts,fetchFile=fetch){
     return;
    }catch(error){
     progress?.(-got);
-    if(error.gone||attempt>=TRIES)throw error;
+    if(once||error.gone||attempt>=TRIES)throw error;
     clearTimeout(timer);
     await sleep(Math.min(4000,500*2**attempt));
    }finally{clearTimeout(timer)}
   }
  }
  function get(part,priority='high',progress){
+  if(priority==='high')part.wanted=true;
   if(part.bytes||!part.left)return Promise.resolve();
   return part.pending??=download(part,priority,progress).finally(()=>{part.pending=null});
  }
@@ -148,12 +149,30 @@ export function library(parts,fetchFile=fetch){
   // Leave the network and the main thread available for a car or a film
   // selected by the player. A failed prefetch does not stop the queue.
   const queue=parts.filter(p=>later(p.first)&&!music(p.first)&&!levelled(p.first)&&!asked(p.first)).sort((a,b)=>order(a.first)-order(b.first));
+  // Bound speculative traffic even when new cars and films are added.
+  // Count decoded bytes (the same lengths as the /d/ catalog) and attempts.
+  let remaining=(keep?8:2)*1024*1024,slots=keep?24:8;
   for(const p of queue){
+   if(!slots||!remaining)break;
+   if(p.size>remaining)continue;
    if(p.bytes||!p.left||p.pending)continue;
    await idle();
    while(globalThis.document?.hidden)await new Promise(ok=>document.addEventListener('visibilitychange',ok,{once:true}));
    if(p.bytes||!p.left||p.pending)continue;
-   if(!keep){try{const r=await fetchFile(url(p),{priority:'low'});if(r.ok)await r.arrayBuffer()}catch{}continue}
+   remaining-=p.size;slots--;
+   if(!keep){
+    // Share an in-flight phone prefetch with a real selection, but let
+    // the browser alone cache unused bytes. A failed guess is disposable.
+    try{
+     p.pending=download(p,'low',null,true).catch(error=>{
+      if(!p.wanted)throw error;
+      return download(p,'high');
+     }).finally(()=>{p.pending=null});
+     await p.pending;
+     if(!p.wanted)p.bytes=null;
+    }catch{} // demand can retry
+    continue;
+   }
    try{await get(p,'low')}catch{} // demand can retry
   }
  }
