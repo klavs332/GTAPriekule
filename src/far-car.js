@@ -135,7 +135,7 @@ const alike=o=>Array.isArray(o.material)||o.isInstancedMesh||o.children.length||
  * off the camera's layer. `round` is for the player's own car: its wheels go on turning, and what gets dents stays by itself. Whoever shows and hides them for another reason knows nothing about it.
  */
 export function farCar(auto,round=false){
- const {chassis,wheels}=auto,parts=[],gone=[],rough=[],alone=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
+ const {chassis,wheels}=auto,parts=[],gone=[],rough=[],alone=[],lights=[],kin=new Map(),own=new Set(wheels.map(w=>w.pivot)),back=new T.Matrix4();
  auto.group.updateMatrixWorld(true);back.copy(chassis.matrixWorld).invert();
  const walk=(o,wheel,inside)=>{
   if(!o.visible&&!wheel)return;
@@ -149,6 +149,7 @@ export function farCar(auto,round=false){
    else if(!wheel&&!round){const key=alike(o);if(key)kin.has(key)?kin.get(key).push(o):kin.set(key,[o])}
    const at=what==='out'?null:back.clone().multiply(o.matrixWorld),m=known(o.material);
    if(what==='one')parts.push([o.geometry,at,colourOf(o,wheel),m.vertexColors]);
+   if(!round&&what==='own'&&stays(o)&&!o.userData.contactShadow)lights.push(o);
    if(!round&&what==='one')rough.push(parts.at(-1));
    else if(!round&&what==='own'&&!stays(o)){alone.push(o);const pane=isPane(o,m)||m.transparent;rough.push([o.geometry,at,pane?PANE:m.color.clone().lerp(SKY,.07),!pane&&m.vertexColors,pane?.03:0])}
   }
@@ -158,7 +159,7 @@ export function farCar(auto,round=false){
  // Doors and windows of some cars are a mesh for every piece. Those of one material are drawn as one.
  const groups=[...kin.values()].filter(list=>list.length>1);for(const list of groups)gone.push(...list);
  const jobs=[parts,...groups.map(list=>list.map(o=>[o.geometry,back.clone().multiply(o.matrixWorld),NUMBER]))],made=[];
- const masks=gone.map(o=>o.layers.mask),lone=alone.filter(o=>!gone.includes(o)),aside=lone.map(o=>o.layers.mask);let steps=null,level=0,last=null,making=null;
+ const masks=gone.map(o=>o.layers.mask),lone=alone.filter(o=>!gone.includes(o)),aside=lone.map(o=>o.layers.mask),shining=lights.filter(o=>!gone.includes(o)),lit=shining.map(o=>o.layers.mask);let steps=null,level=0,last=null,making=null;
  const finished=()=>made.length===jobs.length,branches=pruned(auto.group);
  return {/** So many draw calls fewer. */saves:gone.length-jobs.length,get mesh(){return finished()?made[0]:null},get shown(){return level>0},get coarse(){return level===2},get done(){return !!last||!rough.length},
   /** After work(): the coarse shape, also some milliseconds. True when there is nothing left to do. */
@@ -186,12 +187,12 @@ export function farCar(auto,round=false){
    }
    return true;
   },
-  /** `farthest` is the coarse one, as soon as it is there. */
-  show(on,farthest=false){
-   const to=!on?0:farthest&&last?2:1;if(!finished()||to===level&&!(to&&branches.stale))return;
+  /** `farthest` is the coarse one, as soon as it is there. `bare`: without its lamps and pictures too, so with no shader of its own at all. */
+  show(on,farthest=false,bare=false){
+   const to=!on?0:farthest&&last?bare?3:2:1;if(!finished()||to===level&&!(to&&branches.stale))return;
    if(!to!==!level)gone.forEach((o,i)=>o.layers.mask=to?0:masks[i]);
    made.forEach((m,i)=>m.layers.mask=to===1||to===2&&i&&stays(groups[i-1][0])?1:0);
-   lone.forEach((o,i)=>o.layers.mask=to===2?0:aside[i]);if(last)last.layers.mask=to===2?1:0;level=to;
+   lone.forEach((o,i)=>o.layers.mask=to>1?0:aside[i]);shining.forEach((o,i)=>o.layers.mask=to>2?0:lit[i]);if(last)last.layers.mask=to>1?1:0;level=to;
    if(to)branches.renew();else branches.whole();
   },
   /** Before the car itself: the materials belong to others. */

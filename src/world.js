@@ -167,7 +167,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  let veiled=()=>false,pictures=false;
  /** One piece of work in a frame, except while the loading screen covers the change of his car, see hasten(). */
  const easy=()=>gentle&&!(change&&hidden?.());
- const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:easy});
+ const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4,wait:({userData:{sale}})=>!!sale&&firsts.slow&&!freely&&sale!==atShop}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:easy});
  // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
  if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}).meet,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy]);
@@ -735,7 +735,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(spare?.ready?.())spare.ready=null;
   seated=inside&&!reel?.outside;perf.to('salons');cabinWork(inside&&unveiled?Infinity:2);perf.to('citi auto un cilvēki');
   const folk=task.races?.folk;company.update(dt,folk?others.concat(folk.car):others,camera,page);waiting.update(dt,folk,camera.position);if(reel)company.film({x:Infinity,z:0}); // no names in a scene
-  errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
+  errand.update(dt,task.i,task.act,car,tall,task.cargo);tray.update(auto,task.cargo);services.update(dt,x,z,sky.night,atShop=task.shop||'');starts.update(dt,x,z,sky.night,task.races?.list,task.races?.active,task.races?.goal);
   perf.to('dūmi un pēdas');patrol(dt,others,sky.night);smoke(dt,smoking,camera,tall,pipesOf,chassisOf);fire(dt,smoking,camera,tall,sky.night,chassisOf,pipesOf);
   powder(dt,rolling||under||air?.flying||air?.roof?{...car,speed:0,slip:0,spin:0}:car,auto,tall,type,soil.includes(1)&&x>1890&&x<2250&&z< -1160&&z> -1460,heap,others,company.shape,camera);
   marks.others?.(dt,others,company.shape,camera,tall);
@@ -901,7 +901,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * What would only make him wait before the first drive, a car at each step. `true` after a small step, the next may follow in the next frame.
   * A weak phone has no memory for cars nobody sees, except for those whose model it has already.
   */
- let chores=null,quiet=0,last=0;const firsts=firstWatch();
+ let chores=null,quiet=0,last=0,freely=false,atShop='';
+ // The cars for sale beside the road are not worth that he stands still for each of their shaders. They get them behind a menu or when he stands at them.
+ let slowly=false;const SLOW='priekule-leni-seideri';try{slowly=localStorage.getItem(SLOW)==='1'}catch{}
+ const firsts=firstWatch(firstCount,slowly,slow=>{try{localStorage.setItem(SLOW,slow?1:0)}catch{}});
  function*errands(){
   if(poor)return;
   // His own, so that the garages open at once.
@@ -925,6 +928,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   */
  function rest(resting,behind=false){
   const now=performance.now();firsts.frame(now);
+  if(behind&&services.waits&&now>last+3000){const before=firstCount();freely=true;services.finish();freely=false;if(firstCount()>before){last=now;return}}
   if(!chores||(touch||xbox)&&light&&!behind)return;
   if(!resting||drag||firsts.slow&&!behind){quiet=now+4000;return}
   if(behind)quiet=Math.min(quiet,last+(firsts.slow?3000:400));
