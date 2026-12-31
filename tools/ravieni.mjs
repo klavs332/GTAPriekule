@@ -53,6 +53,8 @@ export function report(rows,{least=600}={}){
     // What the game takes the screens for: no iPhone shows more than 120.
     const screens=[...new Set(own.map(r=>r.parluks))].map(b=>[b,[...total(own.filter(r=>r.parluks===b)).c].filter(([k])=>k.startsWith('ekrāns ')).map(([,v])=>v[2]).sort((a,b)=>a-b)]).filter(([,l])=>l.length);
     if(screens.length)say('Nomērītie ekrāni, Hz: '+screens.map(([b,l])=>b+' '+l.join(', ')).join('; '));
+    const memory=[...t.c].filter(([k])=>k.startsWith('atmiņa ')).map(([k])=>k.slice(7));if(memory.length)say('Telefonu atmiņa: '+memory.join(', '));
+    const offer=[...t.c].filter(([k])=>k.endsWith(' Vienkāršo'));if(offer.length)say('Grafika “Vienkārša”: '+offer.map(([k,[n]])=>k.split(' ')[0]+' '+n+' x').join(', '));
     const spots=[...t.p].filter(([,v])=>v[0]>2).sort((a,b)=>b[1][1]-a[1][1]).slice(0,8);
     if(spots.length)say('Vietas (x, z, kvadrāts 60 m): '+spots.map(([k,[n]])=>k.replace(',',', ')+': '+n+' x').join('; '));
   }

@@ -132,6 +132,14 @@
 .pauseEvents:has(>:not([hidden])){margin-bottom:4dvh}
 #menu .pauseEvents>*{margin:0}
 #menu #skipStory{padding:10px 16px}
+#menuSimple:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px;border:1px solid var(--gold)}
+.pauseEvents:has(#menuSimple:not([hidden])){max-height:56dvh}
+#menu #raceActions:not([hidden])+#menuSimple{margin-top:8px}
+@media(max-height:500px){#menu:has(#raceActions:not([hidden])+#menuSimple:not([hidden])) #menuWho{display:none}}
+#menuSimple p{grid-column:1/-1;margin:0;font-size:15px;line-height:1.35}
+#menuSimple b{color:var(--gold)}
+#menuSimple button{display:flex;justify-content:center;align-items:center;min-width:0;min-height:44px;padding:6px;text-align:center;font-size:15px;font-weight:700}
+#menuSimple :not(.gold):is(button){background:#211e1ced;border:1px solid #ffffff36}
 
 /* Horizontālā izvēlne. Melnais otas triepiens un finiša karogs ir aiz pogām. */
 #pauseBar{

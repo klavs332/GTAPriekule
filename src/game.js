@@ -131,7 +131,7 @@ function notify(s,duration=2100,destination){
 let warned=false; // it may first be uneven and later slow as well
 function tooHeavy(){
  if(warned)return;warned=true;
- if(poor){simplerOffer.make();return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000)}
+ if(poor){simplerOffer.make();if(simplerOffer.open)perf.tell('iesaka Vienkāršo',1,0);return tell('Šim telefonam arī grafika “Ātra” ir par smagu. '+(simplerOffer.open?'Nospied pauzi, tur var ieslēgt “Vienkāršo”':'Iestatījumos pie “Grafika” izmēģini “Vienkārša”'),6000)}
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  if(Object.keys(ownParts).length)return tell(`Tavi grafikas iestatījumi ${what} ir par smagu. Iestatījumos pie “Grafika” samazini kādu vai spied “Viss kā līmenī”`,7000);
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
@@ -344,6 +344,9 @@ async function run(){
  looksLike();
  if(cardless){const {title,text,address}=cardHelp();$('graphicsCard').hidden=false;$('graphicsCard').innerHTML=`<b>${title}.</b> ${text} <code>${address}</code>`}
  $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
+ // The same offer as on the start page, but in the drive that is too much for the phone.
+ $('simpleGo').onclick=()=>{perf.tell('izvēlas Vienkāršo',1,0);phoneChoice.value='vienkarsa';reload(winter,net.room?invited:'',december,rainy,true)};
+ $('simpleStay').onclick=()=>{perf.tell('atsaka Vienkāršo',1,0);simplerOffer.refuse();$('menuSimple').hidden=true};
  // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
  const place=savedFit(read);let adjusting=false,asked=0;
  const sliders=[['field','seatField',FIELD,5,'redzeslauks'],['up','seatUp',UP,1,'sedeklis'],['back','seatBack',BACK,1,'attalums']];
@@ -400,6 +403,7 @@ async function run(){
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
  {const counter=hitchCount({swept:apple?sweepWatch():null});if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,...Object.keys(ownParts).length&&{dalas:true},telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
   b:[world.sharp,world.far,steady.every>1?1:0,spares()?1:0,rate==='30'?1:0,rate==='140'?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedAt())counter.tell('nokrita, '+diedAt());
+  if(touch&&navigator.deviceMemory)counter.tell(`atmiņa ${navigator.deviceMemory} GB`,0,navigator.deviceMemory); // whether the phones that stand still now and then are those with little
   try{const lost=localStorage.getItem(LOST);if(lost){localStorage.removeItem(LOST);counter.tell('nokrita, '+lost)}}catch{}}}
  // An iPhone at 30 is not slow, it spares its battery or is hot. Only the player can change that.
  if(apple){let seen=0;const watch=setInterval(()=>{
@@ -735,6 +739,7 @@ async function run(){
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'){
      $('raceActions').hidden=story.active||film.active||!(race||mode.racing||mode.trying);
+     $('menuSimple').hidden=!touch||story.active||film.active||!simplerOffer.open;$('simpleRace').hidden=$('raceActions').hidden;
      $('restartRace').hidden=!!mode.group||mode.trying;$('leaveRaceText').textContent=mode.trying?'Beigt izmēģinājumu':'Iziet no gonkas';
      guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
      $('fabiaLabel').textContent=car.kind==='fabia'?'Atgriezties savā auto':'Braukt ar Škoda Fabia';
