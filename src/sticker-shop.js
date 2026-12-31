@@ -3,6 +3,7 @@
 import {MOST,PRICE,designOf,designs,fresh,groups,limits,pack,surfaceOf,surfaces,tidy,unpack} from './stickers.js';
 import {drawDesign} from './sticker-paint.js';
 import {colourWheel} from './colour-wheel.js';
+import {keeper,row as colourRow} from './own-colours.js';
 import {paints} from './paints.js';
 
 const make=(tag,style,text)=>{const e=document.createElement(tag);if(style)e.className=style;if(text!==undefined)e.textContent=text;return e};
@@ -18,7 +19,7 @@ const meet=(s,o)=>s.on===o.on||s.on==='b'&&'lr'.includes(o.on)||o.on==='b'&&'lr'
 const AXES={x:[1,0,0],y:[0,1,0],z:[0,0,1]};
 const shades=[{color:'#0b0b0d',name:'Melns'},{color:'#ffffff',name:'Balts'},{color:'#e01b1b',name:'Koši sarkans'},{color:'#ff6a00',name:'Koši oranžs'},{color:'#ffd21a',name:'Koši dzeltens'},{color:'#21c63a',name:'Koši zaļš'},{color:'#19b7ff',name:'Debeszils'},{color:'#1f4bff',name:'Koši zils'},...paints.filter(p=>['violets','roza','zelts','sudrabs'].includes(p.id))];
 
-/** `host`: {turn(way), screenWay(ways,x,y), end(name) the sign of a gamepad button}. */
+/** `host`: {colours: his own ones, see own-colours.js, turn(way), screenWay(ways,x,y), end(name) the sign of a gamepad button}. */
 export function stickerShop(host){
  let list=[],chosen=-1,group=groups[0][0],pane='vieta',tone='one',box=null,change=()=>{},place=surfaces[0],held=0;
  const put=(done=true)=>change(pack(list),done),look=()=>host.turn(surfaceOf(list[chosen]).way);
@@ -64,10 +65,12 @@ export function stickerShop(host){
  function paintbox(){
   const s=list[chosen],tones=make('div','tones'),row=make('div','swatches');
   const dots=['one','two'].map((key,i)=>{const b=button(`${i+1}. krāsa`,undefined,()=>{tone=key;press(tones,b);show()},key===tone),dot=make('i');b.append(dot,`${i+1}. krāsa`);tones.append(b);return dot});
-  const show=()=>{dots.forEach((d,i)=>d.style.background=[s.one,s.two][i]);[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(shades[i].color===s[tone])));wheel.set(s[tone])};
-  const wheel=colourWheel((color,done)=>{s[tone]=color;dots[tone==='one'?0:1].style.background=color;for(const b of row.children)b.setAttribute('aria-pressed','false');put(done)});
-  for(const c of shades){const b=button('Uzlīmes krāsa: '+c.name,undefined,()=>{s[tone]=c.color;show();put()},false);b.style.background=c.color;row.append(b)}
-  show();return [tones,wheel.element,row];
+  const show=()=>{dots.forEach((d,i)=>d.style.background=[s.one,s.two][i]);mark();wheel.set(s[tone]);keep.set(s[tone])};
+  const mark=()=>{for(const b of row.children)b.setAttribute('aria-pressed',String(b.dataset.color===s[tone]))};
+  const wheel=colourWheel((color,done)=>{s[tone]=color;dots[tone==='one'?0:1].style.background=color;mark();keep.set(color);put(done)});
+  const fill=()=>{row.replaceChildren(...colourRow(host.colours.list,shades).map(c=>{const b=button('Uzlīmes krāsa: '+c.name,undefined,()=>{s[tone]=c.color;show();put()},false);b.style.background=b.dataset.color=c.color;return b}));mark()};
+  const keep=keeper(host.colours,fill);
+  fill();show();return [tones,wheel.element,keep.element,row];
  }
  function tools(){
   const row=make('div','ways');
