@@ -133,7 +133,9 @@ const DIG={from:.3,over:.15,front:.46,rear:.305,push:.29};
 // Rear-wheel drive off the asphalt with the foot down: the spinning rear tyres dig in and push that much more along the car, `push` on gravel and
 // packed clay, `grass`, `snow` and `ice` there. With the key held into the bend or a slide only `held` of that is left, and the rear tyres hold
 // `slack` of it less sideways: the slide stays as wide as without it and is only faster. `ease` seconds from one to the other. Only for the player and the bosses with driven rear wheels. Asphalt is left alone.
-const PULL={push:.35,grass:.2,snow:.15,ice:.12,held:.4,slack:.28,ease:.2};
+// `nose`: how much more driven front tyres push on gravel and packed clay, for the player alone. More than `push`, because the weight leaves them as the car pulls away:
+// with it the same car is hardly slower with driven front wheels than with driven rear ones.
+const PULL={push:.35,grass:.2,snow:.15,ice:.12,held:.4,slack:.28,ease:.2,nose:.6};
 // The player sideways with the wheel turned from `turn[0]`, fully from `turn[1]`, and the pedal down from `gas[0]`, fully from `gas[1]`, wants all the
 // revs there are: nobody eases off the throttle for him. It comes and goes within `rise` seconds. Every way of steering and every ground.
 // Wheels that spin that fast would no longer hold the tail and turn the car round. So above the wheelspin that his foot would have allowed,
@@ -293,6 +295,8 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  const lets=p.drift>.4&&!input.racing&&!input.patrol&&!c.braking&&!hand&&!input.back&&!revving&&!p.free;
  p.throttle+=clamp(pedal-p.throttle,-dt/(lets?FEATHER.off:.10),dt/.10);
  const icing=snow&&(typeof type==='number'?onIce(type):onIce(type[2])||onIce(type[3]));
+ // The same for driven front wheels, only on gravel and packed clay without snow. The nose holds sideways as before.
+ const clawing=spec.drive==='front'&&!spec.coupling&&!snow&&loose&&equal&&!input.patrol&&!c.braking&&!hand&&u>-1?PULL.nose*dirtUnder(type)*p.throttle:0;
  const biting=spec.drive==='rear'&&!spec.coupling&&(snow||loose)&&equal&&!input.patrol&&!c.braking&&!hand&&u>-1;
  const into=turn*c.slip<=.02?Math.min(1,Math.abs(own?turn*.61/lock:turn)):0,most=dt*.35/PULL.ease,digsIn=biting?icing?PULL.ice:snow?PULL.snow:PULL.push+(PULL.grass-PULL.push)*soil:0;
  p.pull+=clamp(digsIn*(1-(1-PULL.held)*into)-p.pull,-most,most);p.slack+=clamp(digsIn*PULL.slack*into-p.slack,-most,most);
@@ -495,7 +499,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
   const dumped=start&&start.how!=='early'&&p.throttle>.5&&!e.shift&&e.gear===0;let bite=0;
   if(dumped&&!wild){
    const share=spec.coupling?1:(spec.drive==='front'?b*G-p.ax*h:a*G+p.ax*h)/L/G,best=Math.max(V0,Math.abs(u))*T.along*ground.soft*LAUNCH.slip*(spec.coupling?2.5:1);
-   bite=(spec.coupling?mu0:spec.drive==='front'?muF:muR*(1+pulled))*m*G*share*W.radius/(ratio*B.efficiency)*clamp(1+LAUNCH.touch*(1-spinning/best),.3,1.4);
+   bite=(spec.coupling?mu0:spec.drive==='front'?muF*(1+clawing):muR*(1+pulled))*m*G*share*W.radius/(ratio*B.efficiency)*clamp(1+LAUNCH.touch*(1-spinning/best),.3,1.4);
   }
   // Thrown round he lets it bite only where the engine pulls, so it does not bog down.
   const bites=p.flung&&p.throttle>.5?E.launch[1]:E.launch[0];
@@ -536,7 +540,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
    // An open differential passes on only what the unladen inner wheel can hold.
    const open=power&&kx*u>0?1-B.open*(rear?dR:dF)/(N/2):1;
    // ABS already limits wheel torque. Apply the extra longitudinal force only under pedal braking.
-   const longitudinal=K.boost&&p.brake&&kx*u<0&&!hand?open*(1+K.boost*p.brake):digging&&kx*u>0?open*(1+DIG.push*digging):rear&&pulled&&kx>0?open*(1+pulled):open,out=TYRES[i];
+   const longitudinal=K.boost&&p.brake&&kx*u<0&&!hand?open*(1+K.boost*p.brake):digging&&kx*u>0?open*(1+DIG.push*digging):rear&&pulled&&kx>0?open*(1+pulled):!rear&&clawing&&kx>0?open*(1+clawing):open,out=TYRES[i];
    out.fx=k*kx*longitudinal;out.fy=-k*ky;out.stiff=k*longitudinal/(fast*T.along*below.soft)*W.radius*(kx<slid?kx/slid:1);
   }
   const f=TYRES[0],q=TYRES[1];let ridge=0;const tail=spec.coupling?PLOUGH.tails:spec.drive==='front'?1:PLOUGH.tail;
