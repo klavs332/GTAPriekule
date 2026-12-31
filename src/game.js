@@ -1597,7 +1597,7 @@ async function run(){
    }
    perf.to('rādītāji');meters(s,sound,mode.mileage);driftMeter();lab.paint(now);timed();recorder.tick();
    if(cover.on)idleSince=0,cover.step(now,false);else hide($('load'),true);
-   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!input.forward&&!occupied());perf.end();
+   perf.to('darbi stāvot');world.rest(Math.abs(car.speed)<.2&&!car.gas&&!input.forward&&!occupied(),false,cover.on);perf.end();
    requestAnimationFrame(frame);
  }
  dial(car.kind);

@@ -11,22 +11,25 @@ export const firstLast=()=>last;
 export const firstWhose=()=>whose;
 const LONG=250,GONE=5000; // milliseconds: a standing player is shown a picture at least every 120, and after so long he was in another window
 /**
- * Most cards need a few milliseconds for a first drawing, some drivers a whole second, and all that time the picture stands still.
- * Call frame() in every frame: `slow` once two pictures soon after a first drawing have taken long. Then nobody should make them ahead in his sight.
+ * Most cards need a few milliseconds for a first drawing, some drivers a whole second, and all that time the picture stands still. Others stop as soon as
+ * they are handed the shader. `drawn` counts both. Call frame() in every frame that he sees, and skip() in one behind a loading screen: `slow` once two
+ * pictures soon after such a thing have taken long. Then nobody should make them ahead in his sight. `busy`: the last one may still take long, or it has just done so.
  * `was` is what the visits before found, so that it need not stop twice again, and `tell` hears of each long one from the second on. Such a driver keeps what it
  * has finished, so between two long ones there may be dozens of quick ones: only as long as it is not known to be slow do QUICK in a row forget the first.
  */
-const QUICK=40;
+const QUICK=40,BREAK=3000; // BREAK: milliseconds of peace after a long one
 export function firstWatch(drawn=firstCount,was=false,tell=()=>{}){
- let last=null,had=0,left=0,times=was?2:0,quick=0;
+ let last=null,had=0,left=0,times=was?2:0,quick=0,stopped=-Infinity;
  return {
   get slow(){return times>1},
+  get busy(){return left>0||last-stopped<BREAK},
+  skip(){last=null;left=0},
   frame(now){
    const gap=last===null?0:now-last;
    if(last===null)had=drawn();
    last=now;
    if(drawn()!==had){had=drawn();left=4} // the card is up to a few frames behind the game
-   if(left){left--;if(gap>LONG&&gap<GONE){quick=left=0;if(++times>1)tell()}else if(!left&&++quick===QUICK){quick=0;if(times<2)times=0}}
+   if(left){left--;if(gap>LONG&&gap<GONE){quick=left=0;stopped=now;if(++times>1)tell()}else if(!left&&++quick===QUICK){quick=0;if(times<2)times=0}}
   }
  };
 }
