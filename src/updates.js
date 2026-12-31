@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.697',date:'31.12.2026.',title:'Trašu līderi: top 10 starp visiem spēlētājiem katrā trasē',changes:[
+  ['Trašu līderi',
+   'Pēc sacīkstēm cilnē “Top 10” redzi labākos spēlētājus šajā trasē: laiku, auto, jaudu un datumu',
+   'Visas trases jebkurā brīdī: pauzē zem “Vēl” vai melnajā sarakstā ar pogu “Līderi”',
+   'Apļos un izkrišanā redzams gan labākais aplis, gan kopējais laiks. Ar bultiņu izvēlies, pēc kura kārtot',
+   'Ja neesi pirmajā desmitniekā, zem tabulas redzi savu vietu']
+ ],tip:'tabulas sākas tukšas, tāpēc pirmie rekordi vēl ir brīvi.'},
  {version:'0.696',date:'31.12.2026.',title:'Vienmērīgāks attēls ātros ekrānos',changes:[
   ['Vienmērīgāks attēls ātros ekrānos',
    'Ja dators 120 vai 144 kadrus pavelk tikai brīžiem, spēle biežāk paliek pie vienmērīgiem 60 vai 72 un mazāk lēkā starp abiem']
