@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.692',date:'31.12.2026.',title:'Angārs “Pie Pulvera” garāžu rindas galā un taisns laukums tās priekšā',changes:[
+  ['Angārs garāžu rindā',
+   'Angārs “Pie Pulvera” tagad ir garāžu rindas galā, vienā rindā ar krāsotavu',
+   'Asfalts garāžu priekšā ir vienā taisnā līnijā, un pie krāsotavas ir jauns grants laukums',
+   'Oranžais konteiners un divas mašīnas stāv grants laukuma galā']
+ ],tip:'aplis pie angāra tagad ir tā jaunajā vietā, un kartē to rāda angāra ikona.'},
  {version:'0.691',date:'31.12.2026.',title:'Lejas stāvvieta pie Brāļu kapiem ir tukša',changes:[
   ['Tukša stāvvieta pie Brāļu kapiem',
    'Lejas stāvvietā pie Brāļu kapiem vairs nestāv auto']
