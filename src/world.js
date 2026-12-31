@@ -169,6 +169,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  /** One piece of work in a frame, except while the loading screen covers the change of his car, see hasten(). */
  const easy=()=>gentle&&!(change&&hidden?.());
  const {all:drawAll,parts:drawParts,meet}=firstDraws({renderer,scene,camera,samples:light||thrifty?0:4,wait:({userData:{sale}})=>!!sale&&firsts.slow&&!freely&&sale!==atShop}),prepare=basicView?()=>()=>true:shaderWork({renderer,scene,camera,upload,meet,driving:easy});
+ prepare.slow=()=>firsts.slow;
  // Under the lamps of another scene the same car needs other shaders, and a picture of its own to draw first with them.
  if(!basicView)prepare.within=(scene,camera)=>shaderWork({renderer,scene,camera,upload,meet:firstDraws({renderer,scene,camera,samples:light||thrifty?0:4}).meet,driving:()=>gentle});
  const sites=[],excluded=new Set([kings.store,kings.canopy,blockId]);

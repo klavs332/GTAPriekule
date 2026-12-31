@@ -432,12 +432,13 @@ export function workshops(scene,prepare=()=>()=>true,camera=null){
  }
  /** The cars for sale that wait for their shaders, one new shader at most each time. */
  function finish(){
+  if(boxes?.street())return;
   for(const p of plain)if(p.ready()){p.body.userData.waits=false;plain.splice(plain.indexOf(p),1);return}
  }
  return {
   sites,can,finish,
-  /** Whether cars for sale still wait. */
-  get waits(){return plain.length>0},
+  /** Whether cars for sale, or his own in the garages, still wait. */
+  get waits(){return plain.length>0||!!boxes?.waits},
   /** The garages of the player: doors, cars and name plates. */
   boxes,
   update(dt,x,z,night=0,active=''){

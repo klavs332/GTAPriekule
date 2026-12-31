@@ -1,4 +1,5 @@
 import {perf} from './perf-log.js';
+import {farCar} from './far-car.js';
 import {preload} from './hangar-small.js';
 import {hangar,bay} from './hangar.js';
 import {available} from './car-assets.js';
@@ -18,6 +19,7 @@ const {count,wide,door,back,middle}=row,pi=Math.PI,depth=back-door,end=count/2*w
 const OPEN=2.85,PANELS=5,TIME=1.1; // metres of headroom, panels of a door, seconds it takes
 const SEEN=130,SHOWN=85; // metres from which the cars inside are built, and from which they are drawn
 const KEEP=light?count+1:count+3,FAR=light?400:Infinity; // finished models kept, and how far away a weak phone lets go of them
+const ROW='angārs';
 const nameOf=kind=>garage.find(g=>g.id===kind)?.name||'';
 /** Where a car without a garage waits: right of the row, level with those inside. */
 export const YARD=-end-2.4;
@@ -126,6 +128,8 @@ export function park(group){group.traverse(o=>{o.castShadow=o.userData.moves=fal
 /**
  * `prepare(group)` starts building the shaders of a model and returns a function that tells whether they are there,
  * `prepare.within(scene,camera)` makes the same for a scene with lamps of its own.
+ * `prepare.slow()` tells that each first drawing stops the picture for long, see firstWatch(). Then only the car he looks at gets its shaders in the hall, and
+ * those of the street wait for a menu: until then it stands there in plain colours, see bare().
  * A finished model stays for as long as the car is his, out of the scene while nobody can see it: built anew
  * with its shaders at every visit, it stopped the picture each time.
  * set(list,labels): for each door null or {kind,nose,away,plate,color,rust,neon,height,rims,kit}; `away` while its car is out driving.
@@ -160,10 +164,11 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  }
  for(let i=0;i<count;i++)pose(i);
  const models=new Map(); // kind -> {auto,key,town,hall,at}, see there()
+ const slow=()=>!!prepare.slow?.();
  let extra=null,outside=null,inside=null,lit=null,opening=null,index=-1,stock=[],queue=[];
  const keyOf=o=>o.kind+','+o.plate+','+o.color+','+(o.livery||'')+','+(o.stickers||'')+','+o.neon+','+(o.height||0)+','+(o.rims||0)+','+(o.kit||'')+','+(o.rimStyle||'')+','+(o.rimColor||'')+','+(o.offset||0)+','+(o.rearOffset??o.offset??0),fresh=o=>{const m=models.get(o.kind);return m?.key===keyOf(o)?m:null};
  let making=null; // the car being built, {key,o,work}
- function drop(kind){const m=models.get(kind);m.auto.group.removeFromParent();m.auto.dispose();models.delete(kind)}
+ function drop(kind){const m=models.get(kind);m.auto.group.removeFromParent();m.far?.dispose();m.auto.dispose();models.delete(kind)}
  /** The model of this car, built if there is none, for `ms` at a time. Tells whether that is done. */
  function build(o,ms=Infinity){
   if(fresh(o)||!available(o.kind,true))return true;
@@ -172,7 +177,8 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   const {work}=making;if(!work.work(ms))return false;
   const auto=work.made;making=null;auto.rust.value=o.rust||0;
   if(models.has(o.kind))drop(o.kind);
-  const m={auto,key,town:null,hall:null,at:''};models.set(o.kind,m);there(m);
+  auto.group.userData.sale=ROW; // no lot has that name, so nobody ever stands at it, see wait() in world.js
+  const m={auto,key,town:null,hall:null,at:''};models.set(o.kind,m);if(may(o))there(m);
   for(const kind of [...models.keys()])if(models.size>KEEP&&kind!==extra?.kind&&!(index<0?list:queue).some(q=>q?.kind===kind))drop(kind);
   return true;
  }
@@ -188,15 +194,22 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
  function there(m,place=index<0?'town':'hall'){
   if(opening&&place==='hall')return false;
   if(!m[place])m[place]=(place==='town'?prepare:lit||prepare)(m.auto.group,!m.town&&!m.hall);
-  if(m[place]!==true&&m[place]())m[place]=true;
+  if(m[place]!==true&&m[place]()){m[place]=true;if(place==='town')m.auto.group.userData.waits=false}
   return m[place]===true;
+ }
+ /** May it get shaders now? Where each stops the picture, in the hall only the one he looks at does. */
+ const may=o=>index<0||!slow()||o===queue[0];
+ /** Its plain shape while its shaders wait. True when that can be seen. */
+ function bare(m){
+  m.far??=farCar(m.auto);if(!m.far.work(1)||!m.far.shrink(1))return false;
+  m.far.show(true,true,true);return true;
  }
  /** The model of a car for the room, or null: until it is ready its plain shape stands in for it. */
  // Drawing must not advance every visible model a second time. Only update() works through the queue.
- const within=o=>{const m=fresh(o);return m?.hall===true?m:null};
+ const within=o=>{const m=fresh(o);if(m?.hall===true){m.far?.show(false);return m}return m&&slow()&&bare(m)?m:null};
  /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
  function stand(o,u,seen,was){
-  const m=o&&seen&&fresh(o),auto=m&&there(m,'town')?m.auto:null;
+  const m=o&&seen&&fresh(o),whole=m&&there(m,'town'),auto=whole||m&&m.auto.group.userData.waits&&bare(m)?m.auto:null;if(whole)m.far?.show(false);
   if(was&&was!==auto&&was.group.parent===group&&!cars.some((c,i)=>c===was&&middle(i)!==u))group.remove(was.group);
   if(!auto)return null;
   auto.group.visible=true;
@@ -252,6 +265,9 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
    for(let i=0;i<count;i++)if(cars[i]&&(!list[i]||list[i].away||fresh(list[i])?.auto!==cars[i])){group.remove(cars[i].group);cars[i]=null}
    const text=JSON.stringify(next.map(o=>o&&[o.kind,o.away,o.here]).concat(labels));if(text!==drawn){drawn=text;write(next,labels)}
   },
+  /** One step for the car whose shaders for the street wait. True as long as there is one. */
+  street(){for(const m of models.values())if(m.auto.group.userData.waits){there(m,'town');return true}return false},
+  get waits(){for(const m of models.values())if(m.auto.group.userData.waits)return true;return false},
   now(i){const o=list[i];if(o&&!o.away)build(o)},
   /** After loading: whatever is ready goes to the graphics card. True when nothing is left. */
   finish(){let all=true;for(const m of models.values())if(!there(m,'town')||inside&&!there(m,'hall'))all=false;return all},
@@ -290,13 +306,13 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
     let busy=false;
     for(const o of wantedCars){
      // Before the doors come into view, use every frame for shaders too. Once visible, settle already did that work.
-     const m=fresh(o);if(m&&(seen?m.town!==true:!there(m))){busy=true;break}
+     const m=may(o)&&fresh(o);if(m&&!(index<0&&m.auto.group.userData.waits)&&(seen?m.town!==true:!there(m))){busy=true;break}
     }
     const o=!busy&&wantedCars.find(o=>!fresh(o));
     if(o&&available(o.kind,true)){tell('angārs, būve');build(o,slice())}
     else if(index<0&&!busy)wait=.25;
     // Then for the street as well: he may drive out and see them through the doors.
-    if(index>=0&&!busy&&!o)for(const o of queue){const m=fresh(o);if(m&&!there(m,'town'))break}}
+    if(index>=0&&!busy&&!o&&!slow())for(const o of queue){const m=fresh(o);if(m&&!there(m,'town'))break}}
    const p=api.hold?null:atRow(x,z);
    for(let i=0;i<count;i++){
     // A door opens for a car on its way in, and stays open over one that stands below it. When he looks round
