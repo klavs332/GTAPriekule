@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.687',date:'31.12.2026.',title:'Krāsotava “Pulveris” garāžu rindas galā, un garāžas vairs neņirb',changes:[
+  ['Krāsotava “Pulveris” garāžu rindā',
+   'Krāsotava ir piebūvēta garāžu rindas galam, ar tādām pašām ķieģeļu sienām un jumtu',
+   'Aplis krāsošanai ir tieši vārtu priekšā',
+   'Krāsas flakons “Arlekīna” krāsojumam stāv pie krāsotavas stūra',
+   'Garāžu stūri un jumta malas vairs neņirb']
+ ],tip:'aizbrauc uz krāsotavu “Pulveris” un izbrauc cauri krāsas flakonam.'},
  {version:'0.686',date:'31.12.2026.',title:'Priekšpiedziņa grantī un mālā gandrīz tikpat ātra kā aizmugures piedziņa',changes:[
   ['Priekšpiedziņa grantī un mālā',
    'Priekšpiedziņas auto grantī un mālā daudz labāk uzņem ātrumu, gandrīz kā aizmugures piedziņa']
