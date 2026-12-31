@@ -37,7 +37,7 @@ import streetYards from '../data/street_yards.json';
 import lowPlants from '../data/plant_rows.json';
 import {H,clamp} from './height.js';
 import {atGetz} from './ditch.js';
-import {addObstacle,occupied,strike,report,partFrom,topple} from './impacts.js';
+import {plant,occupied,strike,report,partFrom,topple} from './impacts.js';
 import {against,world,setWorld} from './contact.js';
 import {winter} from './season.js';
 import {move} from './dynamics.js';
@@ -462,9 +462,7 @@ town.streetYards.shrubs=town.streetYards.shrubs.filter(([x,z,,r])=>!pavedAt(x,z,
 town.lowPlants.rows=town.lowPlants.rows.filter(([x,z,u,v])=>!pavedAt(x,z,.4)&&!pavedAt(u,v,.4)&&!pavedAt((x+u)/2,(z+v)/2,.4)
  &&!yardFirm((x+u)/2,(z+v)/2,.3));
 town.trees.push(...vecpilsTrees());
-export const trunks=town.trees.map(([x,z,height])=>addObstacle({
-  kind:'tree',x,z,height,radius:clamp(height*.0135,.069,.48)
-}));
+export const trunks=plant(town.trees);
 // The rear overhang reaches the gravel. A fence would be cut at the road edge.
 const hatch=[atGetz(-.81,-1.69),atGetz(.81,-1.69),atGetz(.81,1.9),atGetz(-.81,1.9)];
 const stranded={p:hatch,box:aabb(hatch),edges:hatch.map((a,i)=>segment(a,hatch[(i+1)%4]))};

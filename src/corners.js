@@ -3,6 +3,7 @@
 // Paint, kerbs, planting and the grip under the wheels all use the shapes made here.
 import {island} from './roundabout.js';
 import {getz} from './ditch.js';
+import {put} from './cell-list.js';
 
 /** The point of the piece a-b that is nearest to [x,z]. */
 export function foot(x,z,[a,b],[u,v]){
@@ -16,7 +17,7 @@ export function near(size){
   add(a,b,pad,item){
    for(let i=Math.floor((Math.min(a[0],b[0])-pad)/size);i<=Math.floor((Math.max(a[0],b[0])+pad)/size);i++)
     for(let j=Math.floor((Math.min(a[1],b[1])-pad)/size);j<=Math.floor((Math.max(a[1],b[1])+pad)/size);j++){
-     const k=key(i,j);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(item);
+     put(cells,key(i,j),item);
     }
   },
   at:(x,z)=>cells.get(key(Math.floor(x/size),Math.floor(z/size)))||[],

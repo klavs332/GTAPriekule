@@ -23,7 +23,9 @@ export function cloud(x,z,size){
  return (hash(i,j)*(1-a)+hash(i+1,j)*a)*(1-b)+(hash(i,j+1)*(1-a)+hash(i+1,j+1)*a)*b;
 }
 const ground=roadHeight(),cells=new Map();
-const cellOf=(i,j)=>{const k=key(i,j);if(!cells.has(k))cells.set(k,{pond:null,edges:null,within:false,segs:[],stops:null,deep:false,sluice:false});return cells.get(k)};
+// Most cells have no stream, no shore or nothing over the water. They share these.
+const dry=[],clear={none:true};
+const cellOf=(i,j)=>{const k=key(i,j);if(!cells.has(k))cells.set(k,{pond:null,edges:null,within:false,segs:dry,stops:null,deep:false,sluice:false});return cells.get(k)};
 /** {p,box,level}: every pond with the height of its water. */
 export const ponds=[];
 /** {p,w,levels}: every stream with the height of the water at each point of it. */
@@ -58,7 +60,7 @@ function build(){
   }
   for(let i=Math.floor(x/CELL);i<=X/CELL;i++)for(let j=Math.floor(z/CELL);j<=Z/CELL;j++){
    const near=rim.get(key(i,j)),within=inside((i+.5)*CELL,(j+.5)*CELL,p);
-   if(within||near?.d<3)Object.assign(cellOf(i,j),{pond,within,edges:near?.list||[],deep:!near});
+   if(within||near?.d<3)Object.assign(cellOf(i,j),{pond,within,edges:near?.list||dry,deep:!near});
   }
  }
  for(const [line,w] of town.streams){
@@ -94,7 +96,7 @@ function build(){
   for(let i=1;i<p.length;i++){
    const [a,b]=p[i-1],[u,v]=p[i],r=w/2+.6;
    const seg={a,b,dx:u-a,dz:v-b,inv:1/((u-a)**2+(v-b)**2||1),half:w/2,from:even[i-1],to:even[i],way:down?1:-1};
-   for(let I=Math.floor((Math.min(a,u)-r)/CELL);I<=(Math.max(a,u)+r)/CELL;I++)for(let J=Math.floor((Math.min(b,v)-r)/CELL);J<=(Math.max(b,v)+r)/CELL;J++)cellOf(I,J).segs.push(seg);
+   for(let I=Math.floor((Math.min(a,u)-r)/CELL);I<=(Math.max(a,u)+r)/CELL;I++)for(let J=Math.floor((Math.min(b,v)-r)/CELL);J<=(Math.max(b,v)+r)/CELL;J++){const c=cellOf(I,J);if(c.segs===dry)c.segs=[seg];else c.segs.push(seg)}
   }
  }
  markSluice();
@@ -123,8 +125,7 @@ function stopsOf(i,j){
  const x=(i+.5)*CELL,z=(j+.5)*CELL,R=3;
  const o={lanes:lanes.at(x,z).filter(s=>apart(x,z,s.a,s.b)<s.half+.85+R),trunks:trunks.at(x,z).filter(([a,b])=>Math.hypot(a-x,b-z)<1+R),
   walls:walls.at(x,z).filter(b=>overlaps(b.box,x-R-2,z-R-2,x+R+2,z+R+2)),lot:!!lotAt(x,z,.6+R),paved:!!pavedAt(x,z,.3+R),patches:groundPatches.filter(({box})=>overlaps(box,x-R,z-R,x+R,z+R))};
- o.none=!o.lanes.length&&!o.trunks.length&&!o.walls.length&&!o.lot&&!o.paved&&!o.patches.length;
- return o;
+ return o.lanes.length||o.trunks.length||o.walls.length||o.lot||o.paved||o.patches.length?o:clear;
 }
 /** 1 where the bed may be dug out, 0 under roads and houses. */
 function open({none,lanes,trunks,walls,lot,paved,patches},x,z){
