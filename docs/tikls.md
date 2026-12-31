@@ -46,14 +46,14 @@ Pasažieris neko nemaina: ne svaru, ne ātrumu, ne dalībnieku skaitu. Naudu, li
 
 Discord ikona ir sākuma lapā un pauzē blakus “Saglabātās spēles”, čatā un braucot blakus čata pogai (sacīkstēs tur paslēpta). Atverot saiti, spēle apstājas pauzē. Uzaicinājuma saite ir `INVITE` failā `src/discord.js`. Kamēr tā ir tukša, neviena no tām nerādās.
 
-Pie vārda virs auto, čatā, istabā, lielajā kartē un sarakstā “Kas tagad spēlē” var būt zīme. Tā dod tikai STAFF čatu, un to nevar nopelnīt.
+Pie vārda virs auto, čatā, istabā, lielajā kartē, sarakstā “Kas tagad spēlē” un trašu līderu tabulās var būt zīme. Tā dod tikai STAFF čatu, un to nevar nopelnīt.
 
 | Zīme | Krāsa | Kam | Saraksts failā `server/server.mjs` |
 |---|---|---|---|
 | DEV | zelta | spēles izstrādātājiem | `developers` |
 | CM | zaļa | kopienas vadītājiem | `managers` |
 
-Sarakstā ir spēles konta atslēga: mazajiem burtiem rakstīta e-pasta SHA-256 (`digest`). Pašu e-pastu repozitorijā neraksta. Vienam kontam ir viena zīme, un, ja tas ir abos sarakstos, paliek DEV. Zīmi piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Spēlētāji saņem tikai zīmes pazīmi (`true` ir DEV, `'cm'` ir CM), un izskats ir `src/name-badge.js`.
+Sarakstā ir spēles konta atslēga: mazajiem burtiem rakstīta e-pasta SHA-256 (`digest`). Pašu e-pastu repozitorijā neraksta. Vienam kontam ir viena zīme, un, ja tas ir abos sarakstos, paliek DEV. Zīmi piešķir tikai serveris pēc spēles konta pārbaudes. Katrs savienojums izmanto savu vienreizēju apliecinājumu, kas der 30 sekundes. Trašu līderu tabulās serveris pie spēlētāja glabā konta atslēgu (`zimes` failā `trases.json`) un zīmi katrreiz nolasa no saraksta. Spēlētāji saņem tikai zīmes pazīmi (`true` ir DEV, `'cm'` ir CM), un izskats ir `src/name-badge.js`.
 
 **Balss čats** (`src/world-voice.js`) ir kopīgs visam serverim. Atver čatu ar Enter vai pie naudas. **Klausīties** ļauj dzirdēt citus bez mikrofona. **Runāt** pieslēdz arī mikrofonu. Braucot to izslēdz ar sarkano pogu. Paslēpjot cilni vai zaudējot savienojumu, balss čats atvienojas. Serveris pārsūta 32 ms skaņas fragmentus tikai pieslēgtajiem klausītājiem un tos neglabā.
 

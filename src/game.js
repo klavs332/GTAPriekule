@@ -88,9 +88,10 @@ import {savesMenu} from './saves-menu.js';
 import {account} from './account.js';
 import {physics} from './fizika.js';
 import {accountMenu} from './account-menu.js';
-import {leaderPanel} from './leaders.js';
+import {ligoRecords} from './leaders.js';
 import {pageId,watchPlayers} from './live.js';
-import {playerName,worldChat} from './world-chat.js';
+import {playerName} from './name-badge.js';
+import {worldChat} from './world-chat.js';
 import {fillWho,whoDrives} from './who-drives.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
@@ -133,7 +134,7 @@ function notify(s,duration=2100,destination){
 let warned=false; // it may first be uneven and later slow as well
 function tooHeavy(){
  if(warned)return;warned=true;
- if(poor){simplerOffer.make();return tell('Šim telefonam arī grafika “Ātra” ir par smagu. Iestatījumos pie “Grafika” izmēģini “Vienkārša”',5000)}
+ if(poor){simplerOffer.make();if(simplerOffer.open)perf.tell('iesaka Vienkāršo',1,0);return tell('Šim telefonam arī grafika “Ātra” ir par smagu. '+(simplerOffer.open?'Nospied pauzi, tur var ieslēgt “Vienkāršo”':'Iestatījumos pie “Grafika” izmēģini “Vienkārša”'),6000)}
  const lighter=graphicsNames[below(drawn)],what=touch?'telefonam':'datoram';
  if(Object.keys(ownParts).length)return tell(`Tavi grafikas iestatījumi ${what} ir par smagu. Iestatījumos pie “Grafika” samazini kādu vai spied “Viss kā līmenī”`,7000);
  tell((touch?phoneChoice:graphicsChoice).value?`Šī grafika ${what} ir par smagu. Iestatījumos pie “Grafika” izvēlies “${lighter}”, un spēle ies gludāk`
@@ -346,6 +347,9 @@ async function run(){
  looksLike();
  if(cardless){const {title,text,address}=cardHelp();$('graphicsCard').hidden=false;$('graphicsCard').innerHTML=`<b>${title}.</b> ${text} <code>${address}</code>`}
  $('graphicsNow').onclick=()=>reload(winter,net.room?invited:'',december,rainy,true);
+ // The same offer as on the start page, but in the drive that is too much for the phone.
+ $('simpleGo').onclick=()=>{perf.tell('izvēlas Vienkāršo',1,0);phoneChoice.value='vienkarsa';reload(winter,net.room?invited:'',december,rainy,true)};
+ $('simpleStay').onclick=()=>{perf.tell('atsaka Vienkāršo',1,0);simplerOffer.refuse();$('menuSimple').hidden=true};
  // The seat, the field of view and the curve of the screen. While they are being set, the driver's place is seen behind the panel.
  const place=savedFit(read);let adjusting=false,asked=0;
  const sliders=[['field','seatField',FIELD,5,'redzeslauks'],['up','seatUp',UP,1,'sedeklis'],['back','seatBack',BACK,1,'attalums']];
@@ -402,6 +406,7 @@ async function run(){
  // Why the frames of all players are uneven, in sums without a name. Always on, for everybody.
  {const counter=hitchCount({swept:apple?sweepWatch():null});if(sendHitches(counter,()=>({versija:updates[0].version,grafika:graphicsLevel,...Object.keys(ownParts).length&&{dalas:true},telefons:touch,ziema:winter,karte:counter.card+(apple?` ${Math.min(globalThis.screen.width,globalThis.screen.height)}x${Math.max(globalThis.screen.width,globalThis.screen.height)}`:''),
   b:[world.sharp,world.far,steady.every>1?1:0,spares()?1:0,rate==='30'?1:0,rate==='140'?1:0].map(v=>Math.round(v*100))}))){perf.count(counter);if(diedAt())counter.tell('nokrita, '+diedAt());
+  if(touch&&navigator.deviceMemory)counter.tell(`atmiņa ${navigator.deviceMemory} GB`,0,navigator.deviceMemory); // whether the phones that stand still now and then are those with little
   try{const lost=localStorage.getItem(LOST);if(lost){localStorage.removeItem(LOST);counter.tell('nokrita, '+lost)}}catch{}}}
  // An iPhone at 30 is not slow, it spares its battery or is hot. Only the player can change that.
  if(apple){let seen=0;const watch=setInterval(()=>{
@@ -434,11 +439,11 @@ async function run(){
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
  const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
- const leaders=leaderPanel({read,save,trials:[...trials,gonka],winter,clock,carName:id=>garage.find(g=>g.id===id)?.name||'',start:t=>t===gonka?mode.busy()||meets.open('ligo5'):start(t)});
+ const leaders=ligoRecords({read,save,trials:[...trials,gonka]});
  /** Keeps a time on Līgo if it is the player's best there, and says which place it gets among everyone's. True for a record. */
  function ligoRecord(t,time){
    const best=personal(t),board=bestKey(t);if(best&&time>=best)return false;
-   save(board,time);save(board+'.auto',car.kind);
+   save(board,time);save(board+'.auto',car.kind);if(t!==gonka)mode.ligo(t,time);
    leaders.sync(true).then(got=>{const b=got?.boards[board];if(b?.place)tell('Līderu tabulā tu esi '+b.place+'. vietā no '+b.count,5000)});
    return true;
  }
@@ -451,7 +456,7 @@ async function run(){
    e.preventDefault();const name=$('nameInput').value.trim();
    if(!isName(name)){$('nameSay').textContent='Ieraksti savu vārdu, ar burtiem vai cipariem.';return $('nameInput').focus()}
    const got=called(name);nameless=false;named?.();if(paused==='named')panel('');
-   if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, pauzē pie “Līderi” nomaini vārdu',7000);
+   if((await got)?.same)tell('Tabulā jau ir cits '+name+'. Ja tas neesi tu, sākuma lapā nomaini vārdu',7000);
  };
  // How to steer on a phone: asked before anything else in the very first game. Who tilts it shows every time how he holds it. See touch-steer.js.
  const releaseButtons=touchButtons($('touch').querySelectorAll('[data-key]'),keys);
@@ -500,8 +505,6 @@ async function run(){
  $('holdBack').onclick=()=>askSteer(steered);
  $('steerLevel').onclick=()=>{steer.level();notify('Vidus nostādīts',1400)};
  $('steerSetting').hidden=!touch;showSteer();
- $('leaderName').onclick=()=>askName(()=>showLeaders());
- function showLeaders(){panel('leaders');leaders.open(race?trial:null)}
  const driftKey=winter?'drift':'drift.vasara',slideRun={...chain(),best:Number(read(driftKey))||0}; // dry roads have a record of their own
  const showers=changeable?climate():weather();thunder.heard=(metres,late)=>sound.thunder(metres,late);let hints=true,begun=null,idleSince=0,lastPaint=-1;
  // The passing cars and walkers of the town. Nothing of it while anything is raced, timed or played together,
@@ -739,6 +742,7 @@ async function run(){
    for(const card of $('overlay').children)card.hidden=card.id!==name;
    if(name==='menu'){
      $('raceActions').hidden=story.active||film.active||!(race||mode.racing||mode.trying);
+     $('menuSimple').hidden=!touch||story.active||film.active||!simplerOffer.open;$('simpleRace').hidden=$('raceActions').hidden;
      $('restartRace').hidden=!!mode.group||mode.trying;$('leaveRaceText').textContent=mode.trying?'Beigt izmēģinājumu':'Iziet no gonkas';
      guide.menu();[$('menuBoss').textContent,$('menuCar').textContent]=mode.lines;$('menuMore').open=false;
      $('fabiaLabel').textContent=car.kind==='fabia'?'Atgriezties savā auto':'Braukt ar Škoda Fabia';
@@ -801,7 +805,7 @@ async function run(){
    const others=company().concat(mode.others());
    world.draw(0,surface().type,mode.gate||(next&&trial.gates[next]),0,0,others,{i:errand.goal??-1,act:'',cargo:errand.cargo,mood:0,shop:mode.shop,races:mode.races},[],mode.course,mode.driftTrack,calmTown()?passing:null,mode.walls);
  }
- const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','leaders','steerPick','steerHold']); // open while the story is told
+ const DURING=new Set(['','menu','settings','wheel','updates','saves','story','team','account','spot','howto','buj','named','laiki','steerPick','steerHold']); // open while the story is told
  function stopRace(){
    race=running=false;next=0;$('race').hidden=true;
  }
@@ -1088,7 +1092,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({traffic:()=>calmTown()?passing.cars:null,rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({startLigo:t=>t===gonka?mode.busy()||meets.open('ligo5'):start(t),badge:()=>konts.badge(),traffic:()=>calmTown()?passing.cars:null,rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),padName:n=>labels(pad.id)[n],room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active&&!ride.busy,guest:()=>ride.busy,arrived:i=>ride.arrived(i),act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,setLevel,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
@@ -1130,7 +1134,7 @@ async function run(){
  const showSaves=savesMenu({store,life:mode.life,testing:read('testi')==='ja',notify,
    reload(){straight();location.hash='';location.reload()}}); // a link to a car or a place is done with
  $('replayStory').onclick=()=>{location.hash='sakums';location.reload()};
- $('goLeaders').onclick=$('mapLeaders').onclick=showLeaders;
+ $('mapLeaders').onclick=()=>mode.best(race?trial:trials[0]);
  // From the spot where he is now into the scene and back again.
  const rerun=id=>BEGINNING.has(id)||scenes[id].shop?(savePosition(),location.hash='aina='+id,location.reload()):roaming()&&!mode.chasing?acted([id],null,true):notify('Vispirms pabeidz iesākto',3200);
  // The story: its acted scenes in their order, those he has seen can be watched again, the others say when they come.

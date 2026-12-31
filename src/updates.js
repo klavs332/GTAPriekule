@@ -5,6 +5,48 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.700',date:'31.12.2026.',title:'Dragā pārslēgšanas bultiņa kustas vienmērīgi',changes:[
+  ['Pārslēgšana dragā',
+   'Baltā bultiņa ap spidometru kustas vienmērīgi līdz ar motoru un pie zaļās zonas vairs pēkšņi nepaātrinās',
+   'Zaļā zona ir tik plata, cik tā ir īstajos apgriezienos, un aiz tās ir šaura sarkanā']
+ ],numbers:[['bultiņa tieši pirms zaļās','7°/s','28°/s'],['bultiņa zaļajā','81°/s','49°/s']]},
+ {version:'0.699',date:'31.12.2026.',title:'Līgo un visu trašu līderi vienā tabulā, arī sākuma lapā',changes:[
+  ['Trašu līderi visur vienādi',
+   'Līgo rezultāti tagad ir pie “Trašu līderi”: pamataplis, Džokers un gonka. Visi līdzšinējie laiki ir saglabāti',
+   'Sākuma lapas sadaļā “Trašu līderi” redzamas visas trases, auto, jauda un datums, ne tikai Līgo',
+   'Trašu līderos pie vārda redzama DEV vai CM zīme un tās krāsa',
+   'Ja vecam rezultātam nav zināma jauda, datums vai apļa laiks, tur ir svītra']
+ ]},
+ {version:'0.698',date:'31.12.2026.',title:'Lēnam telefonam gludāka grafika ar vienu pogu pauzē',changes:[
+  ['Lēnam telefonam gludāka grafika ar vienu pogu',
+   'Ja telefons netiek līdzi, nospied pauzi: tur uzreiz var ieslēgt grafiku “Vienkārša”',
+   'Ja tā nepatīk, turpat izvēlies “Palikt pie “Ātrās””']
+ ],tip:'grafiku jebkurā brīdī vari mainīt Opcijās.'},
+ {version:'0.697',date:'31.12.2026.',title:'Trašu līderi: top 10 starp visiem spēlētājiem katrā trasē',changes:[
+  ['Trašu līderi',
+   'Pēc sacīkstēm cilnē “Top 10” redzi labākos spēlētājus šajā trasē: laiku, auto, jaudu un datumu',
+   'Visas trases jebkurā brīdī: pauzē zem “Vēl” vai melnajā sarakstā ar pogu “Līderi”',
+   'Apļos un izkrišanā redzams gan labākais aplis, gan kopējais laiks. Ar bultiņu izvēlies, pēc kura kārtot',
+   'Ja neesi pirmajā desmitniekā, zem tabulas redzi savu vietu']
+ ],tip:'tabulas sākas tukšas, tāpēc pirmie rekordi vēl ir brīvi.'},
+ {version:'0.696',date:'31.12.2026.',title:'Vienmērīgāks attēls ātros ekrānos',changes:[
+  ['Vienmērīgāks attēls ātros ekrānos',
+   'Ja dators 120 vai 144 kadrus pavelk tikai brīžiem, spēle biežāk paliek pie vienmērīgiem 60 vai 72 un mazāk lēkā starp abiem']
+ ],tip:'ja gribi redzēt visus kadrus, Opcijās pie “Kadri sekundē” izvēlies “Līdz 140”.'},
+ {version:'0.695',date:'31.12.2026.',title:'Skats no augšas slīpāks: redzams vairāk ceļa priekšā',changes:[
+  ['Skatā no augšas redzams vairāk ceļa priekšā',
+   'Kamera skatās slīpāk uz priekšu, tāpēc nākamos līkumus redzi agrāk',
+   'Augstums virs auto ir tāds pats kā iepriekš']
+ ],tip:'skatus pārslēdz ar C.'},
+ {version:'0.694',date:'31.12.2026.',title:'Pēc lielas uzvaras piedāvā palielināt grūtību',changes:[
+  ['Pēc lielas uzvaras piedāvā palielināt grūtību',
+   'Ja uz Viegli vai Normāli uzvari ar vairāk nekā 5 sekunžu pārsvaru, rezultātos vari uzreiz palielināt pretinieku grūtību',
+   'Jaunā grūtība ir spēkā jau nākamajā sacīkstē, un progress nepazūd']
+ ],tip:'grūtību jebkurā brīdī vari mainīt arī iestatījumos.'},
+ {version:'0.693',date:'31.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
+  ['Spēle',
+   'Sīki uzlabojumi un labojumi']
+ ]},
  {version:'0.692',date:'31.12.2026.',title:'Angārs “Pie Pulvera” garāžu rindas galā un taisns laukums tās priekšā',changes:[
   ['Angārs garāžu rindā',
    'Angārs “Pie Pulvera” tagad ir garāžu rindas galā, vienā rindā ar krāsotavu',

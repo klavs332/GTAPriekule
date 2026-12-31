@@ -1,19 +1,10 @@
 // The chat of everyone who has the game open, in any room or alone. It has its own connection to server/server.mjs:
 // the one in net.js exists only in a room or the common town. What is written to those nearby goes over that one. Messages come as [time and number, name, text, optional mark].
-import {badgeLook} from './name-badge.js';
+import {playerName} from './name-badge.js';
 import {worldVoice} from './world-voice.js';
 const SHOWN=9000,KEEP=60,FRESH=4,MOST=5,SPAN=10000,SLOW='Pārāk daudz ziņu. Pagaidi 10 sekundes';
 /** Whom a message can be for. The server shows STAFF only to those with a DEV or CM mark, and only they get such messages. */
 const TO={all:{button:'catsAll',whom:'visiem'},near:{button:'catsNear',whom:'tuvākajiem',tag:'Tuvumā'},staff:{button:'catsStaff',whom:'komandai',tag:'STAFF'}};
-/** Render the same server-verified mark in chat, in the room and on the live list. */
-export function playerName(name,badge){
- const b=document.createElement('b'),look=badgeLook(badge);
- if(look){
-  const chip=document.createElement('span');chip.textContent=look.text;chip.className=look.chip;
-  b.className=look.owner;b.append(chip,' ');
- }
- b.append(name);return b;
-}
 /**
  * `opened` is called when the player starts writing. Returns start() to connect, open() to write
  * (false where there is no chat) and close(). `near` sends a text to those nearby, false where that is impossible,

@@ -43,7 +43,7 @@ Taustiņus var mainīt: **Opcijas** → **Vadība** → **Tastatūra un pele**, 
 | A un D vai ← un → | Stūrēšana |
 | Atstarpe | Rokasbremze. Kopā ar gāzi stāvot priekšpiedziņai un pilnpiedziņai ir burnout |
 | E | Apstājies pie Brāļu kapiem, lai uzpīpētu, vai sacīkšu aplī, pie darbnīcas, angāra, auto plača vai degvielas uzpildes stacijas. Telefonā pieskaries sacīkstes vai vietas nosaukumam. Ar otru pirkstu vari turēt rokasbremzi. |
-| C | Skats aiz auto, salonā vai no augšas |
+| C | Skats aiz auto, salonā vai no augšas. Skata no augšas attālumu, augstumu un slīpumu nosaka `HIGH` failā `src/view-fit.js` |
 | G | Ieslēgt vai izslēgt ABS |
 | V | Skats atpakaļ, kamēr tur: auto no priekšas un ceļš aiz tā. Strādā no jebkuras kameras, arī salona. Atlaižot uzreiz ir iepriekšējais skats (`behind` failā `src/world.js`). Telefonā tā nav |
 | X | Apskatīt stāvošu auto. Velc, lai pagrieztu kameru, un tuvini ar peles ritenīti. Sākot braukt, apskate aizveras |

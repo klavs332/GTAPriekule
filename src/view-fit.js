@@ -22,6 +22,11 @@ export function savedFit(read){
 export const wideShare=(aspect,strength)=>Math.min(1,NORMAL/aspect)**strength;
 export const CABIN=.65,ROAD=.35;
 /**
+ * The view from above, in metres: `back` behind the car, `up` over it, and `ahead` of it the place the camera looks at.
+ * The further that is, the flatter the view and the more of the road ahead it shows.
+ */
+export const HIGH={back:14.5,up:12.6,ahead:14};
+/**
  * How far the driver looks down, in radians. On an ordinary screen it is `tilt` of the car. A lower view keeps both
  * the dials and enough of the road at a tenth: some cars look down so much that the road would leave it at the top.
  */

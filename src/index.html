@@ -199,10 +199,9 @@
   <svg id="dial" viewBox="0 0 220 204"></svg><svg id="rev" viewBox="0 0 220 204"></svg>
   <svg id="shiftArc" viewBox="0 0 220 204" aria-hidden="true">
    <g fill="none" stroke-width="14" stroke-dasharray="8 2" stroke-dashoffset="-1">
-    <path stroke="#fff" pathLength="100" d="M14 110A96 96 0 0 1 62 26.862"/>
-    <path stroke="#91ff28" pathLength="100" d="M62 26.862A96 96 0 0 1 158 26.862"/>
-    <path stroke="#ff9d16" pathLength="40" d="M158 26.862A96 96 0 0 1 187.666 53.573"/>
-    <path stroke="#ff3821" pathLength="60" d="M187.666 53.573A96 96 0 0 1 206 110"/>
+    <path id="shiftEarly" stroke="#fff"/>
+    <path id="shiftGreen" stroke="#91ff28"/>
+    <path id="shiftRed" stroke="#ff3821"/>
    </g>
    <path id="shiftPointer" fill="white" stroke="#181411" stroke-width="2" d="M101 -6H119L110 22Z"/>
   </svg>
@@ -252,6 +251,10 @@
      <button id="restartRace"><svg><use href="#return-icon"/></svg>Sākt no jauna</button>
      <button id="leaveRace"><svg><use href="#back-icon"/></svg><span id="leaveRaceText">Iziet no gonkas</span></button>
     </div>
+    <div id="menuSimple" role="status" hidden>
+     <p><b>Telefons netiek līdzi.</b> Grafika “Vienkārša” ies gludāk: bez krūmiem un pagalmiem, tuvāka migla.<span id="simpleRace"> Sacīkste būs jāsāk no jauna.</span></p>
+     <button id="simpleGo" class="gold">Ieslēgt “Vienkāršo”</button><button id="simpleStay">Palikt pie “Ātrās”</button>
+    </div>
     <button id="skipStory" hidden>Izlaist sākumu un braukt ar savu auto</button>
    </div>
    <nav id="pauseBar" aria-label="Pauzes izvēlne">
@@ -270,7 +273,7 @@
       <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
       <button id="reset"><svg><use href="#return-icon"/></svg>Uz ceļa<kbd data-bind="reset">R</kbd></button>
       <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
-      <button id="goLeaders">Līderi</button>
+      <button id="goTimes"><svg aria-hidden="true"><use href="#cup-icon"/></svg>Trašu līderi</button>
       <button id="goHowto">Kā dabūt auto</button>
       <button id="goBuj"><svg aria-hidden="true"><use href="#help-icon"/></svg>BUJ</button>
      <button id="fabiaRide"><svg aria-hidden="true"><use href="#car-icon"/></svg><span id="fabiaLabel">Braukt ar Škoda Fabia</span></button>
@@ -298,13 +301,15 @@
    <p id="nameSay" role="status"></p>
    <button id="nameAccount" hidden>Man ir konts vai gribu to izveidot</button>
  </div>
- <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
-   <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
-   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="leaderTracks" class="pick" role="group" aria-label="Trase"></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
-   <div id="leaderSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
-   <ol id="leaderRows"></ol>
-   <p id="leaderSay" role="status"></p>
-   <div class="actions"><button id="leaderName">Mainīt vārdu</button><button id="leaderGo" class="gold">Braukt</button></div>
+ <div id="laiki" hidden class="card" role="dialog" aria-labelledby="timesTitle">
+   <div class="head"><div><div class="city">Top 10 starp visiem spēlētājiem</div><h1 id="timesTitle">Trašu līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="timesKinds" role="group" aria-label="Sacīkšu veids"></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
+   <select id="timesCourse" aria-label="Trase"></select>
+   <div id="timesSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
+   <div id="timesHead" class="timesHead" role="group" aria-label="Kārtot pēc" hidden></div>
+   <ol id="timesRows" class="times"></ol>
+   <p id="timesSay" role="status"></p>
+   <div id="timesActions" class="actions" hidden><button id="timesGo" class="gold"></button></div>
  </div>
  <div id="account" hidden class="card" role="dialog" aria-labelledby="accountTitle">
    <div class="head"><div><div class="city">NFS Priekule</div><h1 id="accountTitle">Konts</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -564,7 +569,7 @@
     <div data-on="races"><p id="othersTitle"></p><div id="others" class="races"></div></div>
     <div data-on="shops"><p id="careerParts"></p><div id="shopList" class="choice"></div></div>
    </div>
-   <div id="careerFoot"><button id="goRaces"><svg><use href="#flag-icon"/></svg>Citas sacīkstes<em id="othersOpen"></em></button><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button></div>
+   <div id="careerFoot"><button id="goRaces"><svg><use href="#flag-icon"/></svg>Citas sacīkstes<em id="othersOpen"></em></button><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button><button id="careerTimes"><svg><use href="#cup-icon"/></svg>Līderi</button></div>
  </div>
  <div id="marta" hidden class="card" role="dialog" aria-labelledby="martaTitle">
    <div class="head"><div><div class="city">Tava navigatore</div><h1 id="martaTitle">Marta</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -666,10 +671,14 @@
  </div>
  <div id="results" hidden class="card">
    <div class="head"><div><div class="city" id="resultsEvent"></div><h1 id="resultsTitle"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="resultsTabs" class="pick" role="group" aria-label="Ko rādīt" hidden><button id="resultsNow">Rezultāts</button><button id="resultsTop"></button></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
+   <div id="resultsMain">
    <blockquote id="resultsSay"></blockquote>
    <ol id="resultsOrder"></ol>
    <dl id="resultsFacts"></dl>
-   <div id="resultsEasier" hidden><p id="easierSay" role="status"></p><button id="easierGo"></button></div>
+   </div>
+   <div id="resultsTimes" hidden><p id="resultsPlace"></p><div id="resultsHead" class="timesHead" role="group" aria-label="Kārtot pēc" hidden></div><ol id="resultsRows" class="times"></ol></div>
+   <div id="resultsLevel" hidden><p id="offerSay" role="status"></p><button id="offerGo"></button></div>
    <div class="actions"><button id="resultsAgain">Vēlreiz</button><button id="resultsCareer">Melnais saraksts</button><button id="resultsGo" data-close class="gold">Braukt tālāk</button></div>
  </div>
  <div id="updates" hidden class="card" role="dialog" aria-labelledby="updateTitle">
@@ -728,7 +737,7 @@
    <div class="trial"><b>Autotrase “Līgo”</b><small id="best"></small>
     <button id="start" class="gold">Pamataplis · 930 m</button>
     <button id="joker">Ar Džokeru · 1020 m</button><button id="exitRace" hidden>Beigt laika braucienu</button>
-    <button id="mapLeaders">Līderi</button></div></div></details>
+    <button id="mapLeaders">Trašu līderi</button></div></div></details>
    </div></div>
   </div>
   <footer><details><summary>Karte © OpenStreetMap contributors · LĢIA · VZD · visi autori un licences</summary>Karte © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) · Pielāgoti reljefa, lāzerskenēšanas un ortofoto dati © <a href="https://www.lgia.gov.lv/lv/atvertie-dati" target="_blank" rel="noopener">LĢIA</a> · Pielāgoti kadastra dati © <a href="https://data.gov.lv/dati/dataset/kadastra-informacijas-sistemas-atvertie-dati" target="_blank" rel="noopener">Valsts zemes dienests</a> (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Tekstūras <a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven</a> · BMW modelis © <a href="https://sketchfab.com/3d-models/none-614c2f1660474178a1d4717b7492d1c7" target="_blank" rel="noopener">Ricy (ngon_3d)</a>, pielāgots (<a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)
