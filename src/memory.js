@@ -38,12 +38,12 @@ export function standStill(scene){
   o.updateMatrixWorld(true);o.traverse(p=>{p.matrixAutoUpdate=false});
  }
 }
-/** Directions in one byte each instead of four, as buildings.js does it. Those that still change stay as they are. */
+/** Directions in one byte each instead of four, as buildings.js does it. Those that still change stay as they are, and so do those that paging.js has already let go. */
 export function packNormals(root){
  const done=new Set();
  root.traverse(({geometry:g})=>{
   const n=g?.attributes.normal;
-  if(!n||done.has(g)||g.isInstancedBufferGeometry||!(n.array instanceof Float32Array)||n.isInterleavedBufferAttribute||n.usage!==T.StaticDrawUsage||n.count<300)return;
+  if(!n||done.has(g)||g.isInstancedBufferGeometry||!(n.array instanceof Float32Array)||!n.array.length||n.isInterleavedBufferAttribute||n.usage!==T.StaticDrawUsage||n.count<300)return;
   done.add(g);const small=new Int8Array(n.array.length);
   for(let i=0;i<small.length;i++){const v=n.array[i];if(!(Math.abs(v)<1.004))return;small[i]=Math.round(v*127)}
   g.setAttribute('normal',new T.BufferAttribute(small,3,true));
@@ -76,7 +76,7 @@ export function slimShape(g){
 export function handOverShape(g){
  if(light||touch)for(const [name,a] of Object.entries(g.attributes))if(name!=='position')a.onUpload(()=>{a.array=new a.array.constructor(0)});
 }
-/** The town stands still, so a phone keeps its colours, directions and pictures' places only on the graphics card. Call it when all of it is built. */
+/** The town stands still, so a phone keeps its colours, directions and pictures' places only on the graphics card. Call it for what is finished, again does no harm. */
 export function slimTown(scene){
  if(!light&&!touch)return;
  const done=new Set();

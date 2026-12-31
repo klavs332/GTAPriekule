@@ -6,6 +6,7 @@ import {build} from 'esbuild';
 import * as T from 'three';
 import {FETCH,LEAVE,paging} from '../src/paging.js';
 import {slimShape} from '../src/memory.js';
+import {firstDraws} from '../src/first-draws.js';
 const settle=()=>new Promise(r=>setTimeout(r,5));
 function house(x,source='src/buildings.js',move=v=>v){
  const g=new T.PlaneGeometry(20,20,30,30);g.setAttribute('color',new T.Uint8BufferAttribute(new Uint8Array(g.attributes.position.count*3).map((_,i)=>i%251),3,true));
@@ -49,6 +50,44 @@ test('On a phone corners take steps the chip can read, colours half the room, an
  const scene=new T.Scene();scene.add(m);const was=read(g.attributes.color),pages=paging(scene,{haze:()=>300,spare:true});await pages.save();
  g.attributes.color.data.onUploadCallback();assert.equal(g.attributes.color.data.array.length,0);
  pages.begin(0,0);assert.equal(pages.state.away,1);pages.update(3000,0);await settle();assert.deepEqual(read(g.attributes.color),was);
+});
+// Telefonā katru pilsētas daļu pabeidz uzreiz, skaties stands() failā src/world.js.
+const there=m=>m.geometry.attributes.position.array.length>0;
+function parted(options={}){
+ const scene=new T.Scene(),pages=paging(scene,{haze:()=>300,spare:true,...options});
+ return {scene,pages,async part(...tops){scene.add(...tops);await pages.reunite(tops);assert(tops.every(there),'whole when slimTown() measures it');await pages.settle(tops,0,0)}};
+}
+const painted=paint=>x=>{const m=house(x);m.material=paint;return m};
+test('A part of the town is saved and let go before the next one is built, and is back before he sees it',async()=>{
+ const of=painted(new T.MeshBasicMaterial()),{pages,part}=parted(),[near,far,model]=[0,5000,3000].map(of),was=numbers(far);await part(near,far,model);
+ assert(there(near)&&there(model)&&!there(far),'the last of the smallest with this shader is drawn behind the loading screen');
+ const next=of(5100);await part(next);assert(there(next)&&!there(model)&&!there(far),'now it is this one');
+ pages.update(5000,0);await settle();assert(!there(far),'nothing comes by itself before the drive begins');
+ pages.move(5000,0);assert(!pages.ready);await settle();assert(pages.ready&&there(far)&&!there(near),'he begins somewhere else');assert.deepEqual(numbers(far),was);
+ pages.move(0,0);await settle();assert(there(near)&&there(next));pages.begin(0,0);assert.deepEqual(pages.state,{all:4,away:3});
+});
+test('Whatever is drawn behind the loading screen has its shape, for every shader and every shadow',async()=>{
+ let seed=7;const random=()=>(seed=seed*16807%2147483647)/2147483647,paints=Array.from({length:9},(_,i)=>new T.MeshBasicMaterial({side:i%2?T.DoubleSide:T.FrontSide}));
+ const programs=Array.from({length:7},(_,id)=>({id,isReady:()=>true})),program=m=>programs[paints.indexOf(m)%7],any=()=>paints[Math.floor(random()*9)],{scene,pages,part}=parted({shader:m=>program(m).id});
+ for(let i=0;i<6;i++)await part(...Array.from({length:12},()=>{
+  const m=house(random()*20000),n=12+Math.floor(random()*8),g=m.geometry=new T.PlaneGeometry(20,20,n,n);m.material=any();m.castShadow=random()<.3;
+  // Of its three materials the second has no part of the shape.
+  if(random()<.3){m.material=[any(),any(),any()];g.addGroup(0,300,0);g.addGroup(300,0,1);g.addGroup(300,g.index.count-300,2)}
+  return m;
+ }));
+ assert(pages.state.away>30);const used=new Set();
+ const renderer={properties:{get:m=>({currentProgram:program(m)})},shadowMap:{},capabilities:{maxSamples:4},getRenderTarget(){},setRenderTarget(){},
+  render(world){for(const o of world.children){assert(there(o));for(const m of [].concat(o.material))used.add(program(m))}}};
+ firstDraws({renderer,scene,camera:new T.Camera(),samples:4}).all();assert.equal(used.size,7);
+ const shades=new Set();
+ scene.traverse(o=>{if(o.castShadow)for(const m of [].concat(o.material)){const kind=program(m).id+' '+m.side;if(!shades.has(kind)){shades.add(kind);assert(there(o),'see prime() in light.js')}}});
+});
+test('What a later part has in common with an earlier one comes back and stays',async()=>{
+ const of=painted(new T.MeshBasicMaterial()),{pages,part}=parted(),[one,two,other,last]=[3000,4000,5000,0].map(of),was=[one,two].map(numbers);
+ await part(one,two,other,last);assert(![one,two,other].some(there));
+ const twin=of(3100),half=of(4100);twin.geometry=one.geometry;half.geometry.setAttribute('position',two.geometry.attributes.position);
+ await part(twin,half);assert(there(one)&&there(two)&&!there(other));assert.deepEqual([one,two].map(numbers),was);
+ pages.begin(0,0);await settle();assert(there(one)&&there(two)&&there(half)&&!there(other));
 });
 test('A hedge can be run down and stands again after the town was made smaller for a phone',async()=>{
  const {outputFiles:[{text}]}=await build({stdin:{contents:"export {hedges} from './hedge.js';export {packNormals,slimShape} from './memory.js';export * as T from 'three';",resolveDir:fileURLToPath(new URL('../src',import.meta.url))},

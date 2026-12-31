@@ -111,7 +111,9 @@ import {caps} from './caps.js';
 
 // How far the springs tremble on asphalt, gravel, grass and ice, in metres.
 const SHAKE=[.003,.006,.015,.003];
-export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
+export async function makeWorld(canvas,previewPaint,step,{reducedMotion=false,look:dressed=()=>({}),onHeavy=()=>{},onGlass}={}){
+ // Whoever shows no loading bar only wants pictures, see tools/scenes.js: he never calls warm(), and the whole town stays in the memory.
+ const lean=(light||touch)&&!!step;step??=()=>{};
  const bare=apple&&light,context=xbox||ios17||bare?gameContext(canvas,{antialias:!light&&!thrifty,xbox,depth:!bare}):null,shownBy=bare?ownDepth(context):null; // see ownDepth()
  const basicView=xbox&&!context;
  const renderer=basicView?basicRenderer(canvas):new T.WebGLRenderer({canvas,context,antialias:!light&&!thrifty,powerPreference:'high-performance'});
@@ -188,6 +190,19 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  }
  // The lights and the haze come first, every shader depends on them.
  const updates=basicView?[]:[from('light',lights(scene,renderer))];
+ const paged=()=>paging(scene,{late:()=>updates[0].anew(),turn,shader:m=>renderer.properties.get(m).currentProgram?.id??'m'+m.id});
+ /**
+  * A phone finishes every part of the town as soon as it stands: packed, saved outside the page and, if it is far from him, let go. Done at the end, the old and the new numbers
+  * of the whole town were there together. So from here to warm() nobody may bend or read these shapes. The rest is packed at the end: the yards make their own cars from those of parked.js.
+  */
+ let pages=lean&&!basicView?paged():null;const stood=new WeakSet();
+ async function stands(part){
+  if(pages){
+   const tops=scene.children.filter(o=>pages.owns(o)&&!stood.has(o)),made={children:tops,traverse:f=>{for(const o of tops)o.traverse(f)}};for(const o of tops)stood.add(o);
+   await pages.reunite(tops);packNormals(made);slimTown(made);await pages.settle(tops,car.x,car.z,()=>step(part));
+  }
+  await step(part);
+ }
  /** The car he looks at in his garages, finished before he takes it. `null` lets go of it. The first one is that of the start: its pictures unpack in the meantime. */
  let photoRoom=null,studio=null,posed=false,trial=null;const lookOf=kind=>trial??dressed(kind);
  let spare={...build(car.kind),key:keyOf(car.kind)};early([spare.auto.group]);
@@ -206,15 +221,16 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const m=make();scene.add(m);sites.push(m);
  }
  await step(.45);
- from('landmarks');
- const businesses=from('shops',shops(scene,town,excluded));
+ from('landmarks');if(pages)await stands(.45);
+ const businesses=from('shops',shops(scene,town,excluded));if(pages)await stands(.46);
  // The basic renderer uses the same nearby building generator for apartment blocks.
  // Keep their yards reserved even though the detailed models are not built.
  const yardExclusions=basicView?new Set([...excluded,...blocks.keys(),...designs.keys()]):excluded;
- const apartments=basicView?null:from('flats',flats(scene,town,excluded)),centre=basicView?null:from('centre-blocks',centreBlocks(scene,town,excluded));
- await step(.48);
+ const apartments=basicView?null:from('flats',flats(scene,town,excluded));if(pages)await stands(.47);
+ const centre=basicView?null:from('centre-blocks',centreBlocks(scene,town,excluded));
+ await stands(.48);
  const yards=from('verges',verges(scene,town,yardExclusions,basicView));
- await step(.51);
+ await stands(.51);
  registerFences(parking.filter(b=>b.used).map(b=>b.fence));
  if(light&&!basicView)scene.add(...samples());
  const land=from('ground',ground(scene,basicView));
@@ -228,6 +244,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
   };
  }
+ if(pages)await stands(.53);
  const track=from('ligo-scene',ligoScene(scene));updates.push(land,track);
  let bays,heaps,saloons;
  const extra=(name,make)=>basic?null:from(name,make()); // nobody needs it to drive
@@ -237,13 +254,13 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     [.66,()=>extra('holiday',()=>decorations(scene))],
     // Each books its room before the next one looks for some, so the order matters.
     [.66,()=>saloons=from('e46-yard',yardE46(scene,prepare))],[.66,()=>extra('liepajas-yards',()=>liepajasYards(scene))],[.66,()=>extra('yards',()=>gardens(scene,town,yardExclusions))],[.67,()=>extra('street-life',()=>streetLife(scene,town))],[.67,()=>from('bralu-kapi',braluKapi(scene))],[.67,()=>extra('greenery',()=>greenery(scene,town))],[.67,()=>from('judu-kapi',juduKapi(scene))],[.67,()=>from('airfield-yard',airfieldYard(scene))],[.67,()=>heaps=from('drifts',drifts(scene))]]){
-  const update=make();if(update)updates.push(update);await step(part);
+  const update=make();if(update)updates.push(update);await stands(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
  const checkpoint=gates(scene,car),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),scenery=scenicView({still:reducedMotion}),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  slimTown(scene);
- const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await pages?.save(()=>step(.67));
+ if(!basicView)pages??=paged();await pages?.save(()=>step(.67));
  const radar=document.getElementById('mini');
  const rear=new T.PerspectiveCamera(29,4.0,.22,697);
  // On a strong computer the mirrors are as sharp as the screen shows them, and bright lamps and dark nights keep their shades.
@@ -1044,7 +1061,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   * computer that is most of the whole loading, and the card does it by itself. `at` is where he will begin. `step` as for makeWorld, 0..1; true from `enough()` ends it.
   */
  async function shadersAhead(at,step,enough,others=()=>[]){
-  land.grass(quality.value);
+  land.grass(quality.value);if(lean)pages?.move(at.x,at.z);
   // What warm() makes for the place where he will stand has shaders of its own.
   track.build();track(2100,-1300);await step(.02);
   for(const [i,f] of updates.entries()){if(enough())return;f(at.x,at.z);await step(.02+.13*(i+1)/updates.length)}
@@ -1093,6 +1110,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const took={began:performance.now(),shaders:0,first:0,ready:0,all:0};
   await meeting;const asked=!greeted&&!blind&&!touch&&!xbox&&!basicView&&others?.();
   land.grass(quality.value);
+  // The town was built before anybody knew where he begins. The houses there come back now.
+  if(lean&&pages)for(const from=performance.now();pages.move(car.x,car.z),!pages.ready&&performance.now()-from<10000;)await step(.68,true);
   scene.updateMatrixWorld(true);
   // The things beside the Līgo track, whole and near enough to make all their lists: otherwise the first visit freezes the picture.
   track.build();track(2100,-1300);await step(.68);

@@ -59,6 +59,8 @@ Pēc pirmā kadra vai kad sākuma lapas soļi ir pabeigti, vienreiz palaiž `lib
 Karte aug, bet atmiņā ir tikai tas, kas ap auto. To dara `paging()` (`src/paging.js`) visās ierīcēs. Māju, sētu, ceļmalu un pagalmu formas aiz miglas pārlūks glabā ārpus lapas (`Blob`). Datorā tās atlaiž 560 m aiz miglas (`LEAVE`) un paņem atpakaļ 360 m pirms tās var ieraudzīt (`FETCH`). Telefonā robežas ir 260 un 160 m, kas pie 200 km/h dod ap 3 s ielādei. Augstām ēkām ir lielāka rezerve. Skata tālums nemainās.
 - Jauna apkaime to dabū pati, ja tās fails ir sarakstā `SOURCES` un formas ir sadalītas gabalos ap 150 m. Viens gabals pa visu ciemu vienmēr paliek atmiņā.
 - Prom ir tikai forma. Pats priekšmets paliek ainā, bet nav nevienā slānī (`layers.mask`), tāpēc `visible` drīkst mainīt kā parasti. Kas braucot lasa vai maina tādas formas punktus, vispirms pārbauda, vai `attributes.position.array.length` nav 0. Apgāztu lietu formas prom neiet.
+- Telefonā un vieglajā līmenī modulim no `SOURCES` jābūt gatavam, kad `from()` atgriežas: `stands()` (`src/world.js`) tā formas uzreiz sapako un tālās izmet, pirms būvē nākamo. Vēlāks modulis tās nedrīkst ne lasīt, ne locīt. Kopīga forma vai masīvs ar agrāku moduli drīkst būt, tad tā paliek atmiņā (`reunite()`). Ja formu vajag vēlāk, kā Pils tornīti, to izņem no `owns()` failā `src/paging.js`.
+- Kur auto sāk, uzzina tikai pēc būvēšanas, tāpēc `warm()` vispirms atnes tās vietas formas. Rīkiem, kas `makeWorld()` sauc bez `step`, viss paliek atmiņā, kā datorā.
 - Pēc lēciena uz tālu vietu ielādes ekrāns gaida `world.near`, un ēnas zīmē vēlreiz, kad formas ir klāt (`late`).
 - Tests: `node tools/testi.mjs paging`. Cik kadros braucot kaut kā trūka, pasaka `node tools/fps.mjs` (rinda "apkaimes").
 
