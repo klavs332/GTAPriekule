@@ -3,7 +3,7 @@
 // driven without a connection still gets there later. Līgo alone and with others is also here (`ligo.main`, `ligo.joker`, `ligo.gonka`), and what was driven
 // before these boards has no power, day or best lap.
 import {signSVG,kinds} from './race-kinds.js';
-import {playerName} from './world-chat.js';
+import {playerName} from './name-badge.js';
 export const SHOWN=10,KEPT=100,SEND=36; // lines of a board, how many the server keeps (`kept` in TRACKS there), and results in one letter: the server reads no long ones
 const KEY='laiki',MOST=400;
 /** The board of the best laps on a course of laps. There less is always better. */
@@ -76,6 +76,12 @@ export function drawBoard({head,rows,say},board,{course={},sort,write,carName,ow
   :!board.count?'Te vēl neviena nav. Esi pirmais!'
   :!board.place&&own?(board.count>=KEPT?'Tu vēl neesi starp '+KEPT+' labākajiem. Tavs labākais: ':'Tavs rezultāts tabulā vēl nav: ')+write(own)
   :!board.place?'Tevis te vēl nav. Izbrauc līdz finišam!':'';
+}
+
+/** Of `list` (courses.js) every course once that he knows of with so many bosses beaten. Two races on the same one share its board. */
+export function knownCourses(list,beaten,read){
+ const once=new Map();for(const c of list)if(c.needs<=beaten&&!once.has(c.id))once.set(c.id,c.total?{...c,old:snow=>Number(read(keyOf(c.id,snow)))||0}:c);
+ return [...once.values()];
 }
 
 /** The panel with all courses. `courses()`: [{id,kind,name,length,laps,points,winter,total,go}], `winter` for one that is only driven on snow, `total` for one that opens in the order of the whole time, `go`: {text, act, off(snow)} for one that can be started here. */

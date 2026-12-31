@@ -16,7 +16,7 @@ import {gamepad,labels} from './gamepad.js';
 import {padMenu} from './pad-menu.js';
 import {padActions,padFree,padShare} from './pad-binds.js';
 import {keyBinds} from './key-binds.js';
-import {gonka,trials} from './ligo.js';
+import {trackLeaders,boardsPanel,knownCourses} from './track-leaders.js';
 import {installed,pcGear} from './install.js';
 import {bujHTML,bujPictures} from './buj.js';
 import {discord} from './discord.js';
@@ -38,7 +38,7 @@ export function summary(saved,car,names){
  return {title:names[car||'golf3']||'VW Golf 3',text:[money,n===1?'uzvarēts 1 boss':'uzvarēti '+n+' bosi'].filter(Boolean).join(' · '),begun:true};
 }
 
-/** `facts`: {news, cars} from tools/start-facts.mjs and {buj} from tools/buj.mjs. Null when the game starts at once. */
+/** `facts`: {news, cars, courses} from tools/start-facts.mjs and {buj} from tools/buj.mjs. Null when the game starts at once. */
 export function startPage(facts){
  const root=$('front');
  if(straight(location.hash,location.search,session.get(SKIP))||!root)return null;
@@ -73,14 +73,16 @@ export function startPage(facts){
  const season=()=>{const s=seasonOf(location.search);return s.winter?'ziema':s.december?'decembris':s.rainy?'lietus':'vasara'};
  const slot=(i=store.active)=>summary(store.career(i),store.car(i),facts.cars);
  const chosen=touch?phoneChoice:graphicsChoice;
- let drivers,rooms=null,table=null,track=trials[0].key,snow=season()==='ziema';
+ let drivers,rooms=null;
  const roomsHTML=()=>!online?'<p>Istabas ir, kad spēle atvērta no servera, nevis no faila datorā.</p>':!rooms?'<p>Meklē istabas…</p>':!rooms.length?'<p>Tagad neviena nav. Izveido savu, un citi to redzēs šeit.</p>'
   :rooms.map(r=>row(esc(r.title||'Istaba '+r.code),r.players+'/'+r.most+' · '+(r.snow?'ziema':'vasara')+' · saimnieks '+esc(r.host),button(r.players>=r.most?'Pilna':'Iebraukt',`data-room="${esc(r.code)}" ${r.players>=r.most?'disabled':''}`))).join('');
- function boardHTML(){
-  if(!online)return '<p>Tabula ir redzama, kad spēle atvērta no servera, nevis no faila datorā.</p>';
-  if(!table)return `<p>${table===null?'Ielādē…':'Serveris neatbild.'}</p>`;
-  const key='ligo.'+track+(snow?'.ziema':''),board=table.boards[key],best=Number(read(key))||0;
-  return (board?.top.length?`<ol>${board.top.map(([name,time,car],i)=>`<li><i>${i+1}.</i><span><b>${esc(name)}</b><small>${esc(facts.cars[car]||'')}</small></span><em>${clock(time)}</em></li>`).join('')}</ol>`:'<p>Te vēl neviena nav. Esi pirmais!</p>')+(best?`<p>Tavs rekords: <b>${clock(best)}</b></p>`:'');
+ /** The same boards as in the pause, with elements of their own: `start-timesRows` and so on. */
+ const leaders=trackLeaders({read,save,badge:()=>konts.badge()});
+ const boardHTML=()=>`<div id="startBoard"><div id="start-timesKinds" role="group" aria-label="Sacīkšu veids"></div><select id="start-timesCourse" aria-label="Trase"></select><div id="start-timesSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
+  <div id="start-timesHead" class="timesHead" role="group" aria-label="Kārtot pēc" hidden></div><ol id="start-timesRows" class="times"></ol><p id="start-timesSay" role="status"></p><div id="start-timesActions" hidden></div></div>`;
+ function board(){
+  let beaten=0;try{beaten=JSON.parse(store.career(store.active)).beaten||0}catch{}
+  boardsPanel({$:id=>$('start-'+id),leaders,courses:()=>knownCourses(facts.courses,beaten,read),winter:season()==='ziema',carName:id=>facts.cars[id],write:(c,n)=>c.points?n.toLocaleString('lv')+' p.':clock(n)}).open();
  }
  const signed=()=>!!konts.email&&!konts.expired;
  function accountHTML(){
@@ -161,7 +163,7 @@ export function startPage(facts){
    const i=n+1,empty=store.career(i)===null,mine=i===store.active,s=slot(i);
    return `<div class="box${mine?' mine':''}">${row(i+'. spēle'+(mine?' · šī':''),empty?'Tukša':esc(s.title+' · '+s.text),`<span class="two">${mine||empty?'':button('Izvēlēties',`data-slot="${i}"`,'gold')}${mine&&!s.begun?'':button(empty?'Jauna spēle':armed===i?'Tiešām dzēst progresu?':'Sākt no jauna',`data-fresh="${i}"`,armed===i?'edge sure':'edge')}</span>`)}</div>`}).join('')}`],
   kopa:['Spēlēt kopā',()=>`<div id="startRooms">${roomsHTML()}</div>${online?`<form id="startJoin"><label>Istabas kods<input id="startCode" maxlength="8" autocomplete="off" autocapitalize="characters"></label><button class="edge">Pievienoties ar kodu</button></form><div>${button('Izveidot savu istabu','data-do="room"')}<p>Istabas nosaukumu izvēlēsies, kad pilsēta būs gatava.</p></div>`:''}`],
-  lideri:['Līderi',()=>`${pick('trase',[...trials,gonka].map(t=>[t.key,t.name]),track)}${pick('sezona',[['vasara','Vasara'],['ziema','Ziema']],snow?'ziema':'vasara')}<div id="startBoard">${boardHTML()}</div>`],
+  lideri:['Trašu līderi',()=>'<p>Top 10 starp visiem spēlētājiem</p>'+boardHTML()],
   graf:['Grafika',()=>{const now=chosen.value,drawn=lastGraphics.value;return `${bare?cardPanel():''}${block('Līmenis',pick('grafika',graphicsKinds(drawn).map(k=>[k,graphicsNames[k]||'Auto']),now)+`<p>${esc(graphicsSays[now]||'')}${!now&&graphicsNames[drawn]?' Tagad: '+graphicsNames[drawn]+'.':''}</p>`)}
    ${partsHTML()}
    ${slider('motionBlur','Kustības izplūdums',number('motionBlur',100))}${touch?'':block('Kadri sekundē',pick('kadri',[['parasti','Parasti'],['140','Līdz 140'],['30','Līdz 30']],read('kadri')||'parasti'))}${block('FPS un grafikas līmenis blakus pulkstenim',pick('fps',[['nē','Nerāda'],['ja','Rāda'],['viss','Ar grafiku']],read('fps')||'nē'))}${logs(read('zurnals'))?block('Veiktspējas žurnāls',pick('zurnals',[['ja','Sākšu spēlē'],['sāk','Sākt līdz ar braukšanu']],read('zurnals'))+'<p>Beidz un saglabā spēlē: Iestatījumi, Grafika.</p>'):''}`}],
@@ -200,7 +202,7 @@ export function startPage(facts){
   const now=document.activeElement,name=now?.dataset?.set,value=now?.dataset?.value;
   const back=options.includes(tab)?button('‹ Opcijas','data-tab="vel"'):'';
   const heading=tab==='play'?'':`<div class="startTitle">${button('‹ Sākums','data-tab="play"','edge back')}${back}<h2>${sections[tab][0]}</h2></div>`;
-  $('startBody').innerHTML=heading+sections[tab][1]();$('startBody').dataset.tab=tab;
+  $('startBody').innerHTML=heading+sections[tab][1]();$('startBody').dataset.tab=tab;if(tab==='lideri')board();
   head();
   if(tab==='spele')$('startBody').append(help);
   for(const b of $('startTabs').children)b.setAttribute('aria-selected',String(b.dataset.tab===tab));
@@ -213,7 +215,7 @@ export function startPage(facts){
  const others=()=>fillWho($('startWhoDrives'),whoDrives(drivers?.n,drivers?.who),kind=>facts.cars[kind]);
  /** Whether the game behind this page was built with other single things than are set now. He sets several, so it loads anew only once: when he leaves the list. */
  const partsChanged=()=>running&&chosen.value!=='vienkarsa'&&JSON.stringify(partChoice.value)!==partsBuilt;
- function show(id){if(id!==tab&&partsChanged()){tab=id;return renew(ownGraphics())}tab=id;armed=0;sure=false;note='';draw();$('startScroll').scrollTop=0;if(id==='lideri')board();if(id==='kopa'||id==='play')look()}
+ function show(id){if(id!==tab&&partsChanged()){tab=id;return renew(ownGraphics())}tab=id;armed=0;sure=false;note='';draw();$('startScroll').scrollTop=0;if(id==='kopa'||id==='play')look()}
 
  // --- What the buttons do ---
  /** This page without a level in its address, which would decide instead of the player. */
@@ -223,8 +225,7 @@ export function startPage(facts){
   grafika(v){
    const same=v&&v===lastGraphics.value;chosen.value=v;const url=ownGraphics();
    if(same&&url===location.href&&!partsChanged())draw();else renew(url);
-  },
-  trase(v){track=v;draw()},sezona(v){snow=v==='ziema';draw()}
+  }
  };
  const slides={
   skalums(v){if(v)save('skalums',String(v));save('mute',v?'no':'yes')},muzika:v=>save('muzika',String(v)),motionBlur:v=>save('motionBlur',String(v))
@@ -377,7 +378,6 @@ export function startPage(facts){
   const text=JSON.stringify(rooms);rooms=list?.rooms??null;
   if($('startRooms')&&!pressed&&(!rooms||JSON.stringify(rooms)!==text))$('startRooms').innerHTML=roomsHTML(); // a button that is being pressed stays where it is
  }
- async function board(){if(!online)return;const got=await ask('/api/tabula');table=got?.boards?got:undefined;if(!gone&&$('startBoard'))$('startBoard').innerHTML=boardHTML()}
  const asks=setInterval(look,EVERY);
  let since=-Infinity;
  $('load').hidden=true;root.hidden=false;show(tab);

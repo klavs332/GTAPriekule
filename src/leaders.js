@@ -1,5 +1,5 @@
 // The player's own records at Līgo, as the saved game has always kept them. The server puts them on the boards of all courses
-// (track-leaders.js), where one without a power and a day gets a dash. The page of the start still shows them as they are, see BOARDS in server/server.mjs.
+// (track-leaders.js), where one without a power and a day gets a dash. See BOARDS in server/server.mjs.
 const online=()=>/^https?:$/.test(location.protocol);
 
 /** Asks the server. Null without a connection, or when it knows nothing of leaderboards. */

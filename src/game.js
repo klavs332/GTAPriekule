@@ -88,7 +88,8 @@ import {physics} from './fizika.js';
 import {accountMenu} from './account-menu.js';
 import {ligoRecords} from './leaders.js';
 import {pageId,watchPlayers} from './live.js';
-import {playerName,worldChat} from './world-chat.js';
+import {playerName} from './name-badge.js';
+import {worldChat} from './world-chat.js';
 import {fillWho,whoDrives} from './who-drives.js';
 import {falling,setHour,sky} from './night.js';
 import {weather} from './weather.js';
@@ -432,7 +433,7 @@ async function run(){
  let paused='',race=false,next=0,lap=0,running=false;
  let trial=trials[0],passed=[];const solo=raceBoard($);
  const bestKey=t=>'ligo.'+t.key+(winter?'.ziema':'');
- const personal=(t,key=bestKey(t))=>Number(read(key))||0;
+ const personal=t=>Number(read(bestKey(t)))||0;
  // The shared leaderboard. Nobody plays from the server before he has said what he is called, also when the leaderboard does not answer.
  const isName=name=>/[\p{L}\p{N}]/u.test(name||'');
  let nameless=false,named=null;
@@ -1083,7 +1084,7 @@ async function run(){
  }
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
- const mode=careerMode({ligo:{best:(t,snow)=>personal(t,'ligo.'+t.key+(snow?'.ziema':'')),start:t=>t===gonka?mode.busy()||meets.open('ligo5'):start(t)},badge:()=>konts.badge(),traffic:()=>calmTown()?passing.cars:null,rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
+ const mode=careerMode({startLigo:t=>t===gonka?mode.busy()||meets.open('ligo5'):start(t),badge:()=>konts.badge(),traffic:()=>calmTown()?passing.cars:null,rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
    choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),padName:n=>labels(pad.id)[n],room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,setLevel,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},

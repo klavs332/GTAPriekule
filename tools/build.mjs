@@ -8,7 +8,7 @@ import {packGrid} from '../src/map-data.js';
 import {later,levelled} from '../src/stream.js';
 import {packSky} from './sky-pack.mjs';
 import {wallImages} from './wall-images.mjs';
-import {startFacts} from './start-facts.mjs';
+import {startCourses,startFacts} from './start-facts.mjs';
 import {buj,bujPictures,isPicture} from './buj.mjs';
 import {gameThree} from './three-caches.mjs';
 const read=file=>fs.readFileSync(file,'utf8');
@@ -51,7 +51,7 @@ const data={name:'dati',setup(b){
 const out=await build({entryPoints:['src/game.js'],define:wallImages(),bundle:true,plugins:[data],format:'iife',platform:'browser',minify:true,target:'es2020',write:false,legalComments:'inline'});
 const questions=buj();
 for(const name of [...bujPictures(questions),...fs.readdirSync('data/bosi').map(n=>'data/bosi/'+n)])files.set(name,fs.readFileSync(name));
-const loader=await build({entryPoints:['src/loader.js'],define:{START_FACTS:JSON.stringify({...startFacts(),buj:questions})},bundle:true,format:'iife',minify:true,target:'es2020',write:false});
+const loader=await build({entryPoints:['src/loader.js'],define:{START_FACTS:JSON.stringify({...startFacts(),courses:await startCourses(),buj:questions})},bundle:true,format:'iife',minify:true,target:'es2020',write:false});
 // Pair each car with its own ambient occlusion, so switching to one
 // model never downloads the shadows of all the others.
 const parts=new Map();

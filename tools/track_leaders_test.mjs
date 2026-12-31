@@ -8,20 +8,20 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {build} from 'esbuild';
 import {COURSES,TRACKS,createServer} from '../server/server.mjs';
-import {trackLeaders,parse,dayOf,dayText,SEND,KEPT,lapOf} from '../src/track-leaders.js';
+import {trackLeaders,parse,dayOf,dayText,SEND,KEPT,lapOf,knownCourses} from '../src/track-leaders.js';
 import {progress} from '../src/saves.js';
 import {travels} from '../src/account.js';
+import {startCourses} from './start-facts.mjs';
+import {kinds} from '../src/race-kinds.js';
 const kiwi={id:'kiwi',length:COURSES.kiwi.length},loop={id:'cilpa',length:COURSES.cilpa.length,points:true},today=dayOf(),L=kiwi.length;
 
 test('The server knows every course of the game with its length',async()=>{
- const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.meta.url)),contents:`
-  import {events,rounds,ladder,byPoints} from './career.js';import {routes,masterRoutes,iceRoute,vecpilsRoute} from './routes.js';import {trackOf} from './drift-tracks.js';
-  import {gonka,trials} from './ligo.js';import {gonkaRoute} from './routes.js';
-  export const list={};for(const e of [...events,...ladder.flatMap(rounds)])if(e.type!=='lideris'){const r=e.type==='drifts'?trackOf(e.id):masterRoutes[e.id]||(e.id===vecpilsRoute.id?vecpilsRoute:e.winter?iceRoute:routes[e.route||e.id]);list[r.id]={length:Math.round(r.length),laps:byPoints(e)?0:r.laps||0,more:byPoints(e)}}
-  for(const t of trials)list['ligo.'+t.key]={length:Math.round(t.length),laps:0,more:false};list['ligo.gonka']={length:Math.round(gonkaRoute.length),laps:gonka.laps,more:false}`},
-  bundle:true,write:false,format:'esm',platform:'node',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
- const {list}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
+ const all=await startCourses(),list=Object.fromEntries(all.map(c=>[c.id,{length:c.length,laps:c.laps,more:c.points}]));
  assert.deepEqual(COURSES,list,'write new and changed courses into COURSES in server/server.mjs');
+ // The start page and the pause show the same: those of a boss once he is known, and every course once.
+ const seen=n=>knownCourses(all,n,()=>null),ids=n=>seen(n).map(c=>c.id);
+ assert.equal(new Set(ids(99)).size,ids(99).length);assert.deepEqual(new Set(ids(99)),new Set(Object.keys(COURSES)));assert.ok(ids(0).length<ids(99).length);
+ assert.ok(all.every(c=>c.name&&kinds[c.kind]));assert.equal(knownCourses(all,0,key=>key==='ligo.main.ziema'?'61.5':null).find(c=>c.id==='ligo.main').old(true),61.5);
 });
 test('The mark by a name comes only from the account',async()=>{
  const data=fs.mkdtempSync(path.join(os.tmpdir(),'zimes-')),game=path.join(data,'spele.html');fs.writeFileSync(game,'<!doctype html><title>x</title>');
