@@ -1289,13 +1289,14 @@ export function ground(scene,compact=false){
      range.start=far?FINE:0;range.count=far?ROUGH:FINE;
    }
  }
+ /** Its parts are told apart, as each is slow for another reason, see docs/fps.md. */
  function update(x,z){
    if(scene.fog)rough(x,z);
    verge.visible=(x-getz.x)**2+(z-getz.z)**2<72**2;
-   pavement(x,z);water.tick();digAhead(x,z,W);
+   pavement(x,z);water.tick();perf.to('zeme, dīķi');digAhead(x,z,W);perf.to('ground.js');
    banks(x,z);shore(x,z);dam(x,z);
    if(!winter){stripes(x,z);if(details)details(x,z)}
-   field.update(x,z);
+   perf.to('zeme, zāle');field.update(x,z);perf.to('zeme, krāsošana');
    const a=Math.floor(x/W),b=Math.floor(z/W);
    const jump=(px-x)**2+(pz-z)**2>40**2;
    px=x;pz=z;
@@ -1346,10 +1347,10 @@ export function ground(scene,compact=false){
    if(painter?.ready&&update.sheet){
      const far=o.far=painter.begin(sizeOf(o.high),!o.high&&lawns);
      yield* painting(o.i,o.j,o.high,stamp,far.pen);far.finish();
-     const sheet=update.sheet(sizeOf(o.high),fine.pick(2,4,6,8));o.tex=sheet.map;
+     perf.to('zeme, jauna tekstūra');const sheet=update.sheet(sizeOf(o.high),fine.pick(2,4,6,8));o.tex=sheet.map;perf.to('zeme, krāsošana');
      // The worker draws while the mesh is made.
      if(!tiles.has(o.id))o.mesh=yield* tile(o.i,o.j,o.high,o.tex);
-     for(let last=false;!last&&!far.failed;){const strip=far.strip();if(strip){sheet.put(strip);last=strip.last;if(last){o.tex.userData.pixels=far.pixels;far.drop();return}}yield WAIT}
+     for(let last=false;!last&&!far.failed;){const strip=far.strip();if(strip){perf.to('zeme, josla kartei');sheet.put(strip);perf.to('zeme, krāsošana');last=strip.last;if(last){o.tex.userData.pixels=far.pixels;far.drop();return}}yield WAIT}
      // No answer: as without a worker.
      o.mesh?.geometry.dispose();o.mesh?.material.dispose();o.mesh?.children[0]?.geometry.dispose();o.tex.dispose();o.far=o.tex=o.mesh=null;
    }
