@@ -332,10 +332,18 @@ export function careerMode(host){
    $('resultsAgain').focus();
   };
  }
+ // In the career the driver waits at the start for the pictures of his passengers, but not for long. Together with others one clock is for all.
+ const PATIENCE=3000;let starts=0,patience=null; // ms, the number of the start, and until when he waits: 0 before the first step
+ function holding(){
+  if(patience===null)return false;const now=performance.now();
+  if(host.arrived(starts)||patience&&now>patience){patience=null;return false}
+  if(!patience){patience=now+PATIENCE;notify('Gaidām pasažieri…',PATIENCE)}
+  return true;
+ }
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);lend(!!e.winter&&!!masterRoutes[e.id]);
-  event=e;finished=0;dropped=null;
+  event=e;finished=0;dropped=null;starts++;patience=e.story?null:0;
   if(bossOf(e))bossShot(bossOf(e).id).catch(()=>{}); // it is there when he wins
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   against=level;
@@ -350,7 +358,7 @@ export function careerMode(host){
  function together(o){
   if(!host.told()||lent||test||scene||race||patrol.chasing||host.waiting())return null;
   boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();
-  event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;phone.begin('');
+  event=o.route;race=o.race;group=o;starts++;patience=null;asked=meetOf(o.route);finished=0;dropped=null;passes=null;phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
   showBoard(o.stake);panel('');
   return ()=>{if(group===o){if(race.state!=='done')ending(race.place,false,null);else ending(race.place,race.place===1&&race.result.time!==null,race.result.time);group=null;stop()}};
@@ -1344,8 +1352,8 @@ export function careerMode(host){
   showing(pack){
    const text=id=>$(id).textContent,on=id=>!$(id).hidden,q=on('police')?[$('police').dataset.state||'',text('policeLevel'),text('policeText'),text('policeMore'),Math.round(100*(Number(/[\d.]+/.exec($('policeBar').style.transform)?.[0])||0))/100,patrol.siren.on?Math.round(Math.min(9999,patrol.siren.distance)):-1]:null;
    const e=ended&&{e:ended};if(!race)return q||ended?{...q&&{q},...e}:null;
-   return {b:pack(lately),r:event.id,...race.group&&{g:[...race.group]},...on('count')&&{c:text('count')},
-    n:race.lights&&race.state==='countdown'?{red:2,amber:1}[race.lights.light]??null:race.state==='countdown'?Math.ceil(race.count):race.state==='run'?0:null,
+   return {b:pack(lately),r:event.id,i:starts,...race.group&&{g:[...race.group]},...on('count')&&{c:text('count')},
+    n:patience!==null?null:race.lights&&race.state==='countdown'?{red:2,amber:1}[race.lights.light]??null:race.state==='countdown'?Math.ceil(race.count):race.state==='run'?0:null,
     ...on('lights')&&{l:[$('lights').dataset.on||'',$('lights').dataset.start||'',race.lights?.launched?text('lightsText'):'']},...on('trap')&&{t:[text('trapSpeed'),text('trapPoints'),text('trapMore'),flashes]},
     ...on('drift')&&{d:[text('driftPoints'),text('driftInfo')]},...q&&{q},...e};
   },
@@ -1435,6 +1443,7 @@ export function careerMode(host){
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
    const push=Math.max(folk.step(dt,car,!!known),race?.state==='countdown'?0:chased(dt,struck));
    if(!race||busted||host.waiting())return push;
+   if(holding())return push;
    const armed=race.armed;
    contact=Math.max(push,race.step(dt,host.rolling()?AWAY:car,struck,!!hand)||0);
    // The handbrake is off: the revs of this moment make the start.
@@ -1446,7 +1455,7 @@ export function careerMode(host){
   },
   /** Everything on the screen that changes while driving. */
   paint(dt){
-   if(!host.guest())sound.countdown(race?.lights&&race.state==='countdown'?{wait:null,red:2,amber:1}[race.lights.light]:race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test){sound.rollers(car.spin);world.services.setDyno(true,car.spin)}
+   if(!host.guest())sound.countdown(patience!==null?null:race?.lights&&race.state==='countdown'?{wait:null,red:2,amber:1}[race.lights.light]:race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test){sound.rollers(car.spin);world.services.setDyno(true,car.spin)}
    if(!host.guest())sound.siren(patrol.siren);
    paintPolice();
    if(busted){busted=false;stop();return panel('results')}
@@ -1454,7 +1463,7 @@ export function careerMode(host){
    if(lent)paintTrial();
    if(race){
     const {state,time,count,table,knock,duel,field}=race,n=Math.ceil(count); // each of them is put together anew when it is asked for
-    hide($('count'),race.lights||state!=='countdown'&&time>1);paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
+    hide($('count'),patience!==null||race.lights||state!=='countdown'&&time>1);paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
     if(table)paintTraps(dt);else if(knock)paintKnock(knock);else if(duel)paintDuel(duel);
     board.draw(lately=views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
     const pass=state==='run'&&passes?passes.step(dt,field):null;

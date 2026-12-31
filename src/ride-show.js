@@ -67,7 +67,7 @@ export function guestShow({$,sound,notify,name,course}){
   clear,
   /** What the driver is racing in: {ids} of those players who race with him or null, or null when he does not race. */
   get race(){return on&&v?.r?{ids:v.g||null}:null},
-  get on(){return on},
+  get on(){return on},/** The number of the start on the driver's page, 0 without a race. */get start(){return on&&v?.i||0},
   step(dt){
    if(!on)return;if((age+=dt)>GONE)return clear();
    const driver=name();

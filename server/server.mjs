@@ -42,7 +42,7 @@ export const CHAT={length:160,near:50,keep:40,age:3600000,each:5,address:20};
 /** Riding along with another player, see src/passenger.js: metres and m/s at which somebody can get in, how many, and how long a question and a no last. */
 export const RIDE={near:14,slow:1.5,seats:3,ask:20000,again:15000,cars:12};
 /** What the page of a driver shows to his passengers, see src/ride-show.js: only short lines, numbers and lists of them, at most four deep. */
-const VIEW=new Set(['b','c','n','l','t','d','q','g','r','e']),short=(s,n)=>s.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').slice(0,n);
+const VIEW=new Set(['b','i','c','n','l','t','d','q','g','r','e']),short=(s,n)=>s.replace(/[\p{Cc}\p{Zl}\p{Zp}]/gu,' ').slice(0,n);
 const shown=(v,deep=0)=>v===null||Number.isFinite(v)?v:typeof v==='string'?short(v,80):Array.isArray(v)&&v.length<=16&&deep<3?v.map(o=>shown(o,deep+1)??null):null;
 export const cleanView=v=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>VIEW.has(k)).map(([k,o])=>[k,shown(o)])):null;
 /** The cars that only the driver's page knows: [number, name, kind, colour, plate, drawing, kit, police]. */
@@ -1003,7 +1003,9 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
   function unhail(c){const to=c.hail?.to;c.hail=null;if(to?.room===c.room)send(to,{t:'bq',id:c.id})}
   function boarding(c,m){
     const room=c.room,now=performance.now(),other=room.players.get(m.id);
-    if(m.t==='bk'||m.t==='bv'){
+    // The passenger has the picture: 0 of the car he got into, otherwise of the start with this number.
+    if(m.t==='bw'){const to=room.players.get(c.ride);if(to&&Number.isInteger(m.i)&&m.i>=0&&m.i<1e6)send(to,{t:'bw',id:c.id,i:m.i})}
+    else if(m.t==='bk'||m.t==='bv'){
       const to=c.ride?[]:aboard(c);if(!to.length)return;
       const say=m.t==='bk'?{t:'bk',new:m.new===1?1:0,c:cleanCrew(m.c)}:{t:'bv',v:cleanView(m.v)};if(m.t==='bk'&&!say.c)return;
       const data=frame(JSON.stringify(say));for(const p of to)if(p.socket.writableLength<LIMIT.late)write(p,data);

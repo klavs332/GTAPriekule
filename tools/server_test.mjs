@@ -668,9 +668,10 @@ test('One player rides along with another: only after a yes, only from close by,
   a.send({t:'bk',new:1,c:crew});a.send({t:'bv',v:board});a.send({t:'p',p:[131,0,1,30,0,0,0],o:[[7,135,0,1,31,0,0,1]]});
   assert.deepEqual((await v.get(is('bk'))).c,[[7,'Klāvs','bmw','#7d1420','KLĀVS','klavs',null,0]]);const seen=(await v.get(is('bv'))).v;assert.deepEqual(seen.b,board.b);assert.equal(seen.r.length,80);assert.equal(seen.nope,undefined);
   const near=await v.get(is('bp'));assert.deepEqual(near.p,[[7,135,0,1,31,0,0,1]]);assert.ok(near.n>0&&near.a>=0);
+  v.send({t:'bw',i:3});assert.deepEqual(await a.get(is('bw')),{t:'bw',id:v.id,i:3});b.send({t:'bw',i:3});v.send({t:'bw',i:'x'});
   a.send({t:'bk',new:1,c:[[7,'X','../x',null,null,null,null,0]]});a.send({t:'p',p:[132,0,1,30,0,0,0],o:[[7,1e9,0,1,31,0,0,1]]});v.send({t:'bv',v:board});b.send({t:'bv',v:board});a.send({t:'bv',v:null});assert.equal((await v.get(is('bv'))).v,null);
   assert.equal(v.log.filter(m=>m.t==='bk'||m.t==='bp').length,0,'nothing broken goes on');for(const p of [a,b,far])assert.ok(!p.log.some(m=>/^b[kvp]$/.test(m.t)));
-  assert.ok(!v.log.some(is('b')),'he stays in the car during a race');a.send({t:'d',d:5});assert.deepEqual(await v.get(is('b')),{t:'b',id:v.id,in:0},'the try-out of a car is for the driver alone');
+  assert.ok(!a.log.some(is('bw')),'only a passenger says that he is there');assert.ok(!v.log.some(is('b')),'he stays in the car during a race');a.send({t:'d',d:5});assert.deepEqual(await v.get(is('b')),{t:'b',id:v.id,in:0},'the try-out of a car is for the driver alone');
   a.send({t:'d',d:0});stand(a,100);stand(v,101);await b.get(m=>m.t==='s'&&m.p.some(p=>p[0]===v.id));
   v.send({t:'br',to:a.id});await a.get(is('br'));a.send({t:'ba',id:v.id});await v.get(is('b'));
   b.send({t:'bx',id:v.id});a.send({t:'bx',id:v.id});assert.equal((await v.get(is('b'))).in,0);

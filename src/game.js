@@ -1089,7 +1089,7 @@ async function run(){
  restart=()=>reload(winter,net.room?invited:'',december,rainy,true);
  // The career. Its rules are in career.js, races and workshops in career-mode.js.
  const mode=careerMode({traffic:()=>calmTown()?passing.cars:null,rest,online:/^https?:$/.test(location.protocol),meet:id=>meets.open(id),panel,shopFilm,shopFarewell,paused:()=>paused,notify,clock,sound,map,world,read,save,metres,hour:setHour,
-   choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),padName:n=>labels(pad.id)[n],room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active&&!ride.busy,guest:()=>ride.busy,act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,setLevel,level:()=>difficulty,rolling:()=>story.rolling,
+   choose:id=>chooseCar(id,true),drive:id=>driveVehicle(id),padName:n=>labels(pad.id)[n],room:()=>!!net.room,garage:()=>toggleGarage(),season(){showGarage();panel('garage')},winterRace,homeward,goHome,away:()=>onTrip(),crowd:()=>!!net.id&&!(winter&&net.room),pickCar:then=>meets.pickCar('',then),key:id=>binds.label(id),button:id=>padBinds.label(id),busy:()=>race||errand.i>=0||!!net.room||story.active,errand:()=>race||errand.i>=0,teleport:p=>go({x:p.x,z:p.z,dir:p.dir,name:p.event.name,exact:true}),told:()=>!story.active&&!ride.busy,guest:()=>ride.busy,arrived:i=>ride.arrived(i),act:acted,words:()=>film.subtitles,waiting:()=>story.waiting||film.active,setLevel,level:()=>difficulty,rolling:()=>story.rolling,
    repainted(){world.setCar(car.kind);net.car(car.kind,shownLook(car.kind))},
    lit(){world.neon(looks(car.kind).neon);net.car(car.kind,shownLook(car.kind))},
    // What he only looks at, on top of what the car has. Nobody else in the room sees it.
@@ -1236,7 +1236,8 @@ async function run(){
    // For whoever sits in this car: the cars that the others do not hear of, and what is on the screen.
    sound,racing:()=>!!race||mode.racing,cars:()=>mode.others().concat(mode.group?net.others().filter(o=>net.bot(o.id)):[]),
    showing:()=>race?{b:packBoard(soloShown),r:'laiks'}:mode.showing(packBoard),
-   course(id){stage=id?mode.stage(id):null;map.course(stage?.p||null)},leapt:from=>jumped(from,'Dodamies uz startu…'),
+   course(id){stage=id?mode.stage(id):null;map.course(stage?.p||null)},covered:()=>cover.on||world.changing,
+   leapt(from,to){if(!loading&&Math.hypot(to.x-from.x,to.z-from.z)>FAR){idleSince=0;cover.jump('Dodamies uz startu…','',8000,'starts')}},
    async take(who){
      const {kind}=who;await loadCar(kind);if(!ride.busy)return false;
      const again=!!borrowed;if(!again)ownKind=car.kind;borrowed={kind,look:who};endSlide(false);tour(false);

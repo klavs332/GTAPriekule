@@ -38,6 +38,8 @@ Izkāpt var jebkurā brīdī, arī sacīkstēs: savs auto parādās uz tuvākā 
 
 Sacīkstēs, misijās, ainās un policijas pakaļdzīšanās laikā pasažieris paliek auto. Visiem sacīkšu veidiem ir viens ceļš, `src/ride-show.js`: šofera lapa pasažieriem sūta savu ekrānu (`bv`: tabula, atskaite, luksofors, radars, drifts, policija, rezultāts), to auto sarakstu, kurus zina tikai tā (`bk`: pretinieki, datora braucēji, patruļas), un to vietas kopā ar savējo (`o` ziņā `p`, pasažierim `bp`). Serveris to pārbauda un nodod tikai šī auto pasažieriem. Jaunam sacīkšu veidam nekas nav jāpieliek, ja tas lieto `mode.others()` un parasto tabulu. Viena ziņa nedrīkst pārsniegt 1024 baitus.
 
+Karjerā šofera atskaite sākas, kad pasažieriem starts ir ielādēts (`bw`), vēlākais pēc 3 sekundēm (`PATIENCE` failā `src/career-mode.js`). Dragā un kopīgajās sacīkstēs negaida neviens, jo tur pulkstenis ir kopīgs. Kas ielādējas vēlāk, tas pievienojas brauciena vidū.
+
 Pasažieris neko nemaina: ne svaru, ne ātrumu, ne dalībnieku skaitu. Naudu, likmi un rekordus saņem tikai šoferis. Pārbaude: `node tools/server_test.mjs` un `node tools/testi.mjs ride_show_test`.
 
 ## Čats un lomas
