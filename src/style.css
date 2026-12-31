@@ -10,6 +10,10 @@ input,#roomName,#spotText{-webkit-user-select:text;user-select:text}
 #hud{pointer-events:none;width:auto;height:auto;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #hud::before{content:"";position:fixed;inset:74% 0 0;background:linear-gradient(transparent,#1715141a 38.46%,#17151457)}
 #hud.clean::before{display:none}
+/* The scenic camera: only the picture. */
+#hud.scenic::before{display:none}
+#hud.scenic>:not(#toast){visibility:hidden}
+#hud.scenic>:not(#toast) *{visibility:hidden}
 #hud.clean>:not(#touch,.credits,#toast,#spotButton,#who,#cats.open){display:none}
 button{color:inherit;border:0;background:#ffffff0e;padding:0;cursor:pointer;font:inherit;pointer-events:auto;transition:background .15s;border-radius:4px;display:grid;place-items:center}
 button:hover,button:focus-visible,button.on{background:#ffffff25}

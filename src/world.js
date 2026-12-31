@@ -10,6 +10,7 @@ import {splashes} from './splash.js';
 import {rollOver} from './roundabout.js';
 import {terrainShadow} from './car.js';
 import {stance} from './cushion.js';
+import {scenicView} from './scenic.js';
 import {car,specs,town,wrap,wheelGround,blocked,registerFences,trunks,wreck as wreckSolid} from './town.js';
 import {ligoScene} from './ligo-scene.js';
 import {airfieldYard} from './airfield-yard.js';
@@ -239,7 +240,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const update=make();if(update)updates.push(update);await step(part);
  }
  packNormals(scene);standStill(scene);const thin=hazeEnd(scene),lawn=bladeView(scene);
- const checkpoint=gates(scene,car),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),splash=splashes(scene);
+ const checkpoint=gates(scene,car),debris=fragments(scene),accident=crashView(scene,{reducedMotion}),leap=leapView(),scenery=scenicView({still:reducedMotion}),splash=splashes(scene);
  const tornitis=towerFall(scene,sites.find(m=>m.name==='Pils tornītis'));
  slimTown(scene);
  const pages=basicView?null:paging(scene,{late:()=>updates[0].anew(),turn});await pages?.save(()=>step(.67));
@@ -603,6 +604,11 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   }
   staged.time+=dt;if(!drag)orbit+=(wrap(staged.middle+Math.sin(staged.time*.17)*.4-orbit))*(1-Math.exp(-dt*2));
  }
+ /** The scenic camera, see scenic.js. Afterwards the player has the view from before. */
+ function tour(on){
+  if(on===scenery.on)return;
+  if(on){if(inspecting)recentre();scenery.start()}else{scenery.stop();mirrorTime=Infinity}
+ }
  function cycle(){
   mode=(mode+1)%3;if(accident.progress===null)recentre(); // the accident goes on
   return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
@@ -662,7 +668,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(fall)Object.assign(car,{x:fall.x,z:fall.z,dir:wrap(fall.dir),speed:fall.v*Math.cos(fall.way-fall.dir),slip:0,steer:fall.steer,
    turn:0,spin:0,spinRear:0,gas:0,braking:fall.v>.5,locked:false});
   const {x,z,dir,steer,speed,braking}=car,real=dt/leap.rate; // seconds on the screen, also in slow motion
-  const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),behind=backward&&!fall&&!leaping&&!under&&!reel&&!inspecting&&!services.boxes.filming,inside=!!reel||(cockpit()&&!fall||!!fall&&accident.within)&&!leaping&&!under&&!behind; // it is seen from outside as it goes down
+  const leaping=leap.step(real,car,!!fall||reducedMotion||!!reel||inspecting||services.boxes.filming),under=fall?null:sinking(car),touring=scenery.on&&!fall&&!leaping&&!under&&!reel&&!inspecting&&!services.boxes.filming,behind=backward&&!touring&&!fall&&!leaping&&!under&&!reel&&!inspecting&&!services.boxes.filming,inside=!!reel||(cockpit()&&!touring&&!fall||!!fall&&accident.within)&&!leaping&&!under&&!behind; // it is seen from outside as it goes down
   // Keep the text sharp on slower GPUs. Only the WebGL canvas is scaled.
   camera.aspect=shape;
   if(Math.abs(speed)>1&&!spared){
@@ -725,7 +731,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   const rolling=fall&&!fall.upright;
   auto.update(fall?.elapsed??dt,rolling?Math.abs(speed):speed,steer,braking&&!rolling,inside&&!reel?.outside,car.spin,rolling?0:lampGlass(),car.engine?.rpm,car.spinRear);
   const misty=fade(auto,!!car.spared&&!change&&!fall&&!reel&&!inside,prepare); // from the driver's place he sees his own cabin as ever
-  slimmer(misty||inside||inspecting||!!reel||!!fall||services.boxes.filming||!basic&&(behind||Math.abs(orbit)>.6));
+  slimmer(misty||inside||inspecting||touring||!!reel||!!fall||services.boxes.filming||!basic&&(behind||Math.abs(orbit)>.6));
   if(air||under)marks.reset();
   else if(!fall)marks.add(car,auto,type,dt);
   else if(fall.upright)marks.add({...car,slip:fall.slide*.24,phys:null},auto,type,dt); // four furrows in the gravel
@@ -766,6 +772,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   let filmed=false,scenic=0;
   if(fall&&!inside){body.updateMatrixWorld(true);filmed=accident.film(dt,camera,renderer.domElement.height,body)}
   else if(leaping){body.updateMatrixWorld(true);filmed=leap.film(real,camera,body)}
+  else if(touring){scenery.film(real,camera,{x,z,dir,size:size?Math.max(1,size.rear/2.35):1});filmed=true}
   if(filmed){
     company.film(camera.position);arrows.hide();
   }else if(inspecting){
@@ -1156,7 +1163,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting||scenery.on},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   rehearse,crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,
@@ -1173,5 +1180,5 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   },
   studioCar,get posed(){return posed},beginFrame:prepare.beginFrame,
   /** The cars of a race that may start soon, see peers.js. */
-  caps:tins,expect:company.expect,/** Whether the cars he will meet are not all ready yet. */get awaits(){return company.awaits()},ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},/** `covered()` tells whether the loading screen lies over the town while a scene is being built. */behind(covered){veiled=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},inspect,show,stage,turnStage,turnTo,screenWay,/** Another colour is only another number, without building the car again. */get sprays(){return !!auto.paint},wheels,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen,every){aim(screen,every);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
+  caps:tins,expect:company.expect,/** Whether the cars he will meet are not all ready yet. */get awaits(){return company.awaits()},ahead,finished,get changing(){return !!change},/** While `covered()`, the car he is changing to gets all of its shaders at once and not one in a frame. */hasten(covered){hidden=covered},/** `covered()` tells whether the loading screen lies over the town while a scene is being built. */behind(covered){veiled=covered},visit:land.visit,warm,shadersAhead,resize,reset,rest,straighten,cycle,lookBack(on){backward=on},tour,inspect,show,stage,turnStage,turnTo,screenWay,/** Another colour is only another number, without building the car again. */get sprays(){return !!auto.paint},wheels,orbitBy,setCar,neon,tryOn,screen(rate){shows=rate},pace,get spent(){return quality.spent},get sharp(){return quality.value},/** The screen shows 30 whatever is drawn, see quality.js. */get capped(){return quality.capped},get far(){return farther.value},raise:(level,now)=>auto.raise(level,now),rideOf:level=>auto.rideOf(level),rust(value){auto.rust.value=value},setMotionBlur:speedFx.setIntensity,aim(screen,every){aim(screen,every);resize();land.grass(quality.value)},clearMarks:marks.clear,draw,picture,snapshot,look,view,fragments:debris.update,clearFragments:debris.reset,services,lookDirection:()=>car.dir+orbit+(inspecting||wasBehind?Math.PI:0),debug:{renderer,scene,camera,post}};
 }
