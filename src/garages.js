@@ -204,9 +204,19 @@ export function garageRow(group,b,shop,prepare=()=>()=>true){
   m.far??=farCar(m.auto);if(!m.far.work(1)||!m.far.shrink(1))return false;
   m.far.show(true,true,true);return true;
  }
+ /** The same in the hall. The first of them needs two shaders for its lamps, and it is not seen before they are there. */
+ function neighbour(m){
+  if(!bare(m)||!lit)return false;
+  if(!m.thin){
+   const list=[],walk=o=>{if(!o.visible)return;if(o.isMesh&&o.layers.mask&1)list.push(o);o.children.forEach(walk)};walk(m.auto.group);
+   m.thin=lit({visible:true,children:list,traverse:f=>list.forEach(f),traverseVisible(){}},false);
+  }
+  if(m.thin!==true&&m.thin())m.thin=true;
+  return m.thin===true;
+ }
  /** The model of a car for the room, or null: until it is ready its plain shape stands in for it. */
  // Drawing must not advance every visible model a second time. Only update() works through the queue.
- const within=o=>{const m=fresh(o);if(m?.hall===true){m.far?.show(false);return m}return m&&slow()&&bare(m)?m:null};
+ const within=o=>{const m=fresh(o);if(m?.hall===true){m.far?.show(false);return m}return m&&slow()&&neighbour(m)?m:null};
  /** Puts a model that is ready into its place, or takes it out of the scene. Tells which one stands there. */
  function stand(o,u,seen,was){
   const m=o&&seen&&fresh(o),whole=m&&there(m,'town'),auto=whole||m&&m.auto.group.userData.waits&&bare(m)?m.auto:null;if(whole)m.far?.show(false);

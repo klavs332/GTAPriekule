@@ -649,7 +649,8 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   // The town is behind the garage menu. Only advance the selected models.
   if(services.boxes.indoors){
    perf.to('angārs, auto maiņa');changing();
-   if(spare?.ready?.())spare.ready=null;
+   // The shaders for the street stop the picture there: they wait until he takes this car, see changing().
+   if(!(firsts.slow&&spare?.auto)&&spare?.ready?.())spare.ready=null;
    if(posing()){perf.to('angārs, studija');return studio.draw(shape)}
    services.boxes.update(dt,car.x,car.z);
    perf.to('angārs, zīmēšana');services.boxes.interior(renderer,shape,dt);return;
@@ -918,8 +919,9 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   */
  let chores=null,quiet=0,last=0,freely=false,atShop='';
  // The cars for sale beside the road are not worth that he stands still for each of their shaders. They get them behind a menu or when he stands at them.
- let slowly=false;const SLOW='priekule-leni-seideri';try{slowly=localStorage.getItem(SLOW)==='1'}catch{}
- const firsts=firstWatch(firstCount,slowly,slow=>{try{localStorage.setItem(SLOW,slow?1:0)}catch{}});
+ // Known for DAYS after the last long one: most visits have only a few of them.
+ let slowly=false;const SLOW='priekule-leni-seideri',DAYS=3*864e5;try{slowly=Date.now()-localStorage.getItem(SLOW)<DAYS}catch{}
+ const firsts=firstWatch(firstCount,slowly,()=>{try{localStorage.setItem(SLOW,Date.now())}catch{}});
  function*errands(){
   if(poor)return;
   // His own, so that the garages open at once.

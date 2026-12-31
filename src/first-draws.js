@@ -13,12 +13,12 @@ const LONG=250,GONE=5000; // milliseconds: a standing player is shown a picture 
 /**
  * Most cards need a few milliseconds for a first drawing, some drivers a whole second, and all that time the picture stands still.
  * Call frame() in every frame: `slow` once two pictures soon after a first drawing have taken long. Then nobody should make them ahead in his sight.
- * `was` is what the last visit found, so that it need not stop twice again, and `tell` hears of every change. QUICK ones in a row, and it is not slow any more.
+ * `was` is what the visits before found, so that it need not stop twice again, and `tell` hears of each long one from the second on. Such a driver keeps what it
+ * has finished, so between two long ones there may be dozens of quick ones: only as long as it is not known to be slow do QUICK in a row forget the first.
  */
-const QUICK=12;
+const QUICK=40;
 export function firstWatch(drawn=firstCount,was=false,tell=()=>{}){
  let last=null,had=0,left=0,times=was?2:0,quick=0;
- const count=n=>{const slow=times>1;times=n;if(times>1!==slow)tell(!slow)};
  return {
   get slow(){return times>1},
   frame(now){
@@ -26,7 +26,7 @@ export function firstWatch(drawn=firstCount,was=false,tell=()=>{}){
    if(last===null)had=drawn();
    last=now;
    if(drawn()!==had){had=drawn();left=4} // the card is up to a few frames behind the game
-   if(left){left--;if(gap>LONG&&gap<GONE){quick=left=0;count(times+1)}else if(!left&&++quick===QUICK){quick=0;count(0)}}
+   if(left){left--;if(gap>LONG&&gap<GONE){quick=left=0;if(++times>1)tell()}else if(!left&&++quick===QUICK){quick=0;if(times<2)times=0}}
   }
  };
 }
