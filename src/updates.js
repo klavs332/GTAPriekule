@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.673',date:'31.12.2026.',title:'Garām auto placim bez apstāšanās',changes:[
+  ['Garām auto placim bez apstāšanās',
+   'Datoros, kur attēls pie auto placiem apstājās uz sekundi vai ilgāk, tagad garām var pabraukt gludi',
+   'Auto placī no tālienes ir vienkāršāki, bet pilnā izskatā parādās, kad tur piestāj']
+ ]},
  {version:'0.672',date:'31.12.2026.',title:'Garāžu rinda un izbraucams pagalms pie “Pulvera”',changes:[
   ['Garāžas pie “Pulvera”',
    'Pie krāsotavas ir gara gaišu ķieģeļu garāžu rinda ar dažādu krāsu vārtiem',
