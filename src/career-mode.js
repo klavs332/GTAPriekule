@@ -183,7 +183,11 @@ export function careerMode(host){
   busted=true;
  }
  let busted=false;
+ /** The end of the last race in words, for a passenger: [number, text]. */
+ let ended=null,lately=null,flashes=0;
+ const ending=(place,won,time)=>{ended=[(ended?.[0]||0)+1,(won?'uzvara!':time===null?'nefinišēja':place+'. vieta')+(time?' · '+clock(time):'')]};
  function paintPolice(){
+  if(host.guest())return; // there it is the driver's, see ride-show.js
   const message=patrol.chasing?scanner.text:'';
   hide($('dispatch'),!message);
   if(message)write('transmission',message);
@@ -340,7 +344,7 @@ export function careerMode(host){
   if(!own().radzes){if(life.buyTyres(car.kind,'radzes')!=='ok')return;sound.cash();fit()}
   answer('on');
  };
- function showBoard(stake=0){views=follow(race,{metres:host.metres,stake});board.clear();board.draw(views.view());$('race').hidden=false}
+ function showBoard(stake=0){views=follow(race,{metres:host.metres,stake});board.clear();board.draw(lately=views.view());$('race').hidden=false}
  let against; // the difficulty the race that is on began with
  /** Clearly beaten in a race on time, or clearly the best: weaker or stronger opponents from the next one on. Points, duels and knock-outs have no seconds to compare. */
  function offerLevel(run,e){
@@ -354,10 +358,18 @@ export function careerMode(host){
    $($('resultsAgain').hidden?'resultsGo':'resultsAgain').focus(); // a beaten boss is not raced again
   };
  }
+ // In the career the driver waits at the start for the pictures of his passengers, but not for long. Together with others one clock is for all.
+ const PATIENCE=3000;let startNo=0,patience=null; // ms, the number of the start, and until when he waits: 0 before the first step, null when there is nobody to wait for
+ function holding(){
+  if(patience===null)return false;const now=performance.now();
+  if(host.arrived(startNo)||patience&&now>patience){patience=null;return false}
+  if(!patience){patience=now+PATIENCE;notify('Gaidām pasažieri…',PATIENCE)}
+  return true;
+ }
  // Restart the active event directly, even if dawn has broken since the start.
  function launch(e){
   const worn=shoeing();boxes.cancel();starting=true;host.leave();starting=false;stop();if(worn)shoe(worn);lend(!!e.winter&&!!masterRoutes[e.id]);
-  event=e;finished=0;dropped=null;power=horses();tellBoard(scored(e)?courseOf(e):null);
+  event=e;finished=0;dropped=null;startNo++;patience=e.story||host.arrived(startNo)?null:0;power=horses();tellBoard(scored(e)?courseOf(e):null);
   if(bossOf(e))bossShot(bossOf(e).id).catch(()=>{}); // it is there when he wins
   const r=route(e),snow=winter,level=e.story?undefined:host.level(); // the story goes its own way
   against=level;
@@ -372,10 +384,10 @@ export function careerMode(host){
  function together(o){
   if(!host.told()||lent||test||scene||race||patrol.chasing||host.waiting())return null;
   boxes.cancel();starting=true;host.leave();starting=false;stop();walkOff();
-  event=o.route;race=o.race;group=o;asked=meetOf(o.route);finished=0;dropped=null;passes=null;power=horses();tellBoard(groupCourse(o.route));phone.begin('');
+  event=o.route;race=o.race;group=o;startNo++;patience=null;asked=meetOf(o.route);finished=0;dropped=null;passes=null;power=horses();tellBoard(groupCourse(o.route));phone.begin('');
   patrol.end();fallen=damageCount();grid(o.route);
   showBoard(o.stake);panel('');
-  return ()=>{if(group===o){group=null;stop()}};
+  return ()=>{if(group===o){if(race.state!=='done')ending(race.place,false,null);else ending(race.place,race.place===1&&race.result.time!==null,race.result.time);group=null;stop()}};
  }
  // --- the radars: nothing stands by the road, only the screen flashes and shows the speed for a while
  const TRAP=5;let caughtBy=null,shownFor=0,beepIn=0,heard=0; // seconds, and the radar the detector has begun for
@@ -383,7 +395,7 @@ export function careerMode(host){
  function paintTraps(dt){
   const f=race.flash,box=$('trap');
   if(f&&f!==caughtBy){
-   caughtBy=f;shownFor=TRAP;sound.shutter();$('trapSpeed').textContent=f.speed;$('trapPoints').textContent='+'+points(f.points);
+   caughtBy=f;flashes++;shownFor=TRAP;sound.shutter();$('trapSpeed').textContent=f.speed;$('trapPoints').textContent='+'+points(f.points);
    $('trapMore').textContent=(f.worth>1?' · pēc līkuma ×'+String(f.worth).replace('.',','):'')+f.others.map(o=>' · '+o.name.split(' ')[0]+' '+o.speed).join('');
    box.hidden=true;void box.offsetWidth; // starts the flash again
    box.hidden=false;
@@ -450,9 +462,9 @@ export function careerMode(host){
  /** What the other one got wrong in a drag, in words. */
  const slips=({start,late,soon})=>[{red:'sarkans starts',early:'vājš starts'}[start],late&&(late>1?late+' pārslēgšanas sarkanajā':'pārslēdza sarkanajā'),soon&&(soon>1?soon+' pārslēgšanas par agru':'pārslēdza par agru')].filter(Boolean).join(', ')||'nevienas';
  function over(){
-  if(group){const c=groupCourse(group.route);if(c)tellBoard(c,race.result.time||0,race.result.time?race.bestLap:null);const g=group,won=race.place===1&&race.result.time!==null;group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
+  if(group){const c=groupCourse(group.route);if(c)tellBoard(c,race.result.time||0,race.result.time?race.bestLap:null);const g=group,won=race.place===1&&race.result.time!==null;ending(race.place,won,race.result.time);group=null;asked=meetOf(g.route);stop();if(won&&!g.quiet)sound.win();return g.over()}
   if(event.story)return start(event); // the ditch was missed: once more
-  const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=race.result,pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left,foe=life.fight;
+  const e=event,run=race,drift=e.type==='drifts',traps=!!race.table,result=(ending(race.place,race.result.won,drift||traps||race.duel?undefined:race.result.time),race.result),pay=life.finish(e.id,result.won,traps?result.points:result.time||(result.laps?run.time:0)),lines=bosses[e.talk],left=pay.left,foe=life.fight;
   if(scored(e))tellBoard(courseOf(e),run.foul||!result.time?0:traps?result.points:result.time,result.time||result.out?run.bestLap:null);
   ghost.finish(result.won,result.time,traps?pay.record:null);
   stop();
@@ -1379,6 +1391,20 @@ export function careerMode(host){
   /** The race did not come about: whoever drives in the winter anyway has his studs back. */
   unasked(){if(!host.homeward())shoe(null)},
   restartRace(){if(race&&!group&&!event.story)launch(event)},
+  /** What a passenger sees of all this, see packBoard and guestShow in ride-show.js, or null when there is nothing. */
+  showing(pack){
+   const text=id=>$(id).textContent,on=id=>!$(id).hidden,q=on('police')?[$('police').dataset.state||'',text('policeLevel'),text('policeText'),text('policeMore'),Math.round(100*(Number(/[\d.]+/.exec($('policeBar').style.transform)?.[0])||0))/100,patrol.siren.on?Math.round(Math.min(9999,patrol.siren.distance)):-1]:null;
+   const e=ended&&{e:ended};if(!race)return q||ended?{...q&&{q},...e}:null;
+   return {b:pack(lately),r:event.id,i:startNo,...race.group&&{g:[...race.group]},...on('count')&&{c:text('count')},
+    n:patience!==null?null:race.lights&&race.state==='countdown'?{red:2,amber:1}[race.lights.light]??null:race.state==='countdown'?Math.ceil(race.count):race.state==='run'?0:null,
+    ...on('lights')&&{l:[$('lights').dataset.on||'',$('lights').dataset.start||'',race.lights?.launched?text('lightsText'):'']},...on('trap')&&{t:[text('trapSpeed'),text('trapPoints'),text('trapMore'),flashes]},
+    ...on('drift')&&{d:[text('driftPoints'),text('driftInfo')]},...q&&{q},...e};
+  },
+  /** What of a race stands beside the road, for whoever only rides along: {walls,track,p}, or null. */
+  stage(id){
+   const e=events.concat(ladder.flatMap(rounds)).find(e=>e.id===id),r=e?route(e):[vecpilsRoute,...Object.values(routes),...Object.values(masterRoutes),...Object.values(arenas)].find(r=>r.id===id);
+   return r?{walls:e?.type==='drifts'?null:r.walls||null,track:e?.type==='drifts'?r:null,p:r.free?null:r.p||null}:null;
+  },
   /** The numbers of those he races against together, or null. */
   get group(){return group?.race.group||null},quit:stop,garages:boxes.open,
   /** He looks round in his garages, see garage-mode.js: every key and button goes there. */
@@ -1460,6 +1486,7 @@ export function careerMode(host){
    if(empty===false&&own()?.fuel<=0){fit();notify('Bāka tukša! Čunčini līdz uzpildei',5200)}
    const push=Math.max(folk.step(dt,car,!!known),race?.state==='countdown'?0:chased(dt,struck));
    if(!race||busted||host.waiting())return push;
+   if(holding())return push;
    const armed=race.armed;
    contact=Math.max(push,race.step(dt,host.rolling()?AWAY:car,struck,!!hand)||0);
    // The handbrake is off: the revs of this moment make the start.
@@ -1471,23 +1498,23 @@ export function careerMode(host){
   },
   /** Everything on the screen that changes while driving. */
   paint(dt){
-   sound.countdown(race?.lights&&race.state==='countdown'?{wait:null,red:2,amber:1}[race.lights.light]:race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test){sound.rollers(car.spin);world.services.setDyno(true,car.spin)}
-   sound.siren(patrol.siren);
+   if(!host.guest())sound.countdown(patience!==null?null:race?.lights&&race.state==='countdown'?{wait:null,red:2,amber:1}[race.lights.light]:race?.state==='countdown'?Math.ceil(race.count):race?.state==='run'?0:null);if(test){sound.rollers(car.spin);world.services.setDyno(true,car.spin)}
+   if(!host.guest())sound.siren(patrol.siren);
    paintPolice();
    if(busted){busted=false;stop();return panel('results')}
    if(race?.state==='done'&&finished>1.1)return over();
    if(lent)paintTrial();
    if(race){
     const {state,time,count,table,knock,duel,field}=race,n=Math.ceil(count); // each of them is put together anew when it is asked for
-    hide($('count'),race.lights||state!=='countdown'&&time>1);paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
+    hide($('count'),patience!==null||race.lights||state!=='countdown'&&time>1);paintDrag(dt);write('count',state==='countdown'?String(n):'Aiziet!');$('count').classList.toggle('go',state!=='countdown');
     if(table)paintTraps(dt);else if(knock)paintKnock(knock);else if(duel)paintDuel(duel);
-    board.draw(views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
+    board.draw(lately=views.view(dt,state==='run'&&!race.drift?ghost.gap(time,race.left):null));
     const pass=state==='run'&&passes?passes.step(dt,field):null;
     if(!host.paused())phone.step(dt);
     if(pass)phone.moment(pass.name,pass.moment);
    }
    if(test)paintTest();
-   world.rust(life.look(car.kind).rust);
+   if(!host.guest())world.rust(life.look(car.kind).rust);
    if(host.told()&&life.prize&&!scene&&!race&&!test&&!patrol.chasing&&!host.waiting()&&!boxes.choosing&&!host.act(AFTER[s.prize]||[]))handOver();
    const busy=!host.told()||lent||race||scene||patrol.chasing||boxes.moving,box=busy?null:boxes.prompt();
    if(rotted&&!busy&&!test){rotted=false;notify(pick(talk.krasotava.back),5200)}
@@ -1505,7 +1532,7 @@ export function careerMode(host){
    if(ring){const still=Math.abs(car.speed)<.6,{shut,event:e}=ring;$('prompt').classList.toggle('far',!still||shut);write('promptText',shut?e.name+' · atvērsies '+waits(e):(still?'':'Apstājies · ')+(e.ps?'Izaicināt '+e.whom+' · '+e.ps+' ZS · '+euro(s.wins[e.id]?e.again:e.prize):e.name))}
    if(cash!==s.money)write('money',euro(cash=s.money));
    write('time',clockText());world.services.setOffice(life.registry);
-   paintLamps();const t=own();$('fuel').toggleAttribute('hidden',!t);
+   paintLamps();const t=host.guest()?null:own();$('fuel').toggleAttribute('hidden',!t);
    const share=car.fuelFraction=t?t.fuel/tanks[car.kind]:1;write('fuelText',t?litres(t.fuel)+(t.straujupite?' · +5%':''):'');
    if(t){const low=isLow(),dash=(Math.round(share*500)/5).toFixed(1)+' 100';if(dash+low!==poured){poured=dash+low;$('fuelBar').setAttribute('stroke-dasharray',dash);$('fuel').setAttribute('class',t.fuel<=0?'empty':low?'low':'')}}
   },
@@ -1515,7 +1542,7 @@ export function careerMode(host){
   engineWord:paused=>engineWord(car.engine,car.spec||specs[car.kind],own(),{shots,force,paused}),
   /** Cars that smoke or spit fire: the player's, the opponents' and the other players'. Their shots are heard as well, unless `quiet`. */
   smoke(others,quiet=false){
-   const t=own(),list=[],known=new Map();
+   const t=host.guest()?null:own(),list=[],known=new Map();
    if(t){
     const spec=life.spec(car.kind),bang=backfire(car.engine,spec,t);if(bang){popped=performance.now();shots++;force=bang;sound.pop(bang,piped(t))}
     list.push({id:'me',kind:car.kind,x:car.x,z:car.z,dir:car.dir,speed:car.speed,soot:soot(car.engine,spec,t),bang,up:aloft(car)?.y});

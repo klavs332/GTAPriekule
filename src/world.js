@@ -609,9 +609,10 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   if(on===scenery.on)return;
   if(on){if(inspecting)recentre();scenery.start()}else{scenery.stop();mirrorTime=Infinity}
  }
+ let beside=false; // he rides along: the view from inside is that of the seat next to the driver
  function cycle(){
   mode=(mode+1)%3;if(accident.progress===null)recentre(); // the accident goes on
-  return ['Skats aiz auto','Vadītāja vieta','Skats no augšas'][mode];
+  return ['Skats aiz auto',beside?'Pasažiera vieta':'Vadītāja vieta','Skats no augšas'][mode];
  }
  /**
   * The yellow Getz loses it from where it is now and rolls into the ditch, to the very pose of the wreck.
@@ -796,7 +797,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const {head}=neck;
     if(!reducedMotion&&dt)neck.step(dt,car,acc);
     const down=lookDown(auto.tilt??.07,seen());
-    camera.position.copy(auto.cockpit);
+    camera.position.copy(auto.cockpit);if(beside)camera.position.x=-camera.position.x;
     camera.position.x+=head.x;camera.position.y+=seat.up;camera.position.z+=seat.back+head.z;
     camera.position.applyMatrix4(auto.chassis.matrixWorld);
     camera.quaternion.setFromRotationMatrix(auto.chassis.matrixWorld);
@@ -1163,7 +1164,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
   reel=next;orbit=lift=0;drag=null;inspecting=showing=false;mirrorTime=Infinity;post.lens=next?next.lens:seat.curve?lens:null;
  }
  let before=0;
- return {basicView,/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting||scenery.on},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
+ return {basicView,/** In the car of another player, on the seat beside him. */passenger(on){beside=on},/** Whether the houses he may see from here are back in memory, see paging.js. */get near(){return !pages||pages.ready},pages,/** The player looks at his car from all sides. */get looking(){return inspecting||scenery.on},/** The last picture was from the driver's seat. */get seated(){return seated},/** On a computer: he drives before the shaders of all the other cars are there. */get early(){return !touch&&!xbox&&!light&&known.size<outfits.length},/** Below 1 a leap is shown in slow motion. */get rate(){return leap.rate},film,bend:shown.bend,seat:()=>auto,peer:id=>company.shape(id),
   /** Into the driver's seat for the race after a scene, and out of it again to the view the player had. */
   sit(on){if(on)mode=1;else if(before!==null)mode=before;if(!on)before=null},
   rehearse,crash,overturn,crashHits:accident.hits,crashRunUp:accident.runUp,get crashing(){return accident.progress},wreck,

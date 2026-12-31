@@ -28,6 +28,20 @@ Lielajā kartē spēlētāju vārdus un vietas zīmē atsevišķā slānī ik p�
 
 Citu auto numurzīmi un uzlīmes sūta kā izskata divas pēdējās vērtības (`shownLook` failā `src/game.js`, `cleanLook` failā `server/server.mjs`, `seen()` failā `src/net.js`). Serveris laiž cauri tikai to, ko atļauj arī `src/number-plate.js`: 2 līdz 10 burtus un ciparus ar domuzīmi vai atstarpi starp tiem. Sākuma lapas sarakstā `/api/istabas` numuru nav.
 
+## Braukt līdzi citam spēlētājam
+
+Stāvot līdz 9 m no cita stāvoša spēlētāja, draga kastē blakus “Izaicināt uz dragu” parādās “Iekāpt kā pasažierim” (`#meetRide`, taustiņš **2**, telefonā poga, pultī pogu var iedalīt iestatījumos). Šoferis 20 sekundēs atbild “Ielaist” vai “Nē”. Vienā auto ir līdz 3 pasažieriem, motorollerī neviena. Kods ir `src/passenger.js`, noteikumi `RIDE` un `boarding()` failā `server/server.mjs`.
+
+Kurš pie kā sēž, zina tikai serveris (`c.ride`). Pasažieris savu vietu nesūta, viņa vieta ir šofera vieta, arī čatam “Tuvumā”. Pārējiem viņa auto nav redzams, un pie šofera vārda ir “+1”. Pasažiera lapa šofera auto rāda kā savējo (`borrowed` failā `src/game.js`), tāpēc der visas kameras, un salonā viņš sēž blakus šoferim. Fizika, karjera, degviela un nobraukums viņam tikmēr stāv, un karjeras izvēlnes ir slēgtas.
+
+Izkāpt var jebkurā brīdī, arī sacīkstēs: savs auto parādās uz tuvākā ceļa, un šoferis brauc tālāk. Pasažieris izkāpj arī tad, ja šoferis viņu izlaiž, izmēģina auto, pārsēžas motorollerī, dodas uz citu istabu (Gramzdas ledus) vai pazūd. Iekāpt sacīkšu laikā nevar.
+
+Sacīkstēs, misijās, ainās un policijas pakaļdzīšanās laikā pasažieris paliek auto. Visiem sacīkšu veidiem ir viens ceļš, `src/ride-show.js`: šofera lapa pasažieriem sūta savu ekrānu (`bv`: tabula, atskaite, luksofors, radars, drifts, policija, rezultāts), to auto sarakstu, kurus zina tikai tā (`bk`: pretinieki, datora braucēji, patruļas), un to vietas kopā ar savējo (`o` ziņā `p`, pasažierim `bp`). Serveris to pārbauda un nodod tikai šī auto pasažieriem. Jaunam sacīkšu veidam nekas nav jāpieliek, ja tas lieto `mode.others()` un parasto tabulu. Viena ziņa nedrīkst pārsniegt 1024 baitus.
+
+Karjerā šofera atskaite sākas, kad pasažieriem starts ir ielādēts (`bw`), vēlākais pēc 3 sekundēm (`PATIENCE` failā `src/career-mode.js`). Dragā un kopīgajās sacīkstēs negaida neviens, jo tur pulkstenis ir kopīgs. Kas ielādējas vēlāk, tas pievienojas brauciena vidū.
+
+Pasažieris neko nemaina: ne svaru, ne ātrumu, ne dalībnieku skaitu. Naudu, likmi un rekordus saņem tikai šoferis. Pārbaude: `node tools/server_test.mjs` un `node tools/testi.mjs ride_show_test`.
+
 ## Čats un lomas
 
 Discord ikona ir sākuma lapā un pauzē blakus “Saglabātās spēles”, čatā un braucot blakus čata pogai (sacīkstēs tur paslēpta). Atverot saiti, spēle apstājas pauzē. Uzaicinājuma saite ir `INVITE` failā `src/discord.js`. Kamēr tā ir tukša, neviena no tām nerādās.
