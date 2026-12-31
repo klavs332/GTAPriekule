@@ -5,6 +5,13 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.699',date:'31.12.2026.',title:'Līgo un visu trašu līderi vienā tabulā, arī sākuma lapā',changes:[
+  ['Trašu līderi visur vienādi',
+   'Līgo rezultāti tagad ir pie “Trašu līderi”: pamataplis, Džokers un gonka. Visi līdzšinējie laiki ir saglabāti',
+   'Sākuma lapas sadaļā “Trašu līderi” redzamas visas trases, auto, jauda un datums, ne tikai Līgo',
+   'Trašu līderos pie vārda redzama DEV vai CM zīme un tās krāsa',
+   'Ja vecam rezultātam nav zināma jauda, datums vai apļa laiks, tur ir svītra']
+ ]},
  {version:'0.698',date:'31.12.2026.',title:'Lēnam telefonam gludāka grafika ar vienu pogu pauzē',changes:[
   ['Lēnam telefonam gludāka grafika ar vienu pogu',
    'Ja telefons netiek līdzi, nospied pauzi: tur uzreiz var ieslēgt grafiku “Vienkārša”',
