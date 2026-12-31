@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.700',date:'31.12.2026.',title:'Dragā pārslēgšanas bultiņa kustas vienmērīgi',changes:[
+  ['Pārslēgšana dragā',
+   'Baltā bultiņa ap spidometru kustas vienmērīgi līdz ar motoru un pie zaļās zonas vairs pēkšņi nepaātrinās',
+   'Zaļā zona ir tik plata, cik tā ir īstajos apgriezienos, un aiz tās ir šaura sarkanā']
+ ],numbers:[['bultiņa tieši pirms zaļās','7°/s','28°/s'],['bultiņa zaļajā','81°/s','49°/s']]},
  {version:'0.699',date:'31.12.2026.',title:'Līgo un visu trašu līderi vienā tabulā, arī sākuma lapā',changes:[
   ['Trašu līderi visur vienādi',
    'Līgo rezultāti tagad ir pie “Trašu līderi”: pamataplis, Džokers un gonka. Visi līdzšinējie laiki ir saglabāti',
