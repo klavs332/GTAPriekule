@@ -103,7 +103,7 @@ import {looker} from './look.js';
 import {frameBudget,gpuFence,gpuSample} from './frame-budget.js';
 import {streetMirror} from './street-mirror.js';
 import {cabinMask} from './cabin-mask.js';
-import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare} from './view-fit.js';
+import {CABIN,LENS,ROAD,headMovement,lensAt,lookDown,onScreen,sharper,wideShare,HIGH} from './view-fit.js';
 import {water} from './water.js';
 import {gates} from './gates.js';
 import {capField} from './cap.js';
@@ -817,18 +817,18 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
     const angle=yaw+orbit+(behind?Math.PI:0),dx=Math.sin(angle),dz=-Math.cos(angle),slope=behind?-hill:hill;
     const high=mode===2&&!behind;
     const extra=Math.max(0,(size?.height??0)-1.6);
-    const goal=((high?12.4:8.8)+extra)*Math.cos(lift)*(reducedMotion||behind||inspecting?1:1+envelope.trail);
+    const goal=((high?HIGH.back:8.8)+extra)*Math.cos(lift)*(reducedMotion||behind||inspecting?1:1+envelope.trail);
     let r=goal;
     // Keep the chase camera out of houses when reversing into a courtyard.
     for(let d=2.4;d<=goal;d+=.6)if(blocked(x-dx*d,z-dz*d,.25,true)){r=Math.max(2.4,d-.46);break}
     if(behind!==wasBehind)distance=goal;
     distance=Math.min(r,distance+dt*6);
     const near=clamp(1-distance/goal,0,1);
-    const rise=(high?12.6:(behind?2.6:3.47)+extra)+Math.sin(lift)*7+near*2.7;
+    const rise=(high?HIGH.up:(behind?2.6:3.47)+extra)+Math.sin(lift)*7+near*2.7;
     const cx=x-dx*distance,cz=z-dz*distance;
     camera.position.set(cx,Math.max(H(cx,cz)+1.2,aboveSchool?schoolRoof(cx,cz)+1.4:-Infinity,y+up*(aboveSchool?1:.55)+rise-slope*distance*.61)+bump*.36,cz);
     camera.fov=(high?57:51)+Math.max(0,1.47-camera.aspect)*17+near*15+slant*10;
-    const far=(high?4:12)*(1-near)**2.4;
+    const far=(high?HIGH.ahead:12)*(1-near)**2.4;
     gaze.set(x+dx*far,y+up*(aboveSchool?1:.85)+.06+slope*far*.52+(high?.5:extra*.35)+slant*1.35,z+dz*far);
     const view=services.boxes.view(car);
     room=services.boxes.filming&&!room?1:clamp(room+(view?dt:-dt)/.8,0,1);
