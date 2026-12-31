@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.696',date:'31.12.2026.',title:'Vienmērīgāks attēls ātros ekrānos',changes:[
+  ['Vienmērīgāks attēls ātros ekrānos',
+   'Ja dators 120 vai 144 kadrus pavelk tikai brīžiem, spēle biežāk paliek pie vienmērīgiem 60 vai 72 un mazāk lēkā starp abiem']
+ ],tip:'ja gribi redzēt visus kadrus, Opcijās pie “Kadri sekundē” izvēlies “Līdz 140”.'},
  {version:'0.695',date:'31.12.2026.',title:'Skats no augšas slīpāks: redzams vairāk ceļa priekšā',changes:[
   ['Skatā no augšas redzams vairāk ceļa priekšā',
    'Kamera skatās slīpāk uz priekšu, tāpēc nākamos līkumus redzi agrāk',
