@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.674',date:'31.12.2026.',title:'Brīvajā braukšanā stāvošam auto vairs nevar izbraukt cauri',changes:[
+  ['Sadursmes brīvajā braukšanā',
+   'Arī pēc ilgākas stāvēšanas drauga auto var pagrūst, un tam vairs nevar izbraukt cauri. No paša grūdiena bojājumu nav']
+ ]},
  {version:'0.673',date:'31.12.2026.',title:'Garām auto placim bez apstāšanās',changes:[
   ['Garām auto placim bez apstāšanās',
    'Datoros, kur attēls pie auto placiem apstājās uz sekundi vai ilgāk, tagad garām var pabraukt gludi',
