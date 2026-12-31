@@ -6,21 +6,27 @@ export function tankerStop({traffic,car,life,fit,notify,sound}){
   const truck=traffic()?.find(c=>c.kind==='scania'&&!c.loose&&!c.served);
   if(!truck)return null;
   const dx=car.x-truck.x,dz=car.z-truck.z,d=Math.hypot(dx,dz);
-  if(d>32)return null;
   const waiting=truck.fillWait>0;
-  if(!waiting){
-   // Travelling behind the tanker, not oncoming traffic or another street.
-   const f=Math.sin(truck.dir),g=-Math.cos(truck.dir);
-   if(dx*f+dz*g>4||Math.abs(dx*g-dz*f)>6||Math.cos(car.dir-truck.dir)<.55)return null;
+  if(d>(waiting?120:90))return null;
+  if(!waiting&&d>30){
+   // Either direction, including bends. Check the actual lane near the
+   // player rather than projecting the tanker's current heading.
+   const i=Math.floor(truck.s),end=Math.min(i+100,truck.path.length-1);
+   let close=false;
+   for(let k=Math.max(0,i-100);k<=end;k+=5){
+    const o=truck.path[k];
+    if((o.x-car.x)**2+(o.z-car.z)**2<=12**2){close=true;break}
+   }
+   if(!close)return null;
   }
   const q=life.tankerOffer(car.kind);
   if(q.result==='none')return null;
   const at=(text,action='')=>({truck,kind:car.kind,cost:q.cost,text,action});
   if(q.result==='have')return at('Straujupīte · Bāka pilna');
   if(q.result==='money')return at('Pilnai bākai vajag '+q.cost+' €');
-  if(!waiting)return at('Apturēt cisternu · −20%','stop');
+  if(!waiting)return at('Apturēt Scania · −20%','stop');
   if(Math.abs(truck.speed)>=.6||truck.v>=.6)return at('Cisterna bremzē');
-  if(d>13)return at('Piebrauc tuvāk cisternai');
+  if(d>17)return at('Piebrauc tuvāk cisternai');
   if(Math.abs(car.speed)>=.6)return at('Apstājies pie cisternas');
   return at('Pilna bāka '+q.cost+' € · +5% jaudas','fill');
  }
@@ -31,8 +37,8 @@ export function tankerStop({traffic,car,life,fit,notify,sound}){
    const prev=shown,now=offer();shown=null;
    if(!now||now.truck!==prev.truck||now.kind!==prev.kind||now.action!==prev.action||now.cost!==prev.cost)return true;
    if(now.action==='stop'){
-    now.truck.fillWait=35;
-    notify('Piebrauc pie cisternas un apstājies',3200);
+    now.truck.fillWait=60;
+    notify('Scania gaidīs 60 s · Piebrauc un apstājies',3200);
    }else if(now.action==='fill'){
     const r=life.fillFromTanker(car.kind);
     if(r.result!=='ok')return true;

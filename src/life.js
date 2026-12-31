@@ -231,13 +231,14 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  let clock=0,asleep=false,X=NaN,Z=NaN,ids=0,tries=0;
  const routes=new WeakMap(),jobs=[],busy={car:false,walk:false},point=[0,0];let since=-1e9,left=0;
  const runs=new Map();
- let reverse=0,due=0;
+ let reverse=0,due=12;
+ const deliveryArea=p=>near(p,{x:73,z:-390},215)||near(p,{x:110,z:621},215);
  const l={cars,people,
   /** Passing traffic still needs the full frame rate when the player parks. */
   driving(p){for(const c of cars)if(Math.abs(c.speed)>.05&&near(c,p,CAR_SEEN))return true;return false},
   walking(p){for(const o of people)if(near(o,p,WALK_SEEN))return true;return false},
   /** Everyone is gone at once, and it stays quiet for a good while. */
-  clear(gap=GAPS.again){cars.length=people.length=jobs.length=0;busy.car=busy.walk=false;next.car=between(gap);next.walk=between(gap)},
+  clear(gap=GAPS.again){due=12;cars.length=people.length=jobs.length=0;busy.car=busy.walk=false;next.car=between(gap);next.walk=between(gap)},
   /** `quiet`: the player just drives about. `night` 0 to 1. */
   step(dt,p,{quiet=true,night=0}={}){
    if(!quiet){if(!asleep){asleep=true;l.clear()}return 0}
@@ -253,6 +254,10 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
    const think=clock>=LOOK;
    if(think){
     clock=0;
+    // A passing delivery need not wait for the next random car, especially at night.
+    if(due<=0&&!busy.car&&cars.length<MOST&&deliveryArea(p)&&!cars.some(c=>c.kind==='scania')){
+     due=0;next.car=0;
+    }
     if((next.car-=LOOK*(1-.6*night))<=0&&!busy.car){
      const then=came=>{busy.car=false;if(came){next.car+=came==='scania'?between([23,34]):between(GAPS.car);tries=0}else next.car=Math.min(20,2+tries++)};
      next.car=0;busy.car=true;if(cars.length<MOST)begin(seekCar(p),then);else then(false);
@@ -294,8 +299,8 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  // --- cars
  function*seekCar(p){
   graph();
-  if(due<=0&&!cars.some(c=>c.kind==='scania')&&
-     (near(p,{x:73,z:-390},215)||near(p,{x:110,z:621},215))){
+  if(due<=0&&!cars.some(c=>c.kind==='scania')&&deliveryArea(p)){
+   due=8; // back off if every approach is visible or occupied
    for(let j=0;j<deliveries.length;j++){
     const way=deliveries[(reverse+j)%deliveries.length],cruise=snow?8:9.6;
     if(!runs.has(way))runs.set(way,yield*lining(way,cruise));
@@ -307,7 +312,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
      if(near(o,p,CAR_SEEN+10)&&(yield*seeing(p,o)))continue;
      if(cars.length>=MOST||!near(o,p,420)||near(o,p,105))break;
      put(way,path,i,cruise,true);
-     reverse=(reverse+j+1)%deliveries.length;due=60;
+     reverse=(reverse+j+1)%deliveries.length;due=45;
      return 'scania';
     }
    }
@@ -437,7 +442,7 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
   if(c.round){goal=Math.min(goal,3.4);if(c.s>c.round.to+9+WHEELS)c.round=null}
   if(c.kind==='scania'&&c.fillWait>0){
    c.fillWait=Math.max(0,c.fillWait-LOOK);
-   if(!near(c,p,55))c.fillWait=0;
+   if(!near(c,p,120))c.fillWait=0;
    if(c.fillWait>0){goal=0;c.signal=2}
   }
   c.goal=goal;
@@ -462,7 +467,11 @@ export function life({random=Math.random,snow=winter,turns=random===Math.random?
  function leave(c,p){
   const d=Math.hypot(c.x-p.x,c.z-p.z);
   if(d>CAR_SEEN+40||c.kind==='scania'&&d>CAR_SEEN+12&&c.path.length-c.s<=16)return true;
-  if(c.kind==='scania'&&!c.lost&&c.path.length-c.s>16)return false;
+  if(c.kind==='scania'&&!c.lost&&c.path.length-c.s>16){
+   // Keep approaching trucks alive behind a bend. Once past, release the
+   // slot on the same out-of-sight check as ordinary traffic.
+   if(d<180||(c.x-p.x)*Math.sin(c.dir)-(c.z-p.z)*Math.cos(c.dir)<0)return false;
+  }
   if(c.kind==='scania'&&d>180&&c.path.length-c.s<=16)return !seen(p,c);
   if(d<150&&!(c.lost&&d>60)){c.gone=0;return false}
   if((c.gone=(c.gone||0)+LOOK)<4)return false;
