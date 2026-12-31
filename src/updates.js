@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.679',date:'31.12.2026.',title:'Vājākos datoros mazāk īsu paužu, braucot garām auto plačiem',changes:[
+  ['Vājākos datoros mazāk īsu paužu',
+   'Datoros, kur attēls uz brīdi apstājas katra jauna auto dēļ, plača auto garāmbraucot vairs neaptur spēli',
+   'Plača auto tur no tālienes ir vienkāršāki, bet pilni kļūst, kad piebrauc klāt vai atver izvēlni']
+ ]},
  {version:'0.678',date:'31.12.2026.',title:'Garāžu var pāršķirstīt gludāk',changes:[
   ['Garāžu var pāršķirstīt gludāk',
    'Datoros, kur attēls garāžā apstājās uz vairākām sekundēm, auto tagad var apskatīt ar mazāk pauzēm',
