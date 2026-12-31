@@ -12,7 +12,7 @@ const free=(c,x,z)=>[-1.12,0,1.12].every(d=>!blocked(x+d*Math.sin(c.dir),z-d*Mat
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),still=c=>Math.abs(c.speed)<CRAWL;
 
 /** `quiet`: no splinters and no sound, for a car that is not the player's. `now` tells the milliseconds of the picture being made, for which net.others() poses the cars (the time of requestAnimationFrame). */
-export function contacts({now=()=>performance.now(),quiet=false}={}){
+export function contacts({now=()=>performance.now(),quiet=false,damage=true}={}){
  const cars=new Map(),box={x:0,z:0,dir:0,speed:0,slip:0,turn:0,kind:''};
  let T=0,seen=null,lag=null,round=0,mine=null,rest=0;
  function reset(){cars.clear();T=0;seen=lag=mine=null;rest=0}
@@ -75,7 +75,7 @@ export function contacts({now=()=>performance.now(),quiet=false}={}){
    // Only my own part of the way out, and gently: he makes his on his page. Never into a wall.
    const ma=massOf(player),mb=massOf(box),far=Math.min(PART*dt,c.over*mb/(ma+mb)*.2),x=player.x-c.nx*far,z=player.z-c.nz*far;
    if(free(player,x,z)){player.x=x;player.z=z}
-   const [vx,vz]=world(box),r=box.turn,way=player.dir+(player.slip||0)+(player.speed<0?Math.PI:0),blow=trade(player,box,c);
+   const [vx,vz]=world(box),r=box.turn,way=player.dir+(player.slip||0)+(player.speed<0?Math.PI:0),blow=trade(player,box,c,damage);
    if(!blow)continue;
    const [ux,uz]=world(box);owe(s,ux-vx,uz-vz,box.turn-r);hit=Math.max(hit,blow);
    if(blow>1.8&&!quiet)report({kind:'car',x:c.x,z:c.z,dx:Math.sin(way),dz:-Math.cos(way),speed:blow});

@@ -237,12 +237,12 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
  }
  // While nothing is drawn, in a menu or at rest, nobody calls drawn().
  if(available)setInterval(()=>{const now=performance.now();if(now-marked>200)tell(now)},66);
- let list=[],listAt=-Infinity,frame=-Infinity;
+ let list=[],listAt=-Infinity,frame=-Infinity,freeDrive=false;
  return {
   available,join,roam,leave,
   /** The time that the picture now being made belongs to, from requestAnimationFrame. The other cars are posed for it, as the player's own is:
    *  posed for when their turn comes, which is a few milliseconds sooner or later in every frame, they tremble beside it. */
-  picture(at){frame=at},
+  picture(at,free=false){frame=at;freeDrive=free},
   /** That time, or the clock itself while no picture is being made. */
   get pictured(){const real=performance.now();return Math.abs(real-frame)<250?frame:real},
   /** Call in every frame with the moment to which the car belongs: sent by a clock of its own, it would tremble for the others. */
@@ -274,7 +274,7 @@ export function network({badge,state,onPlayers,onSeason,onNotice,onErrand,onAlon
    const real=performance.now(),now=Math.abs(real-frame)<250?frame:real;if(Math.abs(now-listAt)<3)return list.slice(); // several ask in one frame
    list=[];listAt=now;
    for(const p of bots.size?[...players.values(),...bots.values()]:players.values())if(p.id!==me&&offset!==null&&real-p.seen<LOST){
-    const pose=p.trail.at(now-offset,ahead?.has(p.id)?trip||0:null);
+    const pose=p.trail.at(now-offset,(ahead?.has(p.id)||freeDrive&&!p.doing)?trip||0:null);
     if(pose)list.push({id:p.id,name:p.name,...p.badge&&{badge:p.badge},kind:p.kind,plate:p.plate,color:p.color,livery:p.livery,rust:p.rust,neon:p.neon,height:p.height,rims:p.rims,rimStyle:p.rimStyle,rimColor:p.rimColor,offset:p.offset,rearOffset:p.rearOffset,kit:p.kit,doing:p.doing,x:pose[1],z:pose[2],dir:pose[3],speed:pose[4],steer:pose[5],slip:pose[6],braking:!!(pose[7]&1),hand:!!(pose[7]&2),...readWord(pose[7],p.kind)});
    }
    return list.slice();

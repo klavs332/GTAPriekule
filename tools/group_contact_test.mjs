@@ -187,8 +187,8 @@ test('Rubbing, pushing, braking in front, head-on and into the side: much as on 
  }
 });
 /** One page, and the others as entries of a list that is given anew in every picture. */
-function page(player,entries,steps,each=()=>{}){
- let t=1000;const c=contacts({now:()=>t}),hits=[];
+function page(player,entries,steps,each=()=>{},damage=true){
+ let t=1000;const c=contacts({now:()=>t,damage}),hits=[];
  for(let i=0;i<steps;i++){
   if(i%2===0){t+=20;entries.forEach(e=>{e.x+=Math.sin(e.dir)*e.speed*.02;e.z-=Math.cos(e.dir)*e.speed*.02})}
   each(i);coast(.01,player);hits.push(c.step(.01,player,entries.map(e=>Object.freeze({...e}))));
@@ -196,6 +196,17 @@ function page(player,entries,steps,each=()=>{}){
  return {hits,c};
 }
 const [X,Z]=open,other=(x,z,speed=0,dir=0)=>({id:2,kind:'golf',x:X+x,z:Z+z,dir,speed,slip:0});
+test('Free driving keeps the impulse without adding dents or clearing old ones',()=>{
+ const run=damage=>{
+  const me=make('golf',X,Z+8,0,14);me.blows.push({speed:3});
+  const hit=Math.max(...page(me,[other(0,0)],50,undefined,damage).hits);
+  return {hit,speed:me.speed,blows:me.blows};
+ };
+ const race=run(true),free=run(false);
+ assert.ok(race.hit>10&&race.blows.length>1);
+ assert.equal(free.hit,race.hit);assert.equal(free.speed,race.speed);
+ assert.deepEqual(free.blows,[{speed:3}]);
+});
 test('Whoever has stood for three seconds is air until he drives off and is clear',()=>{
  const at=wait=>{const me=make('golf',X,Z+wait*6+6,0,6);return Math.max(...page(me,[other(0,0)],(wait+2)*100).hits)};
  assert.ok(at(1)>3,'a short stop is still solid');assert.equal(at(5),0);

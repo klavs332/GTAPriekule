@@ -10,6 +10,8 @@ Kad spēle atvērta no servera, katrs, kas nav istabā, uzreiz ir kopīgajā Pri
 
 Citu auto kustību rēķina `trail()` failā `src/net.js`. Pozīciju sūta katrs uzreiz pēc sava kadra, serveris to pārsūta 15 reizes sekundē un pieliek, cik milisekundes tā ir veca, tāpēc tīkla raustīšanās auto neraustīs. Auto rāda ar nelielu aizturi, kas katram spēlētājam pielāgojas tīklam (100-450 ms): labā tīklā ap 120 ms, sliktā vairāk. Starp pozīcijām auto iet pa līkni, nevis taisni. Visus auto rāda tajā brīdī, kuram pieder bilde (`net.picture(now)` kadra sākumā, laiks no `requestAnimationFrame`), tāpat kā paša auto. `performance.now()` kadra vidū katrreiz ir dažas milisekundes citā vietā, un tad cits auto blakus trīc. Kam savienojums iestrēdzis, tam vecās pozīcijas nekrāj, bet izlaiž.
 
+Brīvajā braukšanā gan pilsētā, gan istabās spēlētāji var viens otru pagrūst bez bojājumiem (`streetHits` failā `src/game.js`). Abiem jābrauc brīvajā režīmā. Kā kopīgajās sacīkstēs, pēc trim sekundēm stāvēšanas auto var izbraukt cauri. Ja pēc grūdiena ietriecies sienā, tā joprojām bojā auto.
+
 ## Spēlētāji un istabas
 
 Vārds virs auto ir maza tumša plāksnīte HUD stilā ar bultiņu (`label()` failā `src/peers.js`). Tās augstums ir ekrāna pikseļos (`PLATE`): datorā 25, telefonā 19. Tālāk par 55 m no kameras (telefonā 40 m) paliek tikai bultiņa, un no 125 m (telefonā 85 m) tā izgaist. Citam spēlētājam bultiņa ir zila, pretiniekam balta, un karjeras pretinieka vārds ir bez “no Pāvilostas”.
