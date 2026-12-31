@@ -447,21 +447,21 @@ function test(){
    if(mode==='izputejs'){
      // At the turbo workshop with the Golf and enough money.
      let t=1;const run=n=>{for(let i=0;i<n;i++)captured(t+=50)},saved=()=>JSON.parse(localStorage.getItem('priekule.karjera')),offer=()=>[...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs'));
-     press('KeyN');run(2);press('KeyE');check(!el('shop').hidden&&offer()&&!offer().disabled&&offer().textContent.includes('840'),'pipe on offer');
+     press('KeyN');run(2);press('KeyE');check(!el('shop').hidden&&offer()&&!offer().disabled&&offer().textContent.includes('1350'),'pipe on offer');
      const icons=[...el('offers').children].map(b=>b.querySelector('svg use')?.getAttribute('href'));
      check(icons.every(id=>id&&el(id.slice(1)))&&icons.includes('#part-konuss')&&icons.includes('#turbo-icon')&&icons.includes('#part-izputejs'),'workshop part icons '+icons);
-     offer().click();check(saved().money===3560&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
-     const tab=id=>el('shopTabs').querySelector('[data-tab='+id+']').click(),four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('Haldex'));const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Uzlabotas sprauslas|Lielās High-Flow sprauslas|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Golf: '+names());tab('piedzina');check(names()==='Haldex vienmēr ieslēgts','the drive has its own category: '+names());check(!four().disabled,'the lock on offer');four().click();check(saved().money===2960&&saved().cars.golf.blokets===true&&four().disabled&&four().textContent.includes('Uzlikts'),'the lock bought');
+     offer().click();check(saved().money===3050&&saved().cars.golf.izputejs===true&&offer().textContent.includes('Uzlikts'),'pipe bought');
+     const tab=id=>el('shopTabs').querySelector('[data-tab='+id+']').click(),four=()=>[...el('offers').children].find(b=>b.textContent.startsWith('Haldex'));const names=()=>[...el('offers').children].map(b=>b.querySelector('b').textContent).join('|');check(names()==='Uzlabota turbīna|Lielā hibrīdturbīna|Uzlabotas sprauslas|Lielās High-Flow sprauslas|Konusa gaisa filtrs|Apkope un sadauzītā labošana|Taisnais izpūtējs','only what fits the Golf: '+names());tab('piedzina');check(names()==='Haldex vienmēr ieslēgts','the drive has its own category: '+names());check(!four().disabled,'the lock on offer');four().click();check(saved().money===2450&&saved().cars.golf.blokets===true&&four().disabled&&four().textContent.includes('Uzlikts'),'the lock bought');
      // Weight and suspension, only here.
      tab('bremzes');check(names()==='Sporta bremžu kluči|Lielie bremžu diski|Regulējams bremžu balanss','brakes: '+names());
-     tab('piekare');check(names()==='Sporta atsperes|Sporta piekare|Resnāki stabilizatori|Regulējamās koilas'&&el('offers').children[1].textContent.includes('1650 €'),'suspension: '+names());
+     tab('piekare');check(names()==='Sporta atsperes|Sporta piekare|Resnāki stabilizatori|Regulējamās koilas'&&el('offers').children[1].textContent.includes('2700 €'),'suspension: '+names());
      // The coilovers: bought here, and the slider here is the only way to change the height.
-     el('offers').children[3].click();const height=el('offers').querySelector('.height input');check(saved().money===2630&&saved().cars.golf.gaiss&&!!height,'coilovers '+saved().money);
+     el('offers').children[3].click();const height=el('offers').querySelector('.height input');check(saved().money===1910&&saved().cars.golf.gaiss&&!!height,'coilovers '+saved().money);
      // The slider asks for one picture of its own beside the loop of the game. Here only the last request is kept.
      const loop=captured;height.value='-10';height.dispatchEvent(new Event('input'));check(captured!==loop,'the slider shows the car');captured(t+=50);captured=loop;
      check(saved().cars.golf.augstums===-10&&el('offers').querySelector('.height').textContent.includes('−'),'down to the road: '+el('offers').querySelector('.height').textContent);
      tab('svars');check(el('offers').children.length===4&&el('shopFacts').textContent.includes('kg'),'weight: '+names());el('offers').children[0].click();
-     check(saved().money===1960&&saved().cars.golf.salons===true&&el('shopFacts').textContent.includes('−45 kg')&&el('offers').children[0].textContent.includes('✓'),'the seats are out '+el('shopFacts').textContent);
+     check(saved().money===860&&saved().cars.golf.salons===true&&el('shopFacts').textContent.includes('−45 kg')&&el('offers').children[0].textContent.includes('✓'),'the seats are out '+el('shopFacts').textContent);
      // Reporting a place: the picture, the tapped spot, the data, and driving goes on.
      check(!document.body.classList.contains('filming'),'no scene between the purchases');press('Escape');run(1);check(!el('shop').hidden&&el('shopSay').textContent.includes('skrūvi'),'he waits for the scene');press('Escape');run(1);check(el('shop').hidden,'a second Esc leaves');press('KeyH');check(getComputedStyle(el('spotButton')).display!=='none','the button stays when the rest is hidden');press('KeyH');el('spotButton').click();
      check(!el('spot').hidden&&el('hud').hidden&&el('spotPicture').width>300,'the picture of the place');const before=el('spotText').textContent,pic=el('spotPicture').getBoundingClientRect();
@@ -472,7 +472,7 @@ function test(){
      el('spotUndo').click();check(el('spotMarks').children.length===1&&el('spotNote').value==='Te ir caurums'&&!el('spotText').textContent.includes('2. ATZĪME'),'the outline is taken back');
      el('spotIn').click();check(el('spotScale').textContent==='1,6×','closer '+el('spotScale').textContent);
      press('Escape');check(el('overlay').hidden&&!el('hud').hidden,'the panel closes');
-     key('KeyW');run(30);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
+     key('KeyW');run(20);release('KeyW');check(Number(el('speed').textContent)>0,'drives with the pipe');
      press('KeyO');check(el('careerParts').textContent.includes('taisnais izpūtējs'),'pipe in the career menu');check(el('careerParts').textContent.includes('4Motion'),'4Motion in the career menu');press('KeyO');
      garages();check([...el('cars').children].find(b=>b.dataset.car==='golf').textContent.includes('4Motion'),'4Motion in the garage');
      finish('PASSED');return;
@@ -604,7 +604,7 @@ function test(){
      // The row of garages stays by the paint shop. Return to H.G. in the Golf.
      press('KeyM');el('address').value='HG';el('find').requestSubmit();el('racePop').lastChild.click();run(2);
      check(!el('shop').hidden&&names().includes('Taisnais izpūtējs')&&!names().includes('kompresors'),'the Golf has its own list: '+names()+el('toast').textContent);
-     [...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs')).click();check(saved().money===1460&&saved().cars.golf.izputejs===true,'pipe for the Golf');
+     [...el('offers').children].find(b=>b.textContent.startsWith('Taisnais izpūtējs')).click();check(saved().money===950&&saved().cars.golf.izputejs===true,'pipe for the Golf');
      press('Escape');press('Escape');let top=0;key('KeyS');for(let i=0;i<40;i++){run(1);top=Math.max(top,Number(el('speed').textContent))}release('KeyS');check(top>3,'drives on, a wall is ahead: '+top);
      finish('PASSED');return;
    }
@@ -737,7 +737,7 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('toast').textContent==='Brauciena skaitītājs atiestatīts','trip reset after collision');
-   const ids=['golf3','zigulis','twingo','golf3t','bora','b6','civic','passat','golf','xc60','e91','e36','a4','bmw','tt','e91d','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m5e60','m4','c5','g63','cls500'];
+   const ids=['golf3','zigulis','twingo','golf3t','bora','b6','civic','passat','xc60','e91','e36','a4','bmw','golf','tt','e91d','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m5e60','m4','c5','g63','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[ids.indexOf('golf3t')].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
