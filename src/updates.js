@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.694',date:'31.12.2026.',title:'Pēc lielas uzvaras piedāvā palielināt grūtību',changes:[
+  ['Pēc lielas uzvaras piedāvā palielināt grūtību',
+   'Ja uz Viegli vai Normāli uzvari ar vairāk nekā 5 sekunžu pārsvaru, rezultātos vari uzreiz palielināt pretinieku grūtību',
+   'Jaunā grūtība ir spēkā jau nākamajā sacīkstē, un progress nepazūd']
+ ],tip:'grūtību jebkurā brīdī vari mainīt arī iestatījumos.'},
  {version:'0.693',date:'31.12.2026.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
