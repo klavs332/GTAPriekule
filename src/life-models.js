@@ -4,7 +4,7 @@ import {atOnce} from './steps.js';
 import * as T from 'three';
 import {clamp,roadHeight} from './height.js';
 import {COARSE,homeCar,parkedCar,trafficFinish} from './parked.js';
-import {tanker} from './tanker.js';
+import {tankerSamples,tankerSteps} from './tanker.js';
 import {contactShadow} from './car.js';
 import {CAR_SEEN,WALK_SEEN,WALKERS,footing,prepare,drain} from './life.js';
 import {wrap} from './town.js';
@@ -12,6 +12,7 @@ import {festive,winter} from './season.js';
 import {sky} from './night.js';
 import {level,ultra} from './device.js';
 
+const HURRY=70; // metres: the tanker sets out at 110 or more, and one that is nearer is made at once
 const TAU=Math.PI*2,NEAR=55,SHADOW=28; // metres: detailed wheels, and the reach of the sharp sun shadow
 // --- cars ----------------------------------------------------------------------
 const AXLES=[[-1.34,1.17],[-1.219,1.293],[-1.24,1.361]],HUB=.307,RISE=.7; // as in parked-body.js
@@ -311,7 +312,8 @@ export function bystander(look){
  }};
 }
 
-export function passersBy(scene){
+/** `fit(group)` as prepare() for peers(): it gets the shaders and pictures of a new model ready and returns a function that tells whether they are there. */
+export function passersBy(scene,fit=()=>()=>true){
  prepare();
  // The three kinds of cars and the shade under them, so that the first one does not stop the picture.
  for(let look=0;look<LOOKS;look++){const {axles}=pieces(seedOf(look)),spare=new T.Group();shade(spare,axles);spare.children[0].geometry.dispose()}
@@ -322,7 +324,7 @@ export function passersBy(scene){
  for(const f of [...people,dog])scene.add(f.mesh);scene.add(lead);
  for(let look=0;look<LOOKS;look++)pieces(seedOf(look));
  const first=seedOf(0),paint=finish(first),sample=new T.Mesh(pieces(first).far,paint.material);
- sample.visible=false;scene.add(sample);coats.set(first,paint);
+ sample.visible=false;scene.add(sample,...tankerSamples());coats.set(first,paint);
  const hand=new T.Vector3(),collar=new T.Vector3(),up=new T.Vector3(0,1,0),beside={x:0,z:0,ax:.55,az:.25,look:0,ready:false};
  /** Arms, legs and the slight rise of every step, from the metres walked. */
  function walk(f,o,dt){
@@ -394,13 +396,24 @@ export function passersBy(scene){
   lead.position.copy(hand).add(collar).multiplyScalar(.5);collar.sub(hand);lead.scale.set(1,collar.length(),1);lead.quaternion.setFromUnitVectors(up,collar.normalize());
  }
  function wear(f,shape){f.mesh.geometry.dispose();f.mesh.geometry=shape;f.work=null}
+ let lorry=null; // the tanker on its way: {work,made,ready}
+ /** It sets out of sight and far away, so it is made on the way, a piece in a frame. When he is as near as that, or in a still picture, there is no time for it. */
+ function delivery(now){
+  lorry??={work:tankerSteps(ground,sky),made:null,ready:null};
+  if(!lorry.made){
+   const step=now?{done:true,value:atOnce(lorry.work)}:lorry.work.next();if(!step.done)return null;
+   lorry.made=step.value;lorry.ready=fit(step.value.group);
+  }
+  if(!now&&!lorry.ready())return null;
+  const {made}=lorry;lorry=null;return made;
+ }
  /** `life` is null while there is nobody. */
  function update(dt,life,eye){
   const list=life?.cars||[];
   for(const [id,c] of cars)if(!list.some(o=>o.id===id)){scene.remove(c.group);c.shade.geometry.dispose();c.shade.material.dispose();c.release();cars.delete(id)}
   for(const o of list){
    const away=Math.hypot(o.x-eye.x,o.z-eye.z);let c=cars.get(o.id);
-   if(!c){c=o.kind==='scania'?tanker(ground,sky):makeCar(o.look,ground);c.shade=c.group.children.find(m=>m.userData.contactShadow);scene.add(c.group);cars.set(o.id,c)}
+   if(!c){c=o.kind==='scania'?delivery(!dt||away<HURRY):makeCar(o.look,ground);if(!c)continue;c.shade=c.group.children.find(m=>m.userData.contactShadow);scene.add(c.group);cars.set(o.id,c)}
    if(c.group.visible=away<CAR_SEEN+12)c.update(dt,o,away);
   }
   const folk=life?.people||[];let walked=null,sewn=false;

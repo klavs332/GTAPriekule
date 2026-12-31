@@ -262,7 +262,7 @@ export async function makeWorld(canvas,previewPaint,step=()=>{},{reducedMotion=f
  const airLife=outdoors(scene,town,trunks,reducedMotion);
  const company=peers(scene,prepare),errand=markers(scene),tray=seatTray(),services=workshops(scene,prepare,camera),starts=raceRings(scene,land.glance,basicView?null:groundSheets(renderer,0)),waiting=streetFigure(scene,prepare),marks=winter?tracks(scene):tyreMarks(scene,land),powder=spray(scene),flakes=snowfall(scene),rain=rainfall(scene,post),lightning=storm(scene);
  const dark=nightDrive(scene,H,o=>o===car?auto.chassis:company.shape(o.id)?.chassis,ultra?beamHaze(scene):null);
- const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene),tins=capField(scene,caps,surfaceAt);
+ const smoke=exhaust(scene),fire=flames(scene),burn=tyreSmoke(scene),patrol=policeLights(scene),arrows=guide(scene),barriers=driftWalls(scene),crowd=driftCrowd(scene),passers=passersBy(scene,prepare),tins=capField(scene,caps,surfaceAt);
  const stock=new Map();let colour,dress=null;
  function studioCar(kind){
   studio?.clear();studio=null;posed=false;
