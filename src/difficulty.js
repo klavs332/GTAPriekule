@@ -23,12 +23,19 @@ export const NORMAL='normali';
 export const FIRST='viegli';
 /** The figures of a level by its id, those of the normal one for anything unknown. */
 export const levelOf=id=>Object.hasOwn(levels,id)?levels[id]:levels[NORMAL];
-/** Seconds behind the winner: whoever loses by more is asked whether he wants weaker opponents. */
+/** Seconds: whoever loses to the winner by more is asked whether he wants weaker opponents, whoever wins by more whether he wants stronger ones. */
 export const BEATEN=5;
 /** How far the player was behind the winner in a race on time, in seconds, or null. `time` is how long it went on, for one who never came home. */
 export function behind({won,order},time){
  const times=order.filter(o=>!o.me&&o.time).map(o=>o.time);
  return won||!times.length?null:(order.find(o=>o.me).time||time)-Math.min(...times);
 }
+/** How far the player was ahead of the second one in a race on time, in seconds, or null. Who was still driving has the time his pace promised, see finish() in rivals.js. */
+export function ahead({won,order}){
+ const times=order.filter(o=>!o.me&&o.time).map(o=>o.time);
+ return won&&times.length?Math.min(...times)-order.find(o=>o.me).time:null;
+}
 /** The next easier level by its id, or null when there is none. */
 export const easier=id=>{const ids=Object.keys(levels);return ids[ids.indexOf(id)-1]||null};
+/** The next harder one, or null. */
+export const harder=id=>{const ids=Object.keys(levels);return ids[ids.indexOf(id)+1]||null};
