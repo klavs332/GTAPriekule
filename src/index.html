@@ -269,7 +269,8 @@
       <div id="volumeBox" role="group" aria-label="Skaņu pults" hidden><label for="volumeQuick">Viss kopā</label><input id="volumeQuick" type="range" min="0" max="100" step="5" value="100" tabindex="-1"><output id="volumeQuickValue" for="volumeQuick">100%</output></div>
       <button id="reset"><svg><use href="#return-icon"/></svg>Uz ceļa<kbd data-bind="reset">R</kbd></button>
       <button id="goUpdates">Kas jauns<span id="menuVersion"></span></button>
-      <button id="goLeaders">Līderi</button>
+      <button id="goTimes"><svg aria-hidden="true"><use href="#cup-icon"/></svg>Trašu līderi</button>
+      <button id="goLeaders">Līgo līderi</button>
       <button id="goHowto">Kā dabūt auto</button>
       <button id="goBuj"><svg aria-hidden="true"><use href="#help-icon"/></svg>BUJ</button>
      <button id="fabiaRide"><svg aria-hidden="true"><use href="#car-icon"/></svg><span id="fabiaLabel">Braukt ar Škoda Fabia</span></button>
@@ -296,6 +297,16 @@
    <form id="nameForm"><input id="nameInput" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Tavs vārds" aria-label="Tavs vārds"><button type="submit" class="gold">Braukt</button></form>
    <p id="nameSay" role="status"></p>
    <button id="nameAccount" hidden>Man ir konts vai gribu to izveidot</button>
+ </div>
+ <div id="laiki" hidden class="card" role="dialog" aria-labelledby="timesTitle">
+   <div class="head"><div><div class="city">Top 10 starp visiem spēlētājiem</div><h1 id="timesTitle">Trašu līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="timesKinds" role="group" aria-label="Sacīkšu veids"></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
+   <select id="timesCourse" aria-label="Trase"></select>
+   <div id="timesSeasons" class="pick" role="group" aria-label="Gadalaiks"></div>
+   <div id="timesHead" class="timesHead" role="group" aria-label="Kārtot pēc" hidden></div>
+   <ol id="timesRows" class="times"></ol>
+   <p id="timesSay" role="status"></p>
+   <div class="actions"><button id="timesLigo">Autotrases “Līgo” līderi</button></div>
  </div>
  <div id="leaders" hidden class="card" role="dialog" aria-labelledby="leadersTitle">
    <div class="head"><div><div class="city">Autotrase “Līgo”</div><h1 id="leadersTitle">Līderi</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -563,7 +574,7 @@
     <div data-on="races"><p id="othersTitle"></p><div id="others" class="races"></div></div>
     <div data-on="shops"><p id="careerParts"></p><div id="shopList" class="choice"></div></div>
    </div>
-   <div id="careerFoot"><button id="goRaces"><svg><use href="#flag-icon"/></svg>Citas sacīkstes<em id="othersOpen"></em></button><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button></div>
+   <div id="careerFoot"><button id="goRaces"><svg><use href="#flag-icon"/></svg>Citas sacīkstes<em id="othersOpen"></em></button><button id="careerGarage"><svg><use href="#car-icon"/></svg>Garāža</button><button id="goShops"><svg><use href="#turbo-icon"/></svg>Darbnīcas</button><button id="careerTimes"><svg><use href="#cup-icon"/></svg>Līderi</button></div>
  </div>
  <div id="marta" hidden class="card" role="dialog" aria-labelledby="martaTitle">
    <div class="head"><div><div class="city">Tava navigatore</div><h1 id="martaTitle">Marta</h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
@@ -665,9 +676,13 @@
  </div>
  <div id="results" hidden class="card">
    <div class="head"><div><div class="city" id="resultsEvent"></div><h1 id="resultsTitle"></h1></div><button data-close aria-label="Aizvērt"><svg><use href="#close"/></svg></button></div>
+   <div class="padRow"><kbd class="onpad" data-pad="lb">LB</kbd><div id="resultsTabs" class="pick" role="group" aria-label="Ko rādīt" hidden><button id="resultsNow">Rezultāts</button><button id="resultsTop"></button></div><kbd class="onpad" data-pad="rb">RB</kbd></div>
+   <div id="resultsMain">
    <blockquote id="resultsSay"></blockquote>
    <ol id="resultsOrder"></ol>
    <dl id="resultsFacts"></dl>
+   </div>
+   <div id="resultsTimes" hidden><p id="resultsPlace"></p><div id="resultsHead" class="timesHead" role="group" aria-label="Kārtot pēc" hidden></div><ol id="resultsRows" class="times"></ol></div>
    <div id="resultsLevel" hidden><p id="offerSay" role="status"></p><button id="offerGo"></button></div>
    <div class="actions"><button id="resultsAgain">Vēlreiz</button><button id="resultsCareer">Melnais saraksts</button><button id="resultsGo" data-close class="gold">Braukt tālāk</button></div>
  </div>

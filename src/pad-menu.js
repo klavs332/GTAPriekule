@@ -5,7 +5,7 @@ const first={intro:'#introGo',studs:'.gold',carPick:'[aria-pressed=true]',named:
 
 // What LB and RB turn over in the other panels: a row of buttons with the chosen one pressed. On the screen of a boss that is
 // the blacklist behind it, so they lead to the next boss. The settings and the start page have their own: host.tab().
-const strips={shop:'#shopTabs:not([hidden])',leaders:'#leaderTracks',career:'#career[data-screen=boss] #blacklist'};
+const strips={shop:'#shopTabs:not([hidden])',leaders:'#leaderTracks',laiki:'#timesKinds',results:'#resultsTabs:not([hidden])',career:'#career[data-screen=boss] #blacklist'};
 // The same for LT and RT, one row further in: the parts of the wheels in the paint shop.
 const inner={shop:'#offers .rimTabs'};
 
