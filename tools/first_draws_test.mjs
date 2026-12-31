@@ -109,7 +109,8 @@ test('Two long pictures soon after a first drawing tell of a slow driver, other 
  n++;frames(1);frames(1,60000);assert.equal(w.slow,false,'he was in another window');
  n++;frames(2);frames(1,900);frames(1,900);assert.equal(w.slow,false,'one pause counts once');
  n++;frames(1,900);assert.equal(w.slow,true);frames(500);assert.equal(w.slow,true);
- // The next visit begins with that, and a dozen quick ones in a row show that it is over.
- const told=[],next=firstWatch(()=>n,true,slow=>told.push(slow));assert.equal(next.slow,true);
- for(let i=0;i<13;i++){next.frame(now+=16);n++;for(let k=0;k<6;k++)next.frame(now+=16)}
- assert.equal(next.slow,false);assert.deepEqual(told,[false])});
+ // The next visit begins with that, and quick ones do not change it. Each long one is told.
+ let told=0;const next=firstWatch(()=>n,true,()=>told++),one=(watch,ms)=>{watch.frame(now+=16);n++;watch.frame(now+=16);watch.frame(now+=ms);for(let k=0;k<6;k++)watch.frame(now+=16)};
+ for(let i=0;i<99;i++)one(next,16);assert.equal(next.slow,true);assert.equal(told,0);one(next,900);assert.equal(told,1);
+ // A single long one is forgotten.
+ const other=firstWatch(()=>n);one(other,900);for(let i=0;i<50;i++)one(other,16);one(other,900);assert.equal(other.slow,false);one(other,900);assert.equal(other.slow,true)});
