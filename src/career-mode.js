@@ -49,7 +49,7 @@ import {follow,raceBoard} from './race-board.js';
 import {overtakes} from './overtakes.js';
 import {calls} from './calls.js';
 import {garageMode} from './garage-mode.js';
-import {levelOf,behind,easier,BEATEN} from './difficulty.js';
+import {levelOf,behind,ahead,easier,harder,BEATEN} from './difficulty.js';
 import {nextStep,waysTo} from './car-guide.js';
 import {signSVG,kindOf} from './race-kinds.js';
 import {raceSpots,nearRace,RING} from './race-spots.js';
@@ -175,7 +175,7 @@ export function careerMode(host){
   scanner.send('caught');
   const cost=life.fine(patrol.top||patrol.last?.level);patrol.end();
   if(!race||race.state==='done')return notify(say+' Sods '+euro(cost),5600);
-  asked=event;$('resultsEasier').hidden=true;$('resultsAgain').hidden=false;$('resultsAgain').textContent='Vēlreiz';$('resultsGo').textContent='Braukt tālāk';$('resultsEvent').textContent=event.name;$('resultsTitle').textContent='Pieķerts!';$('resultsSay').textContent=say;
+  asked=event;$('resultsLevel').hidden=true;$('resultsAgain').hidden=false;$('resultsAgain').textContent='Vēlreiz';$('resultsGo').textContent='Braukt tālāk';$('resultsEvent').textContent=event.name;$('resultsTitle').textContent='Pieķerts!';$('resultsSay').textContent=say;
   $('resultsOrder').replaceChildren();facts('resultsFacts',[['Sods',euro(cost)],['Sacīkste','zaudēta'],['Tavā makā',euro(s.money)]]);
   busted=true;
  }
@@ -316,16 +316,16 @@ export function careerMode(host){
  };
  function showBoard(stake=0){views=follow(race,{metres:host.metres,stake});board.clear();board.draw(views.view());$('race').hidden=false}
  let against; // the difficulty the race that is on began with
- /** Clearly beaten in a race on time: weaker opponents from the next one on. Points, duels and knock-outs have no seconds to compare. */
- function offerEasier(run,e){
-  const level=host.level(),to=easier(level),gap=byPoints(e)||run.duel||run.knock||run.foul?null:behind(run.result,run.time),on=!!to&&against===level&&gap>BEATEN;
-  $('resultsEasier').hidden=!on;if(!on)return;
-  const {name}=levelOf(to);
-  $('easierSay').textContent=run.result.time?'Uzvarētājs bija par '+gap.toFixed(1).replace('.',',')+' s ātrāks. Vai gribi vieglākus pretiniekus?':'Uzvarētājs finišēja krietni pirms tevis. Vai gribi vieglākus pretiniekus?';
-  $('easierGo').hidden=false;$('easierGo').textContent='Samazināt uz “'+name+'”';
-  $('easierGo').onclick=()=>{
-   host.setLevel(to);$('easierGo').hidden=true;$('easierSay').textContent='Pretinieku grūtība tagad ir “'+name+'”. To vari mainīt iestatījumos.';
-   $('resultsAgain').focus();
+ /** Clearly beaten in a race on time, or clearly the best: weaker or stronger opponents from the next one on. Points, duels and knock-outs have no seconds to compare. */
+ function offerLevel(run,e){
+  const {won,time}=run.result,level=host.level(),to=(won?harder:easier)(level),gap=byPoints(e)||run.duel||run.knock||run.foul?null:won?ahead(run.result):behind(run.result,run.time),on=!!to&&against===level&&gap>BEATEN;
+  $('resultsLevel').hidden=!on;if(!on)return;
+  const {name}=levelOf(to),by=gap.toFixed(1).replace('.',',')+' s';
+  $('offerSay').textContent=won?'Tu biji par '+by+' ātrāks nekā nākamais. Vai gribi stiprākus pretiniekus?':(time?'Uzvarētājs bija par '+by+' ātrāks.':'Uzvarētājs finišēja krietni pirms tevis.')+' Vai gribi vieglākus pretiniekus?';
+  $('offerGo').hidden=false;$('offerGo').textContent=(won?'Palielināt':'Samazināt')+' uz “'+name+'”';
+  $('offerGo').onclick=()=>{
+   host.setLevel(to);$('offerGo').hidden=true;$('offerSay').textContent='Pretinieku grūtība tagad ir “'+name+'”. To vari mainīt iestatījumos.';
+   $($('resultsAgain').hidden?'resultsGo':'resultsAgain').focus(); // a beaten boss is not raced again
   };
  }
  // Restart the active event directly, even if dawn has broken since the start.
@@ -426,7 +426,7 @@ export function careerMode(host){
   resultsOrder($('resultsOrder'),result.order.map(o=>({me:o.me,name:o.me?'Tu':o.name,lap:o.lap,time:run.duel?!!o.me!==result.mine?'':result.why==='burnt'?'viss sadedzināts':result.why==='left'?'palika '+points(result.points):points(result.points):run.knock?o.out?'izkrita '+o.out+'. aplī':o.time?clock(o.time):'vēl trasē':traps&&o.time!==null?points(o.points)+(o.late?' (sods −'+o.late+')':''):drift?points(o.points):o.time?clock(o.time):'nefinišēja'})),clock);
   facts('resultsFacts',[...(run.drag&&run.foul!=='start'?[['Tavs 0–100 km/h',run.sprint===null?'netika, lielākais '+Math.floor(run.top*3.6)+' km/h':run.sprint.toFixed(2).replace('.',',')+' s'],...run.cars.map(c=>['Pretinieka kļūdas',slips(c.gears.log)])]:[]),...(traps?[['Tavi radari, km/h',result.hits.map(v=>v??'–').join(' · ')],...(result.time?[['Tavs laiks',clock(result.time)]]:[])]:[]),...(result.penalty?[['Sods par Džokeru','+'+result.penalty+' s']]:[]),...(pay.car?[['Tavs jaunais auto',nameOf(pay.car)]]:[]),...(pay.lot?[['Atvērts',placeOf(pay.lot).name]]:[]),[foe?'Ieskaitīs, kad boss pārspēts':'Nopelnīts',euro(foe?life.purse:pay.money)],...(pay.double===null?[]:[['Dubultā nauda',pay.double?'vēl '+pay.double+(pay.double===1?' uzvarai':' uzvarām'):'šī bija pēdējā']]),['Tavā makā',euro(s.money)],
    ...(pay.record?[[byPoints(e)?'Jauns rekords':'Jauns labākais laiks',traps?points(result.points):drift?points(result.time):clock(result.time)]]:[]),...pay.unlocked.map(u=>['Atvērts',u.name]),...(foe?[['Ja tagad aizbrauksi','naudu nedabūsi un sāksi no pirmās']]:[]),...(patrol.chasing?[['Policija','vēl dzenas pakaļ']]:[])]);
-  offerEasier(run,e);
+  offerLevel(run,e);
   panel('results');
  }
 
