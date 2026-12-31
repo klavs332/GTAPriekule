@@ -183,8 +183,8 @@ for(const [i,dx,dz] of [[655484212,-.15,1.31],[655484213,.29,1.62],[655484193,.0
  const b=town.buildings.find(b=>b.i===i);b.p=b.p.map(([x,z])=>[x+dx,z+dz]);b.x+=dx;b.z+=dz;
 }
 widenGate(town);
-// The drive to the paint shop.
-town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[351.8,-26.68]]});
+// The drive to the paint shop. It ends on the paving of its lot.
+town.roads.push({i:-2,k:'service',w:3.7,name:'',ref:'',circle:false,dirt:false,bridge:false,one:false,p:[[357.62,-9.21],[353.83,-20.6]]});
 { // The yard street behind Uzvaras iela 2 is bare earth up to the crossing by the main street.
  const r=town.roads.find(r=>r.i===970019553),k=r.p.findIndex(p=>p[0]===-331.24);
  town.roads.push({...r,i:-3,p:r.p.slice(k)});r.p=r.p.slice(0,k+1);r.dirt=true;
