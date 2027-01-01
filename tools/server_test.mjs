@@ -42,14 +42,19 @@ test('Public game guides and sitemap',async()=>{
   assert.ok((await (await fetch(at+'/robots.txt')).text()).includes('Sitemap: '+site+'/sitemap.xml'));
   const xml=await (await fetch(at+'/sitemap.xml')).text();
   assert.ok(xml.includes('<loc>'+site+'/</loc>'));
-  for(const slug of ['priekule','bunka','vainode','purmsati','gramzda','vecpils']){
+  for(const slug of ['par-speli','priekule','bunka','vainode','purmsati','gramzda','vecpils']){
     const url=site+'/'+slug;
     assert.ok(xml.includes('<loc>'+url+'</loc>'));
     const r=await fetch(at+'/'+slug+'?ref=test');
     assert.equal(r.status,200);
     const html=await r.text();
     assert.ok(html.includes('rel="canonical" href="'+url+'"'));
+    assert.ok(html.includes('href="/par-speli"'));
     assert.ok(html.includes('href="/"'));
+    const schema=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1]);
+    assert.equal(schema.url,url);
+    assert.equal(schema.about['@id'],site+'/#spele');
+    assert.ok(html.includes('<p>'+schema.description+'</p>'));
   }
 });
 
