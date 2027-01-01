@@ -378,7 +378,7 @@ export function move(c,dt,input,type,slope,spec,snow=false){
  // the revs fly up and their momentum breaks the tyres loose. Only below `kick.under` of the fuel cut, and once in a slide.
  p.kick=hard?Math.max(0,p.kick-dt):0;if(p.hold<.3)p.kicked=false;if(hard)p.wait=Math.min(p.wait,.1);
  if(hard&&!own&&!p.kicked&&p.close===1&&!p.aft&&e.gear>=0&&!e.shift&&p.hold>.5&&turn*slipping<0&&Math.abs(slipping)<KEYS.foot[0]&&!(e.gear&&u/W.radius*B.ratios[e.gear-1]*B.final*RPM<E.limiter.cut*.82)&&e.rpm<E.limiter.cut*kick.under){p.kick=kick.time;p.kicked=true}
- p.peak=peakF; // for the force in a real wheel
+ p.peak=(spec.steering.feedbackPeak??T.front)*groundF.soft; // for the force in a real wheel
  // On snow he also feels how fast the tail is moving and meets it: no overshoot, no snap back.
  // On gravel and asphalt not under braking: there the wheels stay where he turns them.
  // The same once the handbrake has thrown a front-driven car round.

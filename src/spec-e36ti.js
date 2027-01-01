@@ -9,13 +9,15 @@ export const e36ti={
  engine:{
   ...e36.engine,cylinders:4,layout:'R4',displacement:1.796,idle:800,
   limiter:{cut:6500,off:.042,on:.032,hold:.085},
-  torque:[[600,74],[1000,108],[1500,129],[2000,143],[2700,153],[3500,162],[4000,169],[4500,175],[5000,173],[5500,170],[6000,164],[6300,155],[6500,142],[6800,68]],
+  torque:[[600,74],[1000,108],[1300,120.6],[1500,129],[2000,143],[2700,153],[3500,162],[4000,169],[4500,175],[5000,173],[5500,170],[6000,164],[6300,155],[6500,142],[6800,68]],
   friction:[14,9],inertia:.14,governor:88,clutch:280,pullAway:157,launch:[2200,3450]
  },
  gearbox:{...e36.gearbox,ratios:[4.23,2.52,1.66,1.22,1],reverse:4.04,final:3.45,time:.23,bite:.08,open:.46},
  mass:{kg:1255,length:2.70,a:1.29,b:1.41,height:.51,track:1.418,yaw:1830},
  wheel:{radius:.316,inertia:.95},
  tyre:{...e36.tyre,grip:.99,balance:[.98,1.02]},
+ // A gentler self-aligning force keeps a delayed USB wheel from oscillating at 200 km/h.
+ steering:{...e36.steering,feedbackPeak:.17},
  brakes:{force:16200,front:.66,hand:5450},
  suspension:{roll:.0083,pitch:.0053,hz:1.58,damp:.39,delay:.085,frontRoll:.55},
  aero:{area:.69,roll:.012,soil:.054},

@@ -6,7 +6,9 @@ const out=await build({stdin:{resolveDir:'src',contents:`export * from './leader
  export {events,byPoints} from './career.js';export {restoreObjects,takeHits,advanceImpacts} from './impacts.js'`},bundle:true,write:false,format:'esm',loader:{'.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const G=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
 const dice=n=>()=>(n=n*16807%2147483647)/2147483647,{DUEL}=G;
-const begin=(seed=5,snow=false,first='he')=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed,first}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw};for(let i=0;i<301;i++)r.step(.01,me);return [r,me,r.cars[0].car]};
+// Keep the dry overtaking scenarios on the same tuned Passat even as new cars enter the draw.
+const passat=[{...G.rivals('lideris1')[0],kind:'b6',equal:true,tune:{hibrids:true,lielsprauslas:true,stage2:41,amortizatori:true,salons:true,kausi:true}}];
+const begin=(seed=5,snow=false,first='he',entries)=>{G.restoreObjects();const r=G.leader({id:'lideris1',snow,seed,first,entries}),me={...G.car,...r.grid,speed:0,slip:0,kind:'bmw',spec:G.specs.bmw};for(let i=0;i<301;i++)r.step(.01,me);return [r,me,r.cars[0].car]};
 const on=(r,me)=>{r.step(.01,me);G.advanceImpacts(.01);G.takeHits()};
 test('A way nobody has planned stays on the paved streets and never ends',()=>{
  for(let s=1;s<=12;s++){
@@ -56,7 +58,7 @@ test('Whoever overtakes in the first run burns the points half as fast again, an
 });
 test('Whoever overtakes the leader and stays in front for ten seconds has won, in either run',()=>{
  const pass=(r,me,his,seconds)=>{for(let i=0;i<60;i++){put(me,his,-12,1);on(r,me)}for(let i=60;i<seconds*100&&r.state==='run';i++){put(me,his,-30);on(r,me)}};
- {const [r,me,his]=begin();for(let i=0;i<300;i++){put(me,his,20);on(r,me)}assert.equal(r.duel.hold,null);
+ {const [r,me,his]=begin(5,false,'he',passat);for(let i=0;i<300;i++){put(me,his,20);on(r,me)}assert.equal(r.duel.hold,null);
   pass(r,me,his,6);assert.ok(r.state==='run'&&r.duel.hold>3&&r.duel.hold<6,'still time: '+r.duel.hold);
   // He gets back in front: the seconds begin anew.
   for(let i=0;i<400&&r.duel.hold!==null;i++){put(me,his,12,-1);on(r,me)}assert.equal(r.duel.hold,null);
@@ -138,7 +140,7 @@ test('Overtaken at 200 km/h out of his slipstream he keeps his car in hand',()=>
  try{for(const [x,z] of [[-191.6,-540],[-150,-2550]])for(const side of [-2.6,2.6,-1.6]){
   // The player runs on rails: along the street, out from behind him and past.
   const q=G.closest(x,z,true),P=G.roam(q.x,q.z,0,null).grow(900).points;Object.assign(start,{x:P[4][0],z:P[4][1],dir:Math.atan2(P[8][0]-P[4][0],P[4][1]-P[8][1])});
-  const [r,me,his]=begin(38);let s=0,best=1e9,off=0,v=his.speed=62,slip=0;his.phys=null;
+  const [r,me,his]=begin(38,false,'he',passat);let s=0,best=1e9,off=0,v=his.speed=62,slip=0;his.phys=null;
   P.forEach(([u,w],i)=>{const d=Math.hypot(u-me.x,w-me.z);if(d<best){best=d;s=i*2}});
   for(let t=0;t<8;t+=.01){
    v=Math.max(v-.03,Math.min(68,Math.max(62,his.speed+4)));s+=v*.01;if(t>1)off+=Math.sign(side-off)*Math.min(Math.abs(side-off),.02);

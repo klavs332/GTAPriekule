@@ -1307,7 +1307,7 @@ test('Every car that takes a turbo is heard with it, and its power stays what th
   }
   if(spec.turbina){born.push(id);assert.equal(most(spec,{ecu:15}),0)}
  }
- assert.deepEqual(born.sort(),['audi80','c5','e36','golf','twingo','zigulis']);
+ assert.deepEqual(born.sort(),['audi80','c5','e36','e36ti','golf','twingo','zigulis']);
 });
 test('A body kit is bought once for a car, and only one that is made for it',()=>{
  let text='';const c=career({saved:'{"money":4000}',save:t=>text=t}),before=c.resale('bmw');
