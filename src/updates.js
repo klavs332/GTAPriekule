@@ -5,6 +5,10 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.706',date:'01.01.2027.',title:'Policijas T5 dzenas pakaļ arī bez blokādes',changes:[
+  ['Policijas buss',
+   'Brīvajā braukšanā no trešā meklēšanas līmeņa policijas VW Transporter T5 dzenas tev pakaļ arī tad, ja priekšā nav vietas blokādei']
+ ]},
  {version:'0.705',date:'31.12.2026.',title:'Numuri un emblēmas pieguļ virsbūvei visiem auto',changes:[
   ['Numuri un emblēmas pieguļ virsbūvei',
    'BMW E90, E91 330d, M4, E39, E36 un E46 Touring emblēmas vairs nestāv slīpi gaisā',
