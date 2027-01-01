@@ -230,9 +230,16 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
  }
  function join(player,near){
   const s=spot(player,near,90);if(!s)return false;
-  const look=units[calls],car=vehicle(s,look.kind,snow);
+  // On roads unsuitable for a blockade, send the van directly down the trail.
+  const sendVan=calls===2&&!cars.some(c=>c.look===barrier)&&!blockSpot(player,near);
+  const look=sendVan?barrier:units[calls],car=vehicle(s,look.kind,snow);
+  if(sendVan)car.spec=van;
   // Already rolling: he was on patrol, not parked.
   car.speed=8;cars.push({car,look,pilot:follower(car,trail,{snow,at:s.i})});calls++;return true;
+ }
+ function blockSpot(player,near){
+  const occupied=near.concat(cars.map(c=>c.car));
+  return roadblock(player,occupied,side,barrier.kind)||roadblock(player,occupied,-side,barrier.kind);
  }
  // The van takes the place of a distant patrol behind the player. Once
  // dispatched it stays in the chase and is the only van that can block again.
@@ -246,8 +253,7 @@ export function police({snow=winter,bump=()=>0,dispatch=()=>{}}={}){
    if(d>far&&dx*Math.sin(player.dir)-dz*Math.cos(player.dir)<0){unit=c;far=d}
   }
   if(!unit)return;
-  const occupied=near.concat(cars.map(c=>c.car));
-  const spot=roadblock(player,occupied,side,barrier.kind)||roadblock(player,occupied,-side,barrier.kind);
+  const spot=blockSpot(player,near);
   if(!spot)return;
   unit.look=barrier;
   p.block=unit.car;
