@@ -36,7 +36,24 @@ function player(join,origin='http://'+host,at=host){
 }
 const is=t=>m=>m.t===t,pose=(x,z=0)=>({t:'p',p:[x,z,1,10,0,0,1]});
 
-test('Serves the game compressed, cached and nothing else',async()=>{
+test('Public game guides and sitemap',async()=>{
+  const at='http://'+host;
+  const site='https://nfspriekule.lv';
+  assert.ok((await (await fetch(at+'/robots.txt')).text()).includes('Sitemap: '+site+'/sitemap.xml'));
+  const xml=await (await fetch(at+'/sitemap.xml')).text();
+  assert.ok(xml.includes('<loc>'+site+'/</loc>'));
+  for(const slug of ['priekule','bunka','vainode','purmsati','gramzda','vecpils']){
+    const url=site+'/'+slug;
+    assert.ok(xml.includes('<loc>'+url+'</loc>'));
+    const r=await fetch(at+'/'+slug+'?ref=test');
+    assert.equal(r.status,200);
+    const html=await r.text();
+    assert.ok(html.includes('rel="canonical" href="'+url+'"'));
+    assert.ok(html.includes('href="/"'));
+  }
+});
+
+test('Serves the game compressed and cached',async()=>{
   const r=await fetch('http://'+host+'/?ziema&istaba=ABC');
   assert.equal(r.status,200);assert.equal(r.headers.get('content-encoding'),'gzip');
   assert.equal(await r.text(),fs.readFileSync(game,'utf8'));

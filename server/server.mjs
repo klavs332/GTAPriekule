@@ -747,6 +747,61 @@ limit(still?2200:9000);
 if(!still)(${playPlates})(go,limit,'/${PLATES}');
 })()</script></html>`;
 
+// Public guides stay small even when the game is served as a single file.
+const site='https://nfspriekule.lv';
+const guides=[
+  ['priekule','Priekule','No pilsētas ielām līdz lidlaukam',
+    'Sāc ar Vaiņodes ielu un izmēģini Baznīcas un Vaiņodes ielas apli. Pēc tam kartē sameklē Priekules lidlauku.',
+    'Kā atrast skrejceļu?',
+    'Izbrauc uz Purmsātu ceļa un meklē angāru. Gar angāru un siena ruļļiem var nokļūt uz skrejceļa. Ja gribi turpināt braucienu ārpus pilsētas, atgriezies uz ceļa un dodies uz Purmsātiem.'],
+  ['bunka','Bunka','Pa V1206 līdz Bunkas kultūras namam',
+    'No Priekules dodies pa V1206 uz Bunku. Spēles kartē meklē “Bunkas dome” un brauc līdz kultūras namam.',
+    'Vai vari atrast ceļu atpakaļ?',
+    'Pie domes apgriez auto un pamēģini aizbraukt atpakaļ uz Priekuli bez kartes. Ja apmaldies, datorā nospied M un atrodi ceļu starp Bunku un Priekuli.'],
+  ['vainode','Vaiņode','Centra aplis un Brīvības ielas taisne',
+    'Aizbrauc no Priekules līdz Vaiņodes stacijai. Iepazīsti ielas brīvā braucienā un tad izmēģini sacīkstes Vaiņodes centrā.',
+    'Kuras sacīkstes izvēlēties?',
+    'Ralfa centra aplī vari atkārtoti trenēt tos pašus līkumus. Garākam braucienam izvēlies Skaidrītes sacīkstes cauri Vaiņodei. Ja gribi pārbaudīt auto paātrinājumu, meklē Komandiera braucienu Brīvības ielā.'],
+  ['purmsati','Purmsāti','Pa V1211 uz Mežupes pamatskolu',
+    'Izbrauc no Priekules pa V1211 un kartē atrodi Purmsātu muižu. Nākamais orientieris ir Mežupes pamatskolas pagalms.',
+    'Kā sākt tuvāk skolai?',
+    'Starta vietu sarakstā izvēlies “Mežupes pamatskola”. Ja gribi iepazīt arī ceļu līdz skolai, sāc no vietas “Purmsāti” un mēģini atrast pagalmu pēc kartes.'],
+  ['gramzda','Gramzda','Ledus aplis Gramzdas karjerā',
+    'Pa P114 dodies no Priekules uz Gramzdu. Kartē atrodi Gramzdas karjeru un pie ledus apļa izvēlies auto un piedziņas klasi.',
+    'Kā sagatavoties braucienam uz ledus?',
+    'Kad spēle piedāvā ziemas riepas, uzmontē tās. Pirmo apli izbrauc lēnāk un atceries, kur auto sāk slīdēt. Nākamajā aplī pirms šiem līkumiem atlaid gāzi agrāk.'],
+  ['vecpils','Vecpils','Autokross un Džokera aplis',
+    'Vecpils autokrosā jāveic trīs apļi. Pirms starta izdomā, kurā aplī brauksi pa Džokera atzaru.',
+    'Kāpēc finišā pieskaita desmit sekundes?',
+    'Ja izlaid Džokeru, spēle rezultātam pieskaita desmit sekundes. Pirmajā braucienā izmēģini atzaru uzreiz, lai atlikušajos divos apļos vari koncentrēties uz līkumiem.']
+];
+const guidePages=new Map();
+const navigation=guides.map(([slug,name])=>`<a href="/${slug}">${name}</a>`).join(' ');
+for(const [slug,name,heading,intro,question,tip] of guides){
+  const title=`${name} – ${heading} | NFS Priekule`;
+  guidePages.set('/'+slug,`<!doctype html>
+<html lang="lv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title><meta name="description" content="${intro}">
+<link rel="canonical" href="${site}/${slug}">
+<style>
+body{background:#131417;color:#f8f6ef;margin:auto;max-width:640px;padding:6vh 6vw;font:18px/1.55 system-ui}
+strong,a{color:#ffcb60}strong{letter-spacing:.13em}h1{font:italic 900 clamp(44px,11vw,88px)/1 system-ui;margin:28px 0 0}
+h2{font-size:1.28em;line-height:1.25}p{color:#ddd}a{display:inline-block;padding:10px 12px 10px 0}
+.play{background:#ffcb60;color:#131417;font-weight:bold;padding:12px 22px;text-decoration:none;border-radius:6px}
+nav{border-top:1px solid #494950;margin-top:32px;padding-top:12px}
+</style></head><body><main>
+<strong>NFS PRIEKULE / SPĒLES CEĻVEDIS</strong>
+<h1>${name}</h1><h2>${heading}</h2><p>${intro}</p>
+<h2>${question}</h2><p>${tip}</p>
+<a class="play" href="/">Spēlēt NFS Priekule →</a>
+</main><nav aria-label="Vietas spēlē">${navigation}</nav></body></html>`);
+}
+const sitemap=`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${['/',...guidePages.keys()].map(path=>`<url><loc>${site}${path}</loc></url>`).join('\n')}
+</urlset>`;
+
 export function createServer({game,data='',badges,riders=scooterRiders,physics,fast,trustProxy=false,tick=66,meet=MEET,packedRadio=radio,move=null}){
   const page=load(game,data);tidy();
   const leaders=leaderboards(data),tracks=courseBoards(data,undefined,key=>konti.badgeOf(key)),trackPosts=new Map(),live=presence(),konti=accounts(data,badges,riders,physics,fast),posts=new Map(),felt=hitchSums(data),reports=new Map(),music=muzika(game,packedRadio);
@@ -885,6 +940,13 @@ export function createServer({game,data='',badges,riders=scooterRiders,physics,f
     if(move&&req.headers.host===move.from&&(url==='/parcelt'||(url==='/'||url==='/Priekule.html')&&!new URLSearchParams(req.url.split('?')[1]).has('ikona'))){
       res.setHeader('Access-Control-Allow-Origin',move.to);res.setHeader('Cache-Control','no-store');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(req.method==='HEAD'?undefined:movePage(move.to));return;
+    }
+    if(url==='/robots.txt'||url==='/sitemap.xml'||guidePages.has(url)){
+      const [type,body]=url==='/robots.txt'?['text/plain',`User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`]:
+        url==='/sitemap.xml'?['application/xml',sitemap]:['text/html',guidePages.get(url)];
+      res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Content-Length':Buffer.byteLength(body)})
+        .end(req.method==='HEAD'?undefined:body);
+      return;
     }
     const file=page.files?.get(url);
     if(file){
