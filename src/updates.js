@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.710',date:'01.01.2027.',title:'Pirmā brauciena ceļvedis un precīzāki vietu apraksti meklētājiem',changes:[
+  ['Pirmais brauciens Priekulē',
+   'Sadaļā “BUJ” atver “Vietas un trases spēlē” un izvēlies “Par spēli un pirmo braucienu”',
+   'Ceļvedī uzzināsi, kā no Zviedru vārtiem nokļūt līdz lidlaukam un kā uzaicināt draugus kopīgā braucienā']
+ ]},
  {version:'0.709',date:'01.01.2027.',title:'Xbox One Bluetooth pults datorā un spēles sākšana ar A',changes:[
   ['Xbox One pults datorā',
    'Spēle atpazīst arī Xbox One Bluetooth pulti, kuru pārlūks iepriekš rādīja bez pogu izkārtojuma',
