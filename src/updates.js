@@ -5,6 +5,11 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.707',date:'01.01.2027.',title:'Seši vietu ceļveži un vietnes karte Google meklēšanai',changes:[
+  ['Kur aizbraukt?',
+   'BUJ sadaļā atver “Vietas un trases spēlē” un izvēlies Priekuli, Bunku, Vaiņodi, Purmsātus, Gramzdu vai Vecpili',
+   'Katrā ceļvedī atradīsi maršrutu vai trases padomu']
+ ]},
  {version:'0.706',date:'01.01.2027.',title:'Policijas T5 dzenas pakaļ arī bez blokādes',changes:[
   ['Policijas buss',
    'Brīvajā braukšanā no trešā meklēšanas līmeņa policijas VW Transporter T5 dzenas tev pakaļ arī tad, ja priekšā nav vietas blokādei']
