@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.711',date:'02.01.2027.',title:'BMW E36 318ti Compact placī “Pie Kvantas”',changes:[
+  ['BMW E36 318ti Compact',
+   'Pēc uzvaras pār Mārtiņu placī “Pie Kvantas” par 2600 € vari nopirkt sarkanu trīsdurvju BMW',
+   '1,8 litru benzīna motors ar 140 ZS, piecu pārnesumu manuālā kārba un aizmugures piedziņa',
+   'Arī bez uzlabojumiem ar to var uzvarēt Eduardu driftā']
+ ]},
  {version:'0.710',date:'01.01.2027.',title:'Pirmā brauciena ceļvedis un precīzāki vietu apraksti meklētājiem',changes:[
   ['Pirmais brauciens Priekulē',
    'Sadaļā “BUJ” atver “Vietas un trases spēlē” un izvēlies “Par spēli un pirmo braucienu”',
