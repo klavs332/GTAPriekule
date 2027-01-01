@@ -1,4 +1,4 @@
-import {pedals} from './gamepad.js';
+import {pedals,rawXbox} from './gamepad.js';
 import {pads} from './pads.js';
 // Steering wheels, pedals and shifters. A browser does not say what their axes and buttons
 // are, and every maker numbers them differently, so the player shows each one once and it is
@@ -103,7 +103,7 @@ export function wheel({list=pads,saved=null,save=()=>{}}={}){
    * took: the wheel took over from whatever was in use}. */
   poll(now){
    const out={pressed:new Set(),lost:false,took:false};
-   let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false)}catch{}
+   let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false&&!rawXbox(p))}catch{}
    devices=all;
    if(map.hand){
     const p=device(map.hand);

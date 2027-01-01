@@ -111,6 +111,8 @@
  font:400 clamp(16px,1.9vw,38px) Anton,sans-serif;color:inherit;text-transform:uppercase
 }
 #startName::placeholder{color:#ede1ce}
+#pcPad{margin-right:auto;background:#090807ee;padding:.45em .8em;border-left:3px solid var(--fire);font:700 clamp(14px,1.3vw,24px) Barlow,sans-serif}
+@media(max-width:900px){#startPlay header:has(#pcPad:not([hidden])){flex-wrap:wrap}#pcPad{order:1}}
 #startSay:not(:empty){background:#140d0bf2;padding:6px;max-width:230px}
 .startPrep{width:min(360px,65vw);font:700 16px Barlow;background:#100c09d9;padding:5px 10px}
 .startPrep.ready{display:none}

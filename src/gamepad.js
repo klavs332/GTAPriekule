@@ -36,6 +36,21 @@ export function labels(id=''){
  return {a:'✕',b:'○',x:'□',y:'△',lb:'L1',rb:'R1',lt:'L2',rt:'R2',ls:'L3',rs:'R3',...cross,view:/0ce6|0df2|dualsense/i.test(id)?'Create':'Share',menu:'Options'};
 }
 
+// Older Xbox One Bluetooth firmware on Windows can come through as raw HID.
+// Only this layout: other Xbox revisions put both the triggers and the buttons elsewhere.
+export const rawXbox=p=>p.mapping===''&&/Vendor: 045e Product: 02e0\b/i.test(p.id)&&p.axes.length===10&&p.buttons.length>=10&&p.buttons.length<=11;
+function xboxPad({id,index,axes,buttons:b,vibrationActuator}){
+ const [x,y,lt,rx,ry,rt]=axes,hat=axes[9];
+ // Eight directions clockwise from up, spaced evenly from -1 to 1. Neutral
+ // is outside that range. Before the first input all axes can be zero.
+ const dir=hat&&Math.abs(hat)<=1?Math.round((hat+1)*3.5):-1;
+ const button=value=>({value,pressed:value>.5});
+ const cross=(...ways)=>button(+ways.includes(dir));
+ const pedal=v=>button(hat?Math.max(0,Math.min(1,(v+1)/2)):0);
+ return {id,index,vibrationActuator,axes:[x,y,rx,ry],
+  buttons:[...b.slice(0,6),pedal(lt),pedal(rt),...b.slice(6,10),cross(7,0,1),cross(3,4,5),cross(5,6,7),cross(1,2,3)]};
+}
+
 const usual=new Map(padActions.map(a=>[a.id,a.keys]));
 /** `list` returns what navigator.getGamepads() does, `keys` the buttons of an action, see pad-binds.js. */
 export function gamepad(list=pads,keys=id=>usual.get(id),surface=null){
@@ -65,7 +80,11 @@ export function gamepad(list=pads,keys=id=>usual.get(id),surface=null){
    touch=surface?.poll();
    const out={pressed:new Set(),found:false,lost:false,strange:false};
    let all=[];try{all=[...list()].filter(p=>p&&p.connected!==false)}catch{}
-   const known=all.filter(p=>p.mapping==='standard');
+   const known=[];
+   for(const p of all){
+    if(p.mapping==='standard')known.push(p);
+    else if(rawXbox(p))known.push(xboxPad(p));
+   }
    if(!known.length&&all.length&&!strange)strange=out.strange=true;
    let now=known.find(p=>p.index===index);
    if(!now||!moved(now))now=known.find(moved)||now||known[0]; // the pad that is being touched
