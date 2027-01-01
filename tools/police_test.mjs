@@ -188,6 +188,22 @@ test('One car passes, pulls in and slows while another follows. A turn aborts th
  assert.deepEqual(turn.calls,['left']);
 });
 
+test('Without room for a roadblock the third patrol pursues in the T5',()=>{
+ const {p,player}=straight(230);
+ p.heat=350;
+ // Traffic occupies both possible roadblock lanes ahead.
+ const near=Array.from({length:10},(_,i)=>({x:player.x+100+i*8,z:player.z-6}));
+ assert.equal(p.step(.01,player,{free:true,near}),'call');
+ const van=p.cars[2].car;
+ assert.equal(van.kind,'t5vp');
+ assert.equal(van.spec.id,'t5vp');
+ const x=van.x;
+ for(let i=0;i<100;i++)p.step(.01,player,{free:true,near});
+ assert.equal(p.block,null);
+ assert.ok(van.x>x+5);
+ assert.equal(p.others().filter(c=>c.kind==='t5vp').length,1);
+});
+
 test('At maximum heat the same three officers block, give chase again and never gain a fourth car',()=>{
  const {p,tick,calls}=straight(650);
  const original=p.others().map(o=>o.real);
