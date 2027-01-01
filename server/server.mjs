@@ -751,51 +751,81 @@ if(!still)(${playPlates})(go,limit,'/${PLATES}');
 const site='https://nfspriekule.lv';
 const guides=[
   ['priekule','Priekule','No pilsētas ielām līdz lidlaukam',
-    'Sāc ar Vaiņodes ielu un izmēģini Baznīcas un Vaiņodes ielas apli. Pēc tam kartē sameklē Priekules lidlauku.',
+    'Spēlē NFS Priekule vari sākt pie Zviedru vārtiem, izmēģināt Baznīcas un Vaiņodes ielas apli un aizbraukt līdz Priekules lidlaukam.',
     'Kā atrast skrejceļu?',
     'Izbrauc uz Purmsātu ceļa un meklē angāru. Gar angāru un siena ruļļiem var nokļūt uz skrejceļa. Ja gribi turpināt braucienu ārpus pilsētas, atgriezies uz ceļa un dodies uz Purmsātiem.'],
   ['bunka','Bunka','Pa V1206 līdz Bunkas kultūras namam',
-    'No Priekules dodies pa V1206 uz Bunku. Spēles kartē meklē “Bunkas dome” un brauc līdz kultūras namam.',
+    'Lai spēlē NFS Priekule aizbrauktu uz Bunku, no Priekules dodies pa V1206. Lai sāktu braucienu pašā Bunkā, izvēlies starta vietu “Bunkas dome pie kultūras nama”.',
     'Vai vari atrast ceļu atpakaļ?',
     'Pie domes apgriez auto un pamēģini aizbraukt atpakaļ uz Priekuli bez kartes. Ja apmaldies, datorā nospied M un atrodi ceļu starp Bunku un Priekuli.'],
   ['vainode','Vaiņode','Centra aplis un Brīvības ielas taisne',
-    'Aizbrauc no Priekules līdz Vaiņodes stacijai. Iepazīsti ielas brīvā braucienā un tad izmēģini sacīkstes Vaiņodes centrā.',
+    'Spēlē NFS Priekule vari sacensties Vaiņodes centra aplī un Brīvības ielas taisnē. Lai pirms sacīkstēm izpētītu ielas, sāc pie Vaiņodes stacijas.',
     'Kuras sacīkstes izvēlēties?',
     'Ralfa centra aplī vari atkārtoti trenēt tos pašus līkumus. Garākam braucienam izvēlies Skaidrītes sacīkstes cauri Vaiņodei. Ja gribi pārbaudīt auto paātrinājumu, meklē Komandiera braucienu Brīvības ielā.'],
   ['purmsati','Purmsāti','Pa V1211 uz Mežupes pamatskolu',
-    'Izbrauc no Priekules pa V1211 un kartē atrodi Purmsātu muižu. Nākamais orientieris ir Mežupes pamatskolas pagalms.',
+    'Lai spēlē NFS Priekule nokļūtu Purmsātos, no Priekules brauc pa V1211. Atrodi Purmsātu muižu, izbrauc Jauno un Dārza ielu un sameklē Mežupes pamatskolu.',
     'Kā sākt tuvāk skolai?',
     'Starta vietu sarakstā izvēlies “Mežupes pamatskola”. Ja gribi iepazīt arī ceļu līdz skolai, sāc no vietas “Purmsāti” un mēģini atrast pagalmu pēc kartes.'],
   ['gramzda','Gramzda','Ledus aplis Gramzdas karjerā',
-    'Pa P114 dodies no Priekules uz Gramzdu. Kartē atrodi Gramzdas karjeru un pie ledus apļa izvēlies auto un piedziņas klasi.',
+    'Spēlē NFS Priekule ledus trase atrodas Gramzdas karjerā. Brauc no Priekules pa P114 vai izvēlies starta vietu “Gramzdas karjers”. Pie apļa izvēlies auto un piedziņas klasi.',
     'Kā sagatavoties braucienam uz ledus?',
     'Kad spēle piedāvā ziemas riepas, uzmontē tās. Pirmo apli izbrauc lēnāk un atceries, kur auto sāk slīdēt. Nākamajā aplī pirms šiem līkumiem atlaid gāzi agrāk.'],
   ['vecpils','Vecpils','Autokross un Džokera aplis',
-    'Vecpils autokrosā jāveic trīs apļi. Pirms starta izdomā, kurā aplī brauksi pa Džokera atzaru.',
+    'Vecpils autokross spēlē NFS Priekule ir trīs apļu sacīkstes pa māla segumu. Vienā no apļiem jāizbrauc Džokera atzars. Trasi vari izvēlēties karjerā vai kopīgajās sacīkstēs.',
     'Kāpēc finišā pieskaita desmit sekundes?',
     'Ja izlaid Džokeru, spēle rezultātam pieskaita desmit sekundes. Pirmajā braucienā izmēģini atzaru uzreiz, lai atlikušajos divos apļos vari koncentrēties uz līkumiem.']
 ];
+const gameInfo={
+  '@type':'VideoGame','@id':site+'/#spele',name:'NFS Priekule',url:site+'/',
+  inLanguage:'lv',genre:'Autosacīkstes',gamePlatform:'Tīmekļa pārlūks'
+};
 const guidePages=new Map();
 const navigation=guides.map(([slug,name])=>`<a href="/${slug}">${name}</a>`).join(' ');
-for(const [slug,name,heading,intro,question,tip] of guides){
-  const title=`${name} – ${heading} | NFS Priekule`;
-  guidePages.set('/'+slug,`<!doctype html>
+function guide(path,title,name,intro,body){
+  const url=site+path;
+  const schema={'@context':'https://schema.org','@type':'WebPage',url,name:title,
+    inLanguage:'lv',description:intro,about:gameInfo};
+  guidePages.set(path,`<!doctype html>
 <html lang="lv"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><meta name="description" content="${intro}">
-<link rel="canonical" href="${site}/${slug}">
+<link rel="canonical" href="${url}">
+<link rel="icon" href="/icon.png">
+<script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>
 <style>
-body{background:#131417;color:#f8f6ef;margin:auto;max-width:640px;padding:6vh 6vw;font:18px/1.55 system-ui}
-strong,a{color:#ffcb60}strong{letter-spacing:.13em}h1{font:italic 900 clamp(44px,11vw,88px)/1 system-ui;margin:28px 0 0}
-h2{font-size:1.28em;line-height:1.25}p{color:#ddd}a{display:inline-block;padding:10px 12px 10px 0}
-.play{background:#ffcb60;color:#131417;font-weight:bold;padding:12px 22px;text-decoration:none;border-radius:6px}
-nav{border-top:1px solid #494950;margin-top:32px;padding-top:12px}
-</style></head><body><main>
-<strong>NFS PRIEKULE / SPĒLES CEĻVEDIS</strong>
-<h1>${name}</h1><h2>${heading}</h2><p>${intro}</p>
-<h2>${question}</h2><p>${tip}</p>
+:root{color-scheme:dark;--gold:#ffcb60}
+body{background:#131417;color:#f8f6ef;margin:auto;max-width:660px;padding:clamp(24px,6vh,72px) 6vw;font:17px/1.55 system-ui}
+a{color:var(--gold);text-underline-offset:.2em}
+header{display:flex;align-items:center;gap:9px;font:bold clamp(10px,3vw,13px) system-ui;letter-spacing:.13em;text-transform:uppercase}
+header:before{content:"";width:24px;height:17px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,var(--gold) 0 5px,transparent 5px 8px)}
+header a{text-decoration:none}header a:last-child{margin-left:auto;letter-spacing:.04em}header span{color:#babcc1;border-left:1px solid #67686c;padding-left:12px}
+h1{font:italic 900 clamp(40px,10vw,76px)/1 system-ui;letter-spacing:-.04em;margin:28px 0 18px;text-wrap:balance}
+h2{font-size:1.28em;line-height:1.25;margin:1.35em 0 .4em;text-wrap:balance}
+p{color:#d3d4d7;margin:0 0 1em}main>p:first-of-type{font-size:1.1em;color:#f8f6ef}
+.play{display:inline-block;background:var(--gold);color:#131417;font-weight:bold;padding:12px 22px;text-decoration:none;border-radius:6px}
+nav{border-top:1px solid #494950;margin-top:30px;padding-top:10px}
+nav a{display:inline-block;padding:10px 12px 10px 0}
+</style></head><body>
+<header><a href="/">NFS Priekule</a><span>Ceļvedis</span><a href="/">Spēlēt →</a></header>
+<main><h1>${name}</h1><p>${intro}</p>
+${body}
 <a class="play" href="/">Spēlēt NFS Priekule →</a>
-</main><nav aria-label="Vietas spēlē">${navigation}</nav></body></html>`);
+</main><nav aria-label="Spēles ceļveži"><a href="/par-speli">Par spēli</a> ${navigation}</nav></body></html>`);
+}
+guide('/par-speli','NFS Priekule – braukšanas spēle Dienvidkurzemē','NFS Priekule',
+  'NFS Priekule ir latviešu valodā veidota braukšanas spēle pārlūkā. Vari izbraukt Priekules ielas, sacensties ar citiem braucējiem un kopā ar draugiem iepazīt Dienvidkurzemi.',
+  `<h2>Kā sākt spēlēt?</h2>
+<p>Datorā, telefonā vai planšetē atver <a href="/">nfspriekule.lv</a>, ieraksti vārdu un sāc spēli. Konts un instalēšana nav obligāti. Datorā stūrē ar bultiņām vai WASD un atver karti ar taustiņu M.</p>
+<h2>Kur aizbraukt pirmajā reizē?</h2>
+<p>Sāc pie Zviedru vārtiem <a href="/priekule">Priekulē</a>. Kartē izvēlies “Priekules lidlauks” un spied “Atzīmēt kā mērķi”. Seko oranžajai līnijai. No lidlauka vari turpināt ceļu uz <a href="/purmsati">Purmsātiem</a>.</p>
+<p>Ja gribi sacensties, izmēģini <a href="/vainode">Vaiņodes centra apli</a>, <a href="/gramzda">Gramzdas karjera ledu</a> vai <a href="/vecpils">Vecpils autokrosu</a>.</p>
+<h2>Vai spēles karte atbilst īstajai Priekulei?</h2>
+<p>Ielu un ēku izvietojuma pamatā ir OpenStreetMap un Valsts zemes dienesta dati. Spēlē vari atpazīt Zviedru vārtus, Priekules luterāņu baznīcu un ceļu uz <a href="/bunka">Bunku</a>. Ēku izskats un sacīkšu trases ir pielāgotas spēlei. <a href="https://github.com/klavs332/GTAPriekule/blob/main/docs/avoti.md">Kā veidota karte</a></p>
+<h2>Kā spēlēt ar draugiem?</h2>
+<p>Sākuma lapā izvēlies “Spēlēt kopā” un izveido istabu. Spied “Uzaicināt draugus” un nosūti saiti vai istabas kodu. Vienā istabā var būt līdz ${LIMIT.room} spēlētājiem.</p>`);
+for(const [slug,name,heading,intro,question,tip] of guides){
+  guide('/'+slug,`${name} – ${heading} | NFS Priekule`,name,intro,
+    `<h2>${question}</h2><p>${tip}</p>`);
 }
 const sitemap=`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
