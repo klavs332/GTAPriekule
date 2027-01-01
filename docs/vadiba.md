@@ -94,6 +94,10 @@ Ja Edge piedāvā tīmekļa lietotnes instalēšanu, sākuma lapā spied **Insta
 
 ### Spēļu pults
 
+**Xbox One datorā.** Pievieno pulti ar USB datu kabeli vai savieno ar Bluetooth, atver parasto spēles lapu un nospied pogu uz pults. Sākumā redzēsi “Xbox pults pievienota”. Ar **A** vari sākt arī bez tastatūras. Ja vārda lauks ir tukšs, spēle piedāvā viesvārdu. Sadaļā **Opcijas → Vadība** redzēsi savas pults pogas. Datora grafikas iestatījumi paliek spēkā.
+
+Ja pārlūks Xbox One Bluetooth modeli `045e:02e0` rāda bez standarta izkārtojuma, `src/gamepad.js` pats nolasa abas sviras, analogās LT un RT pogas, krustu un pārējās pogas. Šo pulti neiestata kā simulatora stūri.
+
 Pievieno pulti un nospied jebkuru pogu. Der Xbox, PlayStation un citas pultis, kurām pārlūks zina standarta izkārtojumu. Pulti var pievienot un atvienot arī spēles laikā. Ja tā atvienojas braucot, gāze un stūre tiek atlaista un spēle apstājas pauzē. Ekrānā redzamie pogu nosaukumi pielāgojas pultij, un tas pats saraksts ir pauzes izvēlnē.
 
 | Xbox | PlayStation | Braucot | Izvēlnē |

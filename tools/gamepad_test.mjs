@@ -33,6 +33,22 @@ test('Stick and triggers become a part of the wheel and the pedals, keys keep th
  const keys={...none,forward:true};assert.equal(pad.drive(keys,10),keys);
  p.set('lt',0);p.set('rt',0);p.set('a',1);pad.poll();assert.equal(pad.drive(none).hand,true);
 });
+test('Xbox One Bluetooth on Windows: raw axes must not apply either pedal at rest',()=>{
+ const p=fake({id:'Xbox Bluetooth Gamepad (Vendor: 045e Product: 02e0)',mapping:'',axes:Array(10).fill(0)});
+ p.buttons.length=11;
+ const pad=gamepad(()=>[p]);
+ assert.ok(pad.poll().found&&!pad.busy);
+ p.axes=[.11,.05,-1,-.01,.03,-1,0,0,0,1227133568];pad.poll();
+ assert.ok(!pad.active&&!pad.way&&!pad.look);
+ assert.deepEqual(pad.drive(none),{forward:0,back:0,left:0,right:0,hand:false});
+ p.axes[0]=-1;p.axes[3]=1;p.axes[5]=0;pad.poll();
+ assert.equal(pad.drive(none).left,1);near(pad.drive(none).forward,.32+.68*trigger(.5));assert.equal(pad.lookX,1);
+ p.axes[2]=1;p.axes[5]=-1;p.axes[9]=-1;pad.poll();
+ assert.equal(pad.way,'up');assert.equal(pad.drive(none,15).back,1);assert.equal(pad.drive(none,15).forward,0);
+ p.axes[9]=1/7;p.buttons[7]={pressed:true,value:1};
+ assert.ok(pad.poll().pressed.has('menu'));assert.equal(pad.way,'down');
+ p.connected=false;assert.ok(pad.poll().lost);assert.equal(pad.drive(none),none);
+});
 test('An unplugged or sleeping pad lets go of the throttle and the wheel',()=>{
  const p=fake();let list=[p];const pad=gamepad(()=>list);
  assert.ok(pad.poll().found);p.set('rt',1);p.axes[0]=1;pad.poll();assert.ok(pad.active&&pad.drive(none,20).forward===1);
