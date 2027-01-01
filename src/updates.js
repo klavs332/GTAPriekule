@@ -5,6 +5,12 @@
 //   numbers  nav obligāti: [kas, bija, ir], tikai izmērīti skaitļi
 //   tip      nav obligāti: kā jaunumu uzreiz izmēģināt
 export const updates=[
+ {version:'0.709',date:'01.01.2027.',title:'Xbox One Bluetooth pults datorā un spēles sākšana ar A',changes:[
+  ['Xbox One pults datorā',
+   'Spēle atpazīst arī Xbox One Bluetooth pulti, kuru pārlūks iepriekš rādīja bez pogu izkārtojuma',
+   'Sākuma lapā redzēsi, kad pults pievienota. Ar A vari sākt spēli arī bez tastatūras un izmantot piedāvāto viesvārdu',
+   'Sadaļā “Opcijas” → “Vadība” redzēsi savas pults pogas']
+ ]},
  {version:'0.708',date:'01.01.2027.',title:'Sīki uzlabojumi un labojumi',changes:[
   ['Spēle',
    'Sīki uzlabojumi un labojumi']
