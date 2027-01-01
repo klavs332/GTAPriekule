@@ -75,6 +75,7 @@ export const garage=[
  {id:'a4',name:'Audi A4 B6 Avant quattro',detail:'Universālis · 2,5 TDI V6 · 195 ZS · quattro',color:a4Body.color,plate:a4Body.plate},
  {id:'tt',name:'Audi TT 1.8T',detail:'Kupeja · 1,8 turbo · 230 ZS · quattro',color:'#8f959b',plate:'TT 1.8T'},
  {id:'superb',name:'Škoda Superb',detail:'2.0 TSI · 400 ZS · 4x4',color:superbBody.color,plate:superbBody.plate},
+ {id:'e36ti',name:'BMW E36 318ti Compact',detail:'Trīsdurvju hečbeks · 1,8 iS · 140 ZS · aizmugures piedziņa',color:'#b51b20',plate:'IS 318'},
  {id:'e36',name:'BMW 328i E36',detail:'Violets sedans · 2,8 l rindas sešnieks · 193 ZS · aizmugures piedziņa',color:e36Color,plate:'BMW 328'},
  {id:'e39',name:'BMW 540i E39',detail:'Sedans · 4,4 l V8 · aizmugures piedziņa',color:'#12382d',plate:'BMW 540'},
  {id:'e90',name:'BMW E90 335d',detail:'Sedans · 3,0 dīzelis ar divām turbīnām · 377 ZS · aizmugures piedziņa',color:'#3a4047',plate:'E90 335D'},
@@ -570,6 +571,7 @@ const whole={bora:buildBora,tt:buildTT,zigulis:buildZigulis,twingo:buildTwingo,
  m5e60:options=>buildM5e60({...options,emblem:roundel('M5'),medal}),
  g63:buildG63,
  e46t:options=>buildE46t({...options,emblem:roundel('330d'),medal}),
+ e36ti:options=>buildE36({...options,compact:true,emblem:roundel('318ti'),medal}),
  e36:options=>buildE36({...options,emblem:roundel('328i'),medal}),
  e39:options=>buildE39({...options,emblem:roundel('540i'),medal})};
 function*finishWhole(kind,remote,phone,color,number,kit){

@@ -12,6 +12,7 @@ export const kits={
  b6:[{id:'rline',name:'R-Line',price:1000,text:'Lielākas ieplūdes, sliekšņi un divi izpūtēji'},{id:'r',name:'R36',price:1500,text:'Trīs platas ieplūdes, izpūtēji abās pusēs'}],
  bmw:[{id:'m',name:'M3',price:1600,text:'M buferi, četri izpūtēji un bagāžnieka lūpa'},{id:'csl',name:'M3 CSL',price:2400,text:'Karbona lūpa, caurums buferī un pīles aste'}],
  e46t:[{id:'m',name:'M3',price:1600,text:'M buferi un četri izpūtēji'}],
+ e36ti:[{id:'m',name:'M Sport',price:950,text:'M buferi, sliekšņi un jumta spoileris'}],
  e36:[{id:'m',name:'M3',price:1300,text:'M buferi, sliekšņi un bagāžnieka lūpa'}],
  e91:[{id:'m',name:'M pakete',price:1400,text:'M buferi, sliekšņi un izpūtēji abās pusēs'}],
  e90:[{id:'m',name:'M3',price:1900,text:'M buferi, četri izpūtēji un bagāžnieka lūpa'}],
