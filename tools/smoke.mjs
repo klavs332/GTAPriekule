@@ -45,7 +45,7 @@ const consoleStart=location.search==='?xbox'||software||legacy;
 if(location.hash!=='#sakums'&&!consoleStart)localStorage.setItem('priekule.name','Tests');
 // The scripted crash is recorded with the turquoise Golf 3.
 // Every car is needed, so everyone on the blacklist is beaten already.
-if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","e91d","bmw","a4","civic","tt","superb","e36","e39","gsx","gc8","c5","e90","m4","m5e60","g63","zigulis","twingo"]}');
+if(['#test','#snow','#december'].includes(location.hash))localStorage.setItem('priekule.karjera','{"version":3,"beaten":7,"owned":["golf3t","bora","golf","audi80","passat","b6","e91","e91d","bmw","a4","civic","tt","superb","e36","e36ti","e39","gsx","gc8","c5","e90","m4","m5e60","g63","zigulis","twingo"]}');
 localStorage.setItem('priekule.car',location.hash==='#test'?'golf3t':'bmw');
 if(location.hash==='#test')localStorage.setItem('priekule.motionBlur','55');
 // The scenes between the races are built while the page goes on by itself, and here the frames come one after another without a pause.
@@ -344,7 +344,7 @@ function test(){
      offer('Jaudas stends').click();run(120);check(!el('dyno').hidden&&text('dynoState')==='Mēra','dyno runs');
      run(130);const ps=Number(/(\\d+) ZS/.exec(text('dynoPower'))[1]);check(Math.abs(ps-90*(1+tune/100))<3&&text('dynoSay').startsWith('Gatis'),'dyno result '+ps);
      el('dynoClose').click();run(1);check(el('dyno').hidden,'dyno closes');
-     garages();const cars=[...el('cars').children];check(cars.length===29&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
+     garages();const cars=[...el('cars').children];check(cars.length===30&&cars[0].dataset.car==='golf3'&&!cars[0].disabled&&cars[0].getAttribute('aria-pressed')==='true'&&cars.slice(1).every(b=>b.disabled&&b.classList.contains('locked')),'an old game has the Golf 3 and no T5');
      const row=kind=>cars.find(b=>b.dataset.car===kind).textContent;check(row('golf3t').includes('Kvantas')&&row('golf3t').includes('Mārtiņu')&&row('b6').includes('Mārtiņu')&&row('civic').includes('Uzvari Veltu, tad kārtīs vai placī'),'who has the key');press('KeyK');
      {const seen=id=>el(id).getClientRects().length>0;press('KeyO');el('blacklist').children[0].click();check(seen('events')&&seen('nextBoss')&&!seen('blacklist'),'the boss and his races');press('Escape');el('goRaces').click();check(seen('others')&&!seen('blacklist')&&!seen('nextBoss')&&el('others').firstChild.textContent.includes('Pirmais izaicinājums')&&!el('others').firstChild.disabled,'the other races are one step away');press('Escape');check(seen('blacklist'),'back to the ten')}
      check(!el('career').hidden&&el('blacklist').children.length===10&&[...el('blacklist').children].every(b=>{b.click();return el('bossGo').disabled})&&(el('blacklist').children[0].click(),el('events').children.length===4)&&[...el('events').children].every(b=>!b.disabled),'no boss before he is impressed');
@@ -427,7 +427,7 @@ function test(){
      // The car is made behind the panel first, for a few seconds at most.
      const arrives=kind=>{for(const end=performance.now()+9000;localStorage.getItem('priekule.car')!==kind&&performance.now()<end;)run(1);run(2)};
      run(40);check(el('promptText').textContent.includes('Pie Kvantas'),'prompt at the lot');press('KeyE');
-     check(!el('shop').hidden&&offers().length===10&&offers()[3].textContent.includes('Golf 3')&&!offers()[4].disabled&&offers()[5].textContent.includes('Passat B6')&&!offers()[5].disabled&&offers()[6].disabled,'what is for sale: '+el('offers').textContent);
+     check(!el('shop').hidden&&offers().length===11&&offers()[8].textContent.includes('318ti Compact')&&offers()[8].disabled&&offers()[3].textContent.includes('Golf 3')&&!offers()[4].disabled&&offers()[5].textContent.includes('Passat B6')&&!offers()[5].disabled&&offers()[6].disabled,'what is for sale: '+el('offers').textContent);
      // First a minute in the Bora: it is never his, and meanwhile there are no races.
      el('shopTabs').querySelector('[data-tab=izmeginat]').click();offers()[4].click();for(const end=performance.now()+9000;el('mission').hidden&&performance.now()<end;)run(1);
      check(!el('mission').hidden&&el('missionName').textContent.includes('Bora')&&saved().money===1990&&saved().owned.join()==='xc60,e91'&&localStorage.getItem('priekule.car')==='golf3','a trial drive '+saved().money);
@@ -760,12 +760,12 @@ function test(){
    press('KeyB');check(el('toast').textContent.startsWith('Atjaunoti ceļmalas objekti'),'real collision and reset');
    press('KeyB');check(el('toast').textContent.startsWith('Visi ceļmalas objekti'),'no ghost collision');
    press('KeyJ');check(el('toast').textContent==='Brauciena skaitītājs atiestatīts','trip reset after collision');
-   const ids=['golf3','zigulis','twingo','golf3t','bora','b6','civic','passat','xc60','e91','e36','a4','bmw','golf','tt','e91d','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m5e60','m4','c5','g63','cls500'];
+   const ids=['golf3','zigulis','twingo','golf3t','bora','b6','e36ti','civic','passat','xc60','e91','e36','a4','bmw','golf','tt','e91d','audi80','e46t','s4','e39','gsx','gc8','e90','superb','m5e60','m4','c5','g63','cls500'];
    garages();check(!el('garage').hidden&&el('cars').children.length===ids.length,'garage');
    check(el('cars').children[ids.indexOf('golf3t')].getAttribute('aria-pressed')==='true','saved car is used');
    // Only four at a time: each one that waits outside takes the place of the one driven before it.
    const boxes=()=>JSON.parse(localStorage.getItem('priekule.karjera')).boxes?.map(b=>b?.kind)||[last];let last='golf3t';
-   for(const i of [3,0,1,2,4,5,6,7,8,9,10,12,13,14,15,16,17,18,19,20,21,22,11]){
+   for(const i of [3,0,1,2,4,5,6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,12]){
      if(el('garage').hidden)garages();
      el('cars').children[i].click();captured(2310+i);
      check(el('overlay').hidden&&el('stalls').dataset.car===ids[i],'look at car '+i+' '+el('stalls').dataset.car);
@@ -779,7 +779,7 @@ function test(){
      }
      press('Enter');press('KeyE');captured(2311+i);last=ids[i];
      check(el('stalls').hidden&&localStorage.getItem('priekule.car')===ids[i],'choose car '+i);
-     if(![3,7,11].includes(i)){
+     if(!['golf3t','passat','e36'].includes(ids[i])){
        press('KeyR');captured(2350);key('KeyW');captured(2850);captured(3350);release('KeyW');
        check(Number(el('speed').textContent)>0,'drive '+ids[i]);
        press('KeyC');captured(3400);press('KeyC');captured(3450);press('KeyC');
@@ -851,7 +851,7 @@ function test(){
    }
    const chosen=()=>[...el('levels').children].filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.textContent).join();
    check(chosen()==='Normāli','a career from before keeps the usual opponents');el('levels').children[2].click();check(chosen()==='Grūti'&&el('levelSay').textContent.includes('uz robežas')&&localStorage.getItem('priekule.limenis')==='gruti','harder ones');el('levels').children[1].click();
-   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===29&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
+   el('settingsHowto').click();check(!el('howto').hidden&&el('howCars').children.length===ids.length&&el('howTitle').textContent.length>9,'how to get every car');press('Escape');press('Escape');el('goSettings').click();
    el('keyHelp').querySelector('summary').click();check(el('keyHelp').open,'keyboard guide');
    const slot=(id,n=0)=>el('keyList').querySelector('[data-action='+id+']').querySelectorAll('button')[n],chip=()=>document.querySelector('#goMap kbd').textContent;
    slot('map').click();check(slot('map').textContent==='…','waits for a key');press('F5');check(slot('map').textContent==='…'&&el('keySay').textContent.includes('Nospied citu'),'not a key of the browser');

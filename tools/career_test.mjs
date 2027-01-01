@@ -257,6 +257,14 @@ test('Three car lots, one after another, each with stronger and dearer cars, and
  c.state.money=1e5;assert.equal(c.buyCar(one,bora),'have');assert.equal(c.state.money,1e5);assert.equal(c.buyCar(one,turquoise),'ok');assert.equal(c.buyCar(lots[1],lots[1].cars[0]),'closed');
  const again=career({saved:text});assert.deepEqual(again.cars,['golf3','golf3t','bora']);assert.deepEqual(carsIn(text),again.cars);assert.ok(again.car('bora').turbo);
 });
+test('318ti stands at Kvanta and can be bought before Eduards',()=>{
+ const lot=lots[0],offer=lot.cars.find(o=>o.kind==='e36ti');
+ assert.ok(standing(lot.cars,bays.length).includes(offer));
+ let saved;const c=career({save:s=>saved=s});c.state.money=2600;
+ assert.equal(c.buyCar(lot,offer),'closed');prove(c);beat(c,'arvids');c.state.money=2600;
+ assert.equal(c.buyCar(lot,offer),'ok');assert.equal(c.state.money,0);
+ assert.ok(career({saved}).owns('e36ti'));
+});
 test('A car off an open lot is lent for 50 euros, and nothing of it stays',()=>{
  let text=null;const c=career({save:s=>text=s}),[one]=lots,ready=one.cars.find(x=>x.kind==='bora'&&x.tuned),fee=TRIAL.price;c.state.money=1000;
  assert.ok(fee===50&&TRIAL.seconds===60);assert.equal(c.lend(one,ready),'closed');assert.ok(c.state.money===1000&&c.lent===null);
@@ -634,7 +642,7 @@ test('Each car is offered only what goes on it',()=>{
  const every=['balanss','kluci','bremzuDiski','amortizatori','atsperes','karbons','kausi','salons','stabilizatori','stikli'];for(const id of Object.keys(tanks))assert.ok(every.every(p=>fits(id,p)),id);
  const offers=kind=>Object.keys(parts).filter(p=>fits(kind,p)&&!every.includes(p)).sort().join();
  for(const id of eights)assert.equal(offers(id),'izputejs,kompresors,konuss,lielsprauslas');assert.equal(offers('golf'),'blokets,hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');assert.equal(offers('bora'),'blokets,hibrids,izputejs,konuss,lielsprauslas,pilnpiedzina,sprauslas,turbo');
- for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
+ for(const id of ['bmw','t5','xc60','e91','e91d','e46t','s4','audi80','passat','b6','a4','tt','superb','e36','e36ti','e90','m4','g63','civic'])assert.equal(offers(id),'hibrids,izputejs,konuss,lielsprauslas,sprauslas,turbo');
  assert.equal(offers('nav'),'');
 });
 test('The open air filter gives every car five horsepower and is kept',()=>{
@@ -1299,7 +1307,7 @@ test('Every car that takes a turbo is heard with it, and its power stays what th
   }
   if(spec.turbina){born.push(id);assert.equal(most(spec,{ecu:15}),0)}
  }
- assert.deepEqual(born.sort(),['audi80','c5','e36','golf','twingo','zigulis']);
+ assert.deepEqual(born.sort(),['audi80','c5','e36','e36ti','golf','twingo','zigulis']);
 });
 test('A body kit is bought once for a car, and only one that is made for it',()=>{
  let text='';const c=career({saved:'{"money":4000}',save:t=>text=t}),before=c.resale('bmw');

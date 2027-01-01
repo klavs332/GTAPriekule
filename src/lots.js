@@ -15,6 +15,7 @@ export const plans=[
   {kind:'b6',price:1700},
   {kind:'b6',price:2050,name:'čipots',paint:'zals',tuned:{ecu:10}},
   {kind:'golf3t',price:2200,name:'sataisīts',paint:'dzeltens',tuned:{turbo:true,sprauslas:true,ecu:10}},
+  {kind:'e36ti',price:2600},
   {kind:'bora',price:3200,name:'sataisīta',paint:'sarkans',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'b6',price:3500,name:'sataisīts',paint:'melns',tuned:{turbo:true,sprauslas:true,ecu:10}},
   {kind:'civic',price:4900,after:'velta'}]},

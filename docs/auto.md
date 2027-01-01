@@ -104,6 +104,10 @@ Pēc līdzīga korpusa ir Līgo trases bosa rallijkrosa auto (`src/audi80r.js`; 
 
 Tumši zaļais BMW 540i E39 ar M Sport paketi par 8900 € pērk placī "Ziemeļu vārti", rūpnīcas stāvoklī. Virsbūves, lukturu un aiz stikliem redzamā salona pamatā ir Black Snow (BlackSnow02) modelis [BMW E39 Free](https://sketchfab.com/3d-models/bmw-e39-free-531a5a93da5d493d9918eb36f011c20d), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Spēlei tas vienkāršots (`tools/e39.mjs`), M5 emblēmas un četru izpūtēja galu vietā ir 540i uzraksts un divi gali kreisajā pusē (`src/bmw-e39.js`). Diski, riepas, bremzes un vadītāja vietas panelis ir no spēles BMW E46. Dzinējs ir `src/specs.js`: 4,4 l V8 (M62TU), 286 ZS, 440 Nm, seši pārnesumi, aizmugures piedziņa, 0-100 km/h spēlē 6,3 s (rūpnīcas dati 6,2 s). Turbo darbnīcā tam der kompresors un taisnais izpūtējs.
 
+### BMW E36 318ti Compact
+
+Spēles 1,8 iS ir 1994.–1995. gada [318ti Compact](https://www.bmwgroup-classic.com/de/modelle/bmw-klassiker/product-description-page.ad-74-5.bmw-318ti-compact-e36.html) ar [M42B18](https://www.automobile-catalog.com/car/1995/269990/bmw_318ti_compact.html), 140 ZS un 175 Nm. Pieci pārnesumi, aizmugures piedziņa. Dati un aplēses ir `src/spec-e36ti.js`. Danik Semyvol E36 (CC BY 4.0, saite zemāk) izmanto arī Compact. `src/e36-compact.js` pielāgo virsbūvi trīs durvīm, saīsina aizmuguri un maina jumtu un stiklus. Priekšējais panelis ir aizgūts no spēles sedana.
+
 ### Auto apskate
 
 Ar `npm run bmw` izveido piecu auto apskati failā `.work/BMW.html`. Kreisajā augšējā stūrī izvēlies kādu no trim sākotnējiem garāžas auto vai diviem karjeras pretinieku universāļiem. Izvēlies **Priekša** vai **Aizmugure** un tad **Tuvplāns**, lai pārbaudītu attiecīgo lukturi. Ar **Gaismas** un **Bremzes** vari pārbaudīt apgaismojumu. Krāsojuma izvēle, riteņa apskate, salīdzinājums ar foto un 3D modeļa lejupielāde ir pieejama BMW E46 sedanam.

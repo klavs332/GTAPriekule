@@ -1,5 +1,6 @@
 // BMW 328i E36 saloon. Adapted from BMW E36 by Danik Semyvol (daniksemyvol), CC BY 4.0. The conversion is in tools/e36.mjs;
 // lamps, tyres, brakes, badges, plates and the tailpipe are made here.
+import {compactPanels,quarters,shorter,hatchEdge} from './e36-compact.js';
 import {each} from './steps.js';
 import * as T from 'three';
 import {assembly,contactShadow,enamel,paintedLabel,plain,plate} from './car.js';
@@ -85,24 +86,26 @@ function materials(color,street,lights){
  return m;
 }
 /** "328i" for the boot lid in chrome letters. */
-const lettering=()=>{
+const lettering=label=>{
  const m=paintedLabel(256,80,g=>{
   g.clearRect(0,0,256,80);g.font='bold 82px Arial';g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#42494f';g.fillText('328i',130,44,250);g.fillStyle='#dfe5e8';g.fillText('328i',127,41,250);
+  g.fillStyle='#42494f';g.fillText(label,130,44,250);g.fillStyle='#dfe5e8';g.fillText(label,127,41,250);
  });
  m.transparent=true;return m;
 };
 
 /** Everything cars.js needs to finish the car. `badge` is the maker's emblem, `medal` its round plate. */
-export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
+export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal,compact=false}){
  const group=new T.Group(),chassis=new T.Group(),outside=new T.Group(),cabin=new T.Group();
- group.name='BMW 328i';group.add(chassis);chassis.add(outside,cabin);
+ group.name=compact?'BMW 318ti Compact':'BMW 328i';group.add(chassis);chassis.add(outside,cabin);
  const lights={value:new T.Vector3(.25,0,0)};
  const street=remote||phone?null:{townView:{value:null},useTownView:{value:false}};
  const mats=materials(color,street,lights),lod=low?1:0;
  yield;
  const {model,part}=yield*carPanels('e36',{chassis,cabin,lod,mats});
- const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'rear',revs:7000,redline:6500,dial:260};
+ if(compact)yield*compactPanels(chassis,cabin);
+ const cut=compact?shorter:0;
+ const spec={axles:AXLES,radius:RADIUS,arch:ARCH,track:TRACK,drive:'rear',revs:7000,redline:6500,dial:compact?240:260};
  const rubber=['rubber','tread'].map(k=>{
   const m=tucked(noSnow(enamel(0x434446,k==='tread'?6:8,k==='tread'?0x080808:0x111111)),spec,chassis);
   m.map=rubberMap(k==='tread'?'tread':'tyre');return finish(m,'rubber');
@@ -124,12 +127,13 @@ export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
  });
  yield;
  const parts=assembly(outside),plates=plate(number),n=low?14:30;
- for(const [y,z,turn,tilt] of PLATES){
+ for(const [y,end,turn,tilt] of PLATES){
+  const z=end>0?end-cut:end;
   parts.box(mats.black,[0,y,z],[.536,.122,.014],.005,[tilt,turn,0,'YXZ']);
   parts.add(new T.PlaneGeometry(.52,.112),plates,[0,y,z+Math.sign(z)*.008],[tilt,turn,0,'YXZ']);
  }
- parts.add(medal(.041,low?16:36),emblem,BADGES[0],[-1.16,pi,0,'YXZ']);parts.add(medal(.041,low?16:36),emblem,BADGES[1],[.19,0,0]);
- parts.add(new T.PlaneGeometry(.145,.045),lettering(),BADGES[2],[.06,.07,0,'YXZ']);
+ parts.add(medal(.041,low?16:36),emblem,BADGES[0],[-1.16,pi,0,'YXZ']);parts.add(medal(.041,low?16:36),emblem,[0,.90,BADGES[1][2]-cut],[.19,0,0]);
+ parts.add(new T.PlaneGeometry(.145,.045),lettering(compact?'318ti':'328i'),[.44,.892,BADGES[2][2]-cut],[.06,.07,0,'YXZ']);
  // Lenses of the four round lamps, each a shallow dome in its bowl, inside a dark housing.
  for(const s of [-1,1]){
   for(const [x,z] of [[.416,-1.905],[.565,-1.875]]){
@@ -139,10 +143,10 @@ export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
  }
  // One flat oval tailpipe on the left, as on every 328i.
  // They come out of the black foot of the bumper, on hangers under the floor.
- for(const x of [-.40,-.335]){
-  parts.add(new T.CylinderGeometry(.027,.027,.62,n,1,true),mats.pipe,[x,PIPE,1.98],[pi/2,0,0]);
-  parts.add(new T.CylinderGeometry(.0245,.0245,.07,n,1,true).scale(-1,1,1),mats.floor,[x,PIPE,2.256],[pi/2,0,0]);
-  parts.add(new T.CircleGeometry(.0250,n),mats.floor,[x,PIPE,2.222]);parts.add(new T.TorusGeometry(.0258,.0024,6,n),mats.pipe,[x,PIPE,2.29]);
+ for(const x of compact?[-.40]:[-.40,-.335]){
+  parts.add(new T.CylinderGeometry(.027,.027,.62,n,1,true),mats.pipe,[x,PIPE,1.98-cut],[pi/2,0,0]);
+  parts.add(new T.CylinderGeometry(.0245,.0245,.07,n,1,true).scale(-1,1,1),mats.floor,[x,PIPE,2.256-cut],[pi/2,0,0]);
+  parts.add(new T.CircleGeometry(.0250,n),mats.floor,[x,PIPE,2.222-cut]);parts.add(new T.TorusGeometry(.0258,.0024,6,n),mats.pipe,[x,PIPE,2.29-cut]);
  }
  // Dark liners over the wheels and a floor, so no daylight shows through the arches.
  for(const s of [-1,1])for(const z of AXLES){
@@ -153,11 +157,19 @@ export function*buildE36({remote,phone,low,color,number,tucked,emblem,medal}){
   parts.box(mats.amber,[s*.8435,.60,-.82],[.010,.020,.046],.004);
   parts.box(mats.floor,[s*.68,.28,0],[.10,.09,1.9]);
  }
- parts.box(mats.floor,[0,.20,0],[1.42,.05,1.95]);parts.box(mats.floor,[0,.30,-1.42],[.84,.2,.9]);parts.box(mats.floor,[0,.32,1.50],[.84,.2,1.2]);
+ parts.box(mats.floor,[0,.20,0],[1.42,.05,1.95]);parts.box(mats.floor,[0,.30,-1.42],[.84,.2,.9]);parts.box(mats.floor,[0,.32,1.50-cut/2],[.84,.2,1.2-cut]);
+ if(compact){
+  quarters(parts,mats.paint);
+  // Rear wiper follows the lower edge of the glass.
+  const wiper=(x,y,z)=>[x,...hatchEdge(y,z,x)];
+  parts.box(mats.black,wiper(0,1.042,1.892),[.058,.040,.035],.009);
+  parts.box(mats.black,wiper(.121,1.060,1.858),[.263,.016,.018],.005,[0,.21,.095]);
+  parts.box(mats.black,wiper(.255,1.075,1.828),[.431,.022,.018],.006,[0,.18,.048]);
+ }
  yield*parts.steps();
  const dash=remote?null:yield*e36Interior(chassis,spec,{paint:mats.paint});
  yield;
- yield*contactShadow(group,[-2.10,2.34],.85,model);
- yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.40,paint:mats.paint.color,street};
+ yield*contactShadow(group,[-2.10,2.34-cut],.85,model);
+ yield;return {group,chassis,cabin,dash,wheels,lights,spec,rearView:2.40-cut,paint:mats.paint.color,street};
 }
 const PIPE=.288,CAP=.092,PLATES=[[.425,-2.105,pi,0],[.70,2.262,0,-.10]],BADGES=[[0,.738,-1.9235],[0,.90,2.261],[.44,.892,2.241]];

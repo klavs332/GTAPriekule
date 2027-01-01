@@ -9,7 +9,7 @@ const out=await build({stdin:{resolveDir:fileURLToPath(new URL('../src/',import.
  export {bump} from './rivals.js';export {receiver} from './police-radio.js';export * from './police.js';export * from './career.js';export {town,blocked,drive,car,specs} from './town.js';export {restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike} from './impacts.js'`},
  bundle:true,write:false,format:'esm',platform:'node',loader:{'.mp3':'binary','.bin':'binary','.hdr':'binary','.jpg':'dataurl'}});
 const {bump,receiver,police,follower,career,town,blocked,drive,car,specs,restoreObjects,damageCount,treesDown,obstacles,addObstacle,strike,FAR,HELD}=await import('data:text/javascript;base64,'+Buffer.from(out.outputFiles[0].contents).toString('base64'));
-const show=process.argv[2]==='show',cars=['gc8','gsx','c5','civic','bmw','golf','golf3','t5','xc60','e91','e91d','e46t','cls500','a4','superb','e90','m4','m5e60','g63'];
+const show=process.argv[2]==='show',cars=['gc8','gsx','c5','civic','bmw','golf','golf3','t5','xc60','e91','e91d','e46t','e36ti','cls500','a4','superb','e90','m4','m5e60','g63'];
 // The shortest way between hand-picked corners of the town, a point every two metres.
 const nodes=new Map(),node=p=>{const k=p.map(v=>Math.round(v*10)).join();if(!nodes.has(k))nodes.set(k,{p,to:[]});return nodes.get(k)};
 for(const r of town.roads)if(r.w>=4.7&&!r.dirt&&r.k!=='raceway')for(let i=1;i<r.p.length;i++){

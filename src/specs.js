@@ -12,6 +12,7 @@ import {tt} from './spec-tt.js';
 import {a4} from './spec-a4.js';
 import {m4} from './spec-m4.js';
 import {m5e60} from './spec-m5e60.js';
+import {e36ti} from './spec-e36ti.js';
 import {e36} from './spec-e36.js';
 import {g63} from './spec-g63.js';
 import {superb} from './spec-superb.js';
@@ -219,7 +220,7 @@ import {civic} from './spec-civic.js';
 import {gc8,gsx,c5} from './spec-sports.js';
 import {zigulis} from './spec-zigulis.js';
 import {twingo} from './spec-twingo.js';
-export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e91d,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e39,e90,m4,m5e60,g63,golf3,golf3t,zigulis,twingo,getz};
+export const specs={gc8,gsx,c5,civic,golf,bmw,xc60,cls500,t5,e91,e91d,e46t,bora,s4,audi80,passat,b6,a4,tt,superb,e36,e36ti,e39,e90,m4,m5e60,g63,golf3,golf3t,zigulis,twingo,getz};
 
 // Free-roam loans stay outside the car collection and race balance.
 import {vespa} from './spec-vespa.js';

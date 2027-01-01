@@ -15,12 +15,12 @@ import zlib from 'node:zlib';
 import {createHash,randomBytes,scrypt,timingSafeEqual} from 'node:crypto';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
-const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e91d','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e39','e90','m4','m5e60','g63']);
+const KINDS=new Set(['zigulis','twingo','bmw','golf','bora','golf3','golf3t','gc8','gsx','c5','civic','xc60','e91','e91d','e46t','cls500','t5','s4','audi80','passat','b6','a4','tt','superb','e36','e36ti','e39','e90','m4','m5e60','g63']);
 // The Fabia is a public free-roam loan. KINDS also admits cars to races and leaderboards.
 const canDrive=(kind,c)=>KINDS.has(kind)||kind==='fabia'||kind==='vespa'&&c.scooter?.()||kind==='vespa70'&&c.racer?.();
 // The server ships without the game's car models or career saves. Validate
 // possible drivetrains here. The garage checks ownership and fitted 4Motion.
-const AWD=new Set(['golf','gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e91d','e46t','cls500','e36','e39','e90','m4','m5e60']);
+const AWD=new Set(['golf','gc8','gsx','s4','a4','audi80','tt','superb','g63']),RWD=new Set(['zigulis','c5','bmw','e91','e91d','e46t','cls500','e36','e36ti','e39','e90','m4','m5e60']);
 export function raceCar(kind,drive){
  if(!KINDS.has(kind)||kind==='t5')return false;
  if(drive==='AWD'&&kind==='bora')return true;
